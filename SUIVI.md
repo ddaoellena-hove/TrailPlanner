@@ -4,7 +4,7 @@
 > Sources : `SPEC.md` (§11 jalons, §12 questions), `VAGARI-PLAN.md`, `ALLTRAILS-AUDIT.md`, historique git, et vérification du code.
 > Santé du dépôt au moment de la rédaction : **lint ✅ · typecheck ✅ · tests ✅ (34 fichiers, 431 tests)** ; e2e non relancés.
 
-Légende : ✅ fait · 🟡 en cours / partiel · ⬜ à faire · ❓ décision attendue de David
+Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait · 🟡 en cours / partiel · ⬜ à faire. Les décisions attendues de David sont des cases à cocher une fois tranchées.
 
 ---
 
@@ -30,104 +30,100 @@ Légende : ✅ fait · 🟡 en cours / partiel · ⬜ à faire · ❓ décision 
 ## 2. Tâches faites
 
 ### 2.1 Socle road trip (SPEC §11)
-- ✅ **M0 Socle** : Vite + React + shadcn + Tailwind, Hono sur 127.0.0.1, zod partagé, `npm run dev`, CRUD voyage, E1/E2, duplication et corbeille.
-- ✅ **M1 GPX & carte** : import GPX, stats avec lissage D+, carte IGN / OSM, bibliothèque, fiche rando, profil synchronisé (12 ms médiane, 27 ms max, US2).
-- ✅ **M2 Planning** : jours générés depuis les dates, étapes, dnd-kit, totaux, DIN 33466, réglages, annuler/rétablir.
-- ✅ **M3 Routage** : ORS si clé, sinon IGN Géoplateforme, repli ligne droite (A7), cache, géocodage IGN.
-- ✅ **M4 Logistique & alertes** : lieux, nuits, politique chiens, alertes A1 → A10, panneau alertes, actions A5.
-- ✅ **M5 Export** : Obsidian (carnet dans `Projects/<Projet>/`, séances dans `Sport/`), testé unitairement et en e2e sur vault temporaire.
+- [x] **M0 Socle** : Vite + React + shadcn + Tailwind, Hono sur 127.0.0.1, zod partagé, `npm run dev`, CRUD voyage, E1/E2, duplication et corbeille.
+- [x] **M1 GPX & carte** : import GPX, stats avec lissage D+, carte IGN / OSM, bibliothèque, fiche rando, profil synchronisé (12 ms médiane, 27 ms max, US2).
+- [x] **M2 Planning** : jours générés depuis les dates, étapes, dnd-kit, totaux, DIN 33466, réglages, annuler/rétablir.
+- [x] **M3 Routage** : ORS si clé, sinon IGN Géoplateforme, repli ligne droite (A7), cache, géocodage IGN.
+- [x] **M4 Logistique & alertes** : lieux, nuits, politique chiens, alertes A1 → A10, panneau alertes, actions A5.
+- [x] **M5 Export** : Obsidian (carnet dans `Projects/<Projet>/`, séances dans `Sport/`), testé unitairement et en e2e sur vault temporaire.
 
 ### 2.2 Évolutions hors spec initiale (demandées par David)
-- ✅ Recharge VE : bornes IRVE + Open Charge Map (Electra), réseaux et bornes favoris, ajout par lien Google Maps.
-- ✅ Autonomie VE et alerte A10.
-- ✅ Météo Open-Meteo par jour, POI Overpass (eau, refuges, campings, parkings).
-- ✅ Assistant de voyage (Anthropic, OpenAI en option) avec opérations limitées et annulables.
-- ✅ Couches de carte IGN superposables, logo, favicon, légende.
-- ✅ Bibliothèque de randos globale (`/randos`), réutilisation dans les voyages.
-- ✅ Budget (péages, recharge saisis à la main), départ / arrivée du voyage.
+- [x] Recharge VE : bornes IRVE + Open Charge Map (Electra), réseaux et bornes favoris, ajout par lien Google Maps.
+- [x] Autonomie VE et alerte A10.
+- [x] Météo Open-Meteo par jour, POI Overpass (eau, refuges, campings, parkings).
+- [x] Assistant de voyage (Anthropic, OpenAI en option) avec opérations limitées et annulables.
+- [x] Couches de carte IGN superposables, logo, favicon, légende.
+- [x] Bibliothèque de randos globale (`/randos`), réutilisation dans les voyages.
+- [x] Budget (péages, recharge saisis à la main), départ / arrivée du voyage.
 
 ### 2.3 Intégration AllTrails (`ALLTRAILS-AUDIT.md`)
-- ✅ Phase 1 : audit, décisions D1–D8 validées.
-- ✅ Phase 2 : pipeline d'import des sorties enregistrées, doublons, limite 10 Mo, durcissement XML (PR #1, #2).
-- ✅ Phase 3 : page « Mes sorties » (PR #3).
-- ✅ Synchronisation par dossier surveillé + panneau (PR #4, #5, #6).
-- ✅ Phase 4 : lien sortie ↔ rando prévue, tableau Prévu / Réalisé (PR #8).
-- ✅ Phase 5 : contrat JSON v1 + export Obsidian `Sport/`.
-- ✅ Fixtures réelles : Voltaire, Vallée du Crevon (PR #7).
+- [x] Phase 1 : audit, décisions D1–D8 validées.
+- [x] Phase 2 : pipeline d'import des sorties enregistrées, doublons, limite 10 Mo, durcissement XML (PR #1, #2).
+- [x] Phase 3 : page « Mes sorties » (PR #3).
+- [x] Synchronisation par dossier surveillé + panneau (PR #4, #5, #6).
+- [x] Phase 4 : lien sortie ↔ rando prévue, tableau Prévu / Réalisé (PR #8).
+- [x] Phase 5 : contrat JSON v1 + export Obsidian `Sport/`.
+- [x] Fixtures réelles : Voltaire, Vallée du Crevon (PR #7).
 
 ### 2.4 Vagari (`VAGARI-PLAN.md`)
-- ✅ **V0** : `data-pipeline/` DuckDB, scores H3, boucles OSM ; B1–B5 tous OK, B2 = 60/60. Verdict GO.
-- ✅ **V1** : migration vers SQLite (`trips/itinera.db`, WAL), migration idempotente, coffre GPX par SHA-256.
-- ✅ **V3** : `shared/discovery/` pur (filtre, nouveauté, score, MMR, explications), `POST /api/discover`, avis.
-- ✅ **V4** : `shared/escapade.ts`, table `escapades`, espace `/decouvrir`, passerelle vers un voyage.
-- ✅ **V5** : Journal (`/journal`), lien sortie ↔ escapade, notes 1–5 ★ et commentaires, effet sur la découverte et le rythme.
+- [x] **V0** : `data-pipeline/` DuckDB, scores H3, boucles OSM ; B1–B5 tous OK, B2 = 60/60. Verdict GO.
+- [x] **V1** : migration vers SQLite (`trips/itinera.db`, WAL), migration idempotente, coffre GPX par SHA-256.
+- [x] **V3** : `shared/discovery/` pur (filtre, nouveauté, score, MMR, explications), `POST /api/discover`, avis.
+- [x] **V4** : `shared/escapade.ts`, table `escapades`, espace `/decouvrir`, passerelle vers un voyage.
+- [x] **V5** : Journal (`/journal`), lien sortie ↔ escapade, notes 1–5 ★ et commentaires, effet sur la découverte et le rythme.
 
 ---
 
 ## 3. Tâches à faire
 
 ### 3.1 Immédiat
-- ⬜ **Fusionner `feat/v5-journal` dans `main`** (ouvrir la PR ; lint, typecheck et tests déjà verts, relancer `npm run e2e` avant).
-- ⬜ **Mettre `SPEC.md` à jour** : §1, §2, §3 (stack, variables `.env`), E1, E5, E6, US9 et M5 parlent encore de Notion alors que §8 et le code sont passés à Obsidian.
-- ⬜ **Cocher les critères d'acceptation de SPEC §10** : tous sont encore `[ ]` alors que la plupart sont implémentés et testés (A3/A4, A5, US8, US4…). À revoir critère par critère.
-- ⬜ Mettre à jour le tableau « Jalons » de `VAGARI-PLAN.md` (statut de V0, V1, V3, V4, V5).
+- [ ] **Fusionner `feat/v5-journal` dans `main`** (ouvrir la PR ; lint, typecheck et tests déjà verts, relancer `npm run e2e` avant).
+- [ ] **Mettre `SPEC.md` à jour** : §1, §2, §3 (stack, variables `.env`), E1, E5, E6, US9 et M5 parlent encore de Notion alors que §8 et le code sont passés à Obsidian.
+- [ ] **Cocher les critères d'acceptation de SPEC §10** : tous sont encore `[ ]` alors que la plupart sont implémentés et testés (A3/A4, A5, US8, US4…). À revoir critère par critère.
+- [ ] Mettre à jour le tableau « Jalons » de `VAGARI-PLAN.md` (statut de V0, V1, V3, V4, V5).
 
 ### 3.2 Vagari — phases restantes
-- ⬜ **V2 — GraphHopper local** (1–2 sem.) : Docker, profils voiture / rando, isochrones, branché derrière `server/routing.ts` avec ORS puis IGN en repli. Démo : isochrone 45 min + trajets d'un voyage recalculés en local.
-- ⬜ **V6 — Hors-ligne** (2–3 sem.) : fond OSM en PMTiles, PWA (service worker, pack d'escapade dans l'OPFS), export GPX en un clic, espace **Go** (position, trace, profil). Démo : iPhone en mode avion.
-- ⬜ **V7 — Intention IA** (< 1 sem.) : phrase libre → `DiscoveryQuery` validée par zod + résumé ; aucune coordonnée, route, durée ou règle d'accès générée par le LLM.
+- [ ] **V2 — GraphHopper local** (1–2 sem.) : Docker, profils voiture / rando, isochrones, branché derrière `server/routing.ts` avec ORS puis IGN en repli. Démo : isochrone 45 min + trajets d'un voyage recalculés en local.
+- [ ] **V6 — Hors-ligne** (2–3 sem.) : fond OSM en PMTiles, PWA (service worker, pack d'escapade dans l'OPFS), export GPX en un clic, espace **Go** (position, trace, profil). Démo : iPhone en mode avion.
+- [ ] **V7 — Intention IA** (< 1 sem.) : phrase libre → `DiscoveryQuery` validée par zod + résumé ; aucune coordonnée, route, durée ou règle d'accès générée par le LLM.
 
 ### 3.3 Données et tests
-- ⬜ **3 GPX d'itinéraires AllTrails** + valeurs affichées pour `fixtures/` (SPEC Q2, US1 : distance ±2 %, D+ ±10 %). Bloquant pour cocher US1.
-- ⬜ **Une sortie enregistrée en montagne** pour valider le seuil de 2 m des enregistrements (seules deux sorties de plaine aujourd'hui).
-- ⬜ Tests unitaires dédiés pour les modules de `shared/` qui n'en ont pas (vérifier d'abord la couverture indirecte) : `budget`, `charging`, `charging-networks`, `schedule`, `totals`, `sun`, `weather`, `profile`, `plan-impact`, `history`, `checklist`, `map-link`, `assistant-ops`, `assistant-context`.
-- ⬜ Nettoyage éventuel du champ hérité `notion` (`shared/schema.ts`, `server/trip-store.ts`) une fois les anciens voyages migrés — conservé volontairement pour la lecture.
+- [ ] **3 GPX d'itinéraires AllTrails** + valeurs affichées pour `fixtures/` (SPEC Q2, US1 : distance ±2 %, D+ ±10 %). Bloquant pour cocher US1.
+- [ ] **Une sortie enregistrée en montagne** pour valider le seuil de 2 m des enregistrements (seules deux sorties de plaine aujourd'hui).
+- [ ] Tests unitaires dédiés pour les modules de `shared/` qui n'en ont pas (vérifier d'abord la couverture indirecte) : `budget`, `charging`, `charging-networks`, `schedule`, `totals`, `sun`, `weather`, `profile`, `plan-impact`, `history`, `checklist`, `map-link`, `assistant-ops`, `assistant-context`.
+- [ ] Nettoyage éventuel du champ hérité `notion` (`shared/schema.ts`, `server/trip-store.ts`) une fois les anciens voyages migrés — conservé volontairement pour la lecture.
 
 ### 3.4 V2 de la SPEC (non commencée)
-- ⬜ Export GPX par jour / fusionné.
-- ⬜ Roadbook PDF.
+- [ ] Export GPX par jour / fusionné.
+- [ ] Roadbook PDF.
 
 ---
 
 ## 4. Décisions attendues de David
 
 ### SPEC §12 — questions ouvertes (choix provisoire appliqué)
-| # | Sujet | Provisoire |
-| --- | --- | --- |
-| ❓ 2 | Fournir 3 GPX d'itinéraires AllTrails de référence | — (bloquant US1) |
-| ❓ 3 | Relier les randos à `Resources` du Life OS | Non |
-| ❓ 4 | Départ retiré de E2 | Saisi dans la page du voyage |
-| ❓ 5 | Route de duplication | `POST /api/trips/:slug/duplicate` |
-| ❓ 6 | Altitudes `nullable` | Oui |
-| ❓ 8 | Emplacement de `settings.json` | Racine, gitignoré (`SETTINGS_FILE`) — à revoir depuis SQLite |
-| ❓ 10 | Étape sans GPX | GPX obligatoire |
-| ❓ 11 | Ordre `out-and-back` / `loop` | Aller-retour testé en premier |
-| ❓ 12 | Géocodage sans clé | IGN, France seulement |
-| ❓ 13 | `stayPlaceId` vs `nightPlaceId` | Sélecteur « Nuit » prioritaire |
-| ❓ 14 | Itinéraire global | `POST /api/trips/:slug/itinerary` |
-| ❓ 15 | Routage sans clé | ORS → IGN → ligne droite |
-| ❓ 17 | Layout E3 : 3 zones ou 2 colonnes | 2 colonnes |
-| ❓ 18 | Debounce de sauvegarde | Enregistrement immédiat |
-| ❓ 21 | A3/A4 sur la bibliothèque | Non |
-| ❓ 22 | Couleur du trajet vers l'hébergement | Violet |
-| ❓ 24 | Seuils météo | Aucun |
-| ❓ 26 | Conserver les conversations de l'assistant | Non |
-| ❓ 28 | Couches de carte par voyage | Non (globales) |
-| ❓ 30 | « Le Plein » = « Le Plein Tarnais » ? | À confirmer |
-| ❓ 32 | Autonomie : tenir compte de la pause et de la puissance | Non |
-| ❓ 33 | Synchroniser bibliothèque ↔ voyage | Non |
-| ❓ 34 | Affiner le rythme réel (vitesse, D+ séparés) | Non |
+- [ ] **Q2** · Fournir 3 GPX d'itinéraires AllTrails de référence — provisoire : — (bloquant US1)
+- [ ] **Q3** · Relier les randos à `Resources` du Life OS — provisoire : Non
+- [ ] **Q4** · Départ retiré de E2 — provisoire : Saisi dans la page du voyage
+- [ ] **Q5** · Route de duplication — provisoire : `POST /api/trips/:slug/duplicate`
+- [ ] **Q6** · Altitudes `nullable` — provisoire : Oui
+- [ ] **Q8** · Emplacement de `settings.json` — provisoire : Racine, gitignoré (`SETTINGS_FILE`) — à revoir depuis SQLite
+- [ ] **Q10** · Étape sans GPX — provisoire : GPX obligatoire
+- [ ] **Q11** · Ordre `out-and-back` / `loop` — provisoire : Aller-retour testé en premier
+- [ ] **Q12** · Géocodage sans clé — provisoire : IGN, France seulement
+- [ ] **Q13** · `stayPlaceId` vs `nightPlaceId` — provisoire : Sélecteur « Nuit » prioritaire
+- [ ] **Q14** · Itinéraire global — provisoire : `POST /api/trips/:slug/itinerary`
+- [ ] **Q15** · Routage sans clé — provisoire : ORS → IGN → ligne droite
+- [ ] **Q17** · Layout E3 : 3 zones ou 2 colonnes — provisoire : 2 colonnes
+- [ ] **Q18** · Debounce de sauvegarde — provisoire : Enregistrement immédiat
+- [ ] **Q21** · A3/A4 sur la bibliothèque — provisoire : Non
+- [ ] **Q22** · Couleur du trajet vers l'hébergement — provisoire : Violet
+- [ ] **Q24** · Seuils météo — provisoire : Aucun
+- [ ] **Q26** · Conserver les conversations de l'assistant — provisoire : Non
+- [ ] **Q28** · Couches de carte par voyage — provisoire : Non (globales)
+- [ ] **Q30** · « Le Plein » = « Le Plein Tarnais » ? — provisoire : À confirmer
+- [ ] **Q32** · Autonomie : tenir compte de la pause et de la puissance — provisoire : Non
+- [ ] **Q33** · Synchroniser bibliothèque ↔ voyage — provisoire : Non
+- [ ] **Q34** · Affiner le rythme réel (vitesse, D+ séparés) — provisoire : Non
 
 ### VAGARI-PLAN — questions
-| # | Sujet | Provisoire |
-| --- | --- | --- |
-| ❓ 1 | Région pilote | Haute-Normandie (utilisée en V0–V5) |
-| ❓ 2 | Hono ou Fastify | Hono |
-| ❓ 3 | Monorepo `apps/` + `packages/` | Plus tard |
-| ❓ 4 | Coexistence voyages / escapades | Oui (passerelle livrée en V4) |
-| ❓ 5 | Tellus : séparé ou fusionné | — |
-| ❓ 6 | Hors France | France seulement |
-| ❓ 7 | Seuils B1–B5 | Appliqués, tous atteints |
+- [ ] **Q1** · Région pilote — provisoire : Haute-Normandie (utilisée en V0–V5)
+- [ ] **Q2** · Hono ou Fastify — provisoire : Hono
+- [ ] **Q3** · Monorepo `apps/` + `packages/` — provisoire : Plus tard
+- [ ] **Q4** · Coexistence voyages / escapades — provisoire : Oui (passerelle livrée en V4)
+- [ ] **Q5** · Tellus : séparé ou fusionné — provisoire : —
+- [ ] **Q6** · Hors France — provisoire : France seulement
+- [ ] **Q7** · Seuils B1–B5 — provisoire : Appliqués, tous atteints
 
 ---
 
