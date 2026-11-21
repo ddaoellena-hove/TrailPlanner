@@ -26,8 +26,8 @@ test('importer une sortie AllTrails, la retrouver et refuser les doublons', asyn
   });
 
   await page.goto('/');
-  await page.getByRole('link', { name: 'Mes sorties' }).click();
-  await expect(page).toHaveURL(/\/sorties$/);
+  await page.getByRole('link', { name: 'Journal' }).click();
+  await expect(page).toHaveURL(/\/journal$/);
   await expect(page.getByText(/Aucune sortie pour l.instant/)).toBeVisible();
 
   // Fichier illisible : erreur expliquée, rien n'est importé.

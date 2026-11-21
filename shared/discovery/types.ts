@@ -2,6 +2,7 @@ import type { Difficulty, DogAccess, UncertaintyCode } from '../catalog';
 import type {
   Activity,
   DiscoveryIntent,
+  Escapade,
   LatLng,
   SuggestionFeedback,
 } from '../schema';
@@ -42,12 +43,19 @@ export type IsochronePolygon = {
   coordinates: number[][][] | number[][][][];
 };
 
+export type DiscoveryActivityRef = Pick<Activity, 'start' | 'distanceMeters' | 'profile'> & {
+  linkedEscapadeId?: string | null;
+  rating?: number | null;
+};
+
 export type DiscoveryContext = {
   meta: CatalogMeta;
-  /** Sorties enregistrées (« Mes sorties »), pour pénaliser les boucles déjà faites. */
-  activities: Pick<Activity, 'start' | 'distanceMeters' | 'profile'>[];
+  /** Sorties enregistrées du Journal, pour pénaliser les boucles déjà faites et tenir compte des notes. */
+  activities: DiscoveryActivityRef[];
   /** Avis antérieurs (`suggestion_feedback`) : les boucles écartées sont pénalisées. */
   feedbacks: Pick<SuggestionFeedback, 'trailId' | 'verdict'>[];
+  /** Escapades enregistrées (permet de relier une sortie du Journal directement à un `trailId`). */
+  escapades?: Pick<Escapade, 'id' | 'suggestion'>[];
   /** Polygone d'isochrone voiture optionnel (sinon filtrage par rayon estimé). */
   isochrone?: IsochronePolygon | null;
 };

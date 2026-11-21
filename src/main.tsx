@@ -25,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/decouvrir" element={<DiscoverPage />} />
             <Route path="/voyages/:slug" element={<TripPage />} />
             <Route path="/randos" element={<LibraryPage />} />
+            <Route path="/journal" element={<ActivitiesPage />} />
             <Route path="/sorties" element={<ActivitiesPage />} />
           </Routes>
         </BrowserRouter>

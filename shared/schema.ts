@@ -157,6 +157,10 @@ export const ActivitySchema = ActivityDraftSchema.extend({
   originalFile: z.string().min(1),
   /** Rando prévue de la bibliothèque (`LibraryHike.id`), liée à la main. */
   linkedRouteId: z.uuid().nullable(),
+  /** Escapade enregistrée (`Escapade.id`), liée à la main dans le Journal. */
+  linkedEscapadeId: z.uuid().nullable().optional(),
+  /** Note personnelle sur 5 (alimente aussi la nouveauté en découverte). */
+  rating: z.number().int().min(1).max(5).nullable().optional(),
   importedAt: IsoDateTimeSchema,
   notes: z.string().optional(),
   /** Lien vers la note exportée dans `Sport/` du vault Obsidian. */
@@ -169,6 +173,13 @@ export const ActivitySchema = ActivityDraftSchema.extend({
     .optional(),
 });
 export type Activity = z.infer<typeof ActivitySchema>;
+
+/** Corps de PUT /api/activities/:id/journal : note (1–5) et commentaire de la sortie. */
+export const ActivityJournalUpdateSchema = z.object({
+  rating: z.number().int().min(1).max(5).nullable(),
+  notes: z.string().trim().max(4000).nullable(),
+});
+export type ActivityJournalUpdate = z.infer<typeof ActivityJournalUpdateSchema>;
 
 export const ActivityStoreSchema = z.object({
   schemaVersion: z.literal(1),

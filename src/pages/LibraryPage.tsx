@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useActivities, useLibrary } from '@/lib/hooks';
+import { useActivities, useEscapades, useLibrary } from '@/lib/hooks';
 import {
   filterLibraryHikes,
   type LibraryFilters,
@@ -30,7 +30,9 @@ const toLimit = (value: string) => (value === '' ? null : Number(value));
 export function LibraryPage() {
   const library = useLibrary();
   const activitiesQuery = useActivities();
+  const escapadesQuery = useEscapades();
   const activities = useMemo(() => activitiesQuery.data ?? [], [activitiesQuery.data]);
+  const escapades = useMemo(() => escapadesQuery.data ?? [], [escapadesQuery.data]);
   const [filters, setFilters] = useState(NO_FILTERS);
   const [openId, setOpenId] = useState<string | null>(null);
   const hikes = useMemo(() => library.data ?? [], [library.data]);
@@ -60,7 +62,7 @@ export function LibraryPage() {
 
       {hikes.length > 0 && (
         <>
-          <PaceCard hikes={hikes} activities={activities} />
+          <PaceCard hikes={hikes} activities={activities} escapades={escapades} />
           <div className="flex flex-wrap items-end gap-3">
             <div className="grid w-56 gap-1">
               <Label htmlFor="library-search">Rechercher</Label>

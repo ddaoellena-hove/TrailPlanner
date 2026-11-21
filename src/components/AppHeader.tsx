@@ -28,7 +28,7 @@ export function AppHeader() {
             <Link to="/randos">Mes randos</Link>
           </Button>
           <Button asChild variant="ghost" size="sm">
-            <Link to="/sorties">Mes sorties</Link>
+            <Link to="/journal">Journal</Link>
           </Button>
           <Button
             variant="ghost"

@@ -88,10 +88,11 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 - Mise en page adaptative : carte collée à droite sur ordinateur, carte en haut et panneaux empilés sur mobile.
 - **Démo de fin :** escapade assemblée avec étape bonus, enregistrée dans SQLite et ajoutée à un voyage (`e2e/discover.spec.ts` + `server/escapades.test.ts`).
 
-## Phase 5 — Journal (1 semaine)
+## Phase 5 — Journal (livrée le 21 novembre 2026, branche `feat/v5-journal`)
 
-- « Mes sorties » devient **Journal** : sorties reliées à une escapade comme aujourd'hui à une rando prévue (le tableau prévu / réalisé existe déjà).
-- Note et commentaire par sortie, qui alimentent la nouveauté et le rythme.
+- « Mes sorties » devient **Journal** (`/journal`, `/sorties` conservé en alias) : les sorties enregistrées se lient manuellement à une **escapade** enregistrée (propositions automatiques par recouvrement ≥ 70 % via `suggestEscapades`, tableau **Prévu / Réalisé** et tracé d'escapade en pointillé sur la carte).
+- Note (1–5 ★) et commentaire par sortie (`PUT /api/activities/:id/journal`), affichés dans la liste et la fiche : les notes faibles (1–2 ★) écartent la boucle en découverte, les coups de cœur (4–5 ★) adoucissent la pénalité de nouveauté, et les sorties liées à une escapade alimentent la comparaison et l'ajustement du rythme (`PaceCard` / `paceComparison`).
+- **Démo de fin :** sortie liée à une escapade avec tableau prévu / réalisé, note et commentaire persistés (`e2e/discover.spec.ts` + `server/journal.test.ts` + `shared/journal.test.ts`).
 
 ## Phase 6 — Mode terrain hors-ligne (2–3 semaines)
 

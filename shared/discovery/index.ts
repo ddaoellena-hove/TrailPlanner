@@ -28,7 +28,12 @@ export function discoverTrails(
   const eligible = trails.filter((trail) => passesHardConstraints(trail, query, context.isochrone));
 
   const scored = eligible.map((trail) => {
-    const novelty = assessNovelty(trail, context.activities, context.feedbacks);
+    const novelty = assessNovelty(
+      trail,
+      context.activities,
+      context.feedbacks,
+      context.escapades ?? [],
+    );
     const scores = scoreTrail(trail, novelty.score, intent);
     return {
       trail,

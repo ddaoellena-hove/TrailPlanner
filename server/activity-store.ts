@@ -6,6 +6,7 @@ import {
   ActivitySchema,
   type Activity,
   type ActivityDraft,
+  type ActivityJournalUpdate,
   type ActivityPreview,
   type DuplicateCheck,
 } from '../shared/schema';
@@ -140,6 +141,34 @@ export class ActivityStore {
     });
   }
 
+  /**
+   * Lie la sortie à une escapade enregistrée, ou retire le lien (`null`).
+   * Mesures, trace et fichier original restent intacts.
+   */
+  setEscapadeLink(id: string, escapadeId: string | null): Promise<Activity> {
+    return this.exclusive(async () => {
+      const activity = await this.get(id);
+      const linked: Activity = { ...activity, linkedEscapadeId: escapadeId };
+      await this.writeIndex(linked);
+      return linked;
+    });
+  }
+
+  /** Enregistre la note (1–5) et le commentaire du Journal pour cette sortie. */
+  setJournal(id: string, update: ActivityJournalUpdate): Promise<Activity> {
+    return this.exclusive(async () => {
+      const activity = await this.get(id);
+      const cleanedNotes = update.notes?.trim() || undefined;
+      const updated: Activity = {
+        ...activity,
+        rating: update.rating,
+        notes: cleanedNotes,
+      };
+      await this.writeIndex(updated);
+      return updated;
+    });
+  }
+
   /** Mémorise la note Obsidian exportée pour la sortie (chemin dans `Sport/` et projet lié). */
   setObsidian(id: string, obsidian: NonNullable<Activity['obsidian']>): Promise<Activity> {
     return this.exclusive(async () => {
@@ -177,6 +206,8 @@ export class ActivityStore {
         id,
         originalFile,
         linkedRouteId: null,
+        linkedEscapadeId: null,
+        rating: null,
         importedAt: new Date().toISOString(),
       };
       ActivitySchema.parse(activity);

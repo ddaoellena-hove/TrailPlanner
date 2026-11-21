@@ -1,4 +1,4 @@
-import type { Activity, LibraryHike, Settings } from './schema';
+import type { Activity, Escapade, LibraryHike, Settings } from './schema';
 
 /** Sorties enregistrées liées à cette rando prévue. */
 export function linkedActivities<T extends Pick<Activity, 'linkedRouteId'>>(
@@ -80,24 +80,46 @@ function median(values: number[]): number {
 
 /**
  * La médiane évite qu'une sortie très lente, ou une durée mal saisie, fausse le rythme.
- * Une sortie enregistrée liée compte avec sa durée totale, pauses comprises, comme une
- * durée saisie à la main.
+ * Une sortie enregistrée liée à une rando prévue OU à une escapade compte avec sa durée
+ * totale, pauses comprises, comme une durée saisie à la main (sans double-compter).
  */
 export function paceComparison(
   hikes: LibraryHike[],
-  activities: Pick<Activity, 'linkedRouteId' | 'durationSeconds'>[] = [],
+  activities: (Pick<Activity, 'linkedRouteId' | 'durationSeconds'> & {
+    linkedEscapadeId?: string | null;
+  })[] = [],
+  escapades: Pick<Escapade, 'id' | 'suggestion'>[] = [],
 ): PaceComparison | null {
+  const countedActivities = new Set<
+    Pick<Activity, 'linkedRouteId' | 'durationSeconds'> & { linkedEscapadeId?: string | null }
+  >();
   const ratios = hikes.flatMap((hike) => {
     const estimated = hike.stats.estimatedDurationMin;
     if (estimated <= 0) return [];
+    const linked = linkedActivities(hike, activities);
+    for (const act of linked) countedActivities.add(act);
     const durations = [
       ...hike.outings.flatMap(({ durationMin }) => (durationMin === undefined ? [] : [durationMin])),
-      ...linkedActivities(hike, activities).flatMap(({ durationSeconds }) =>
+      ...linked.flatMap(({ durationSeconds }) =>
         durationSeconds === null ? [] : [durationSeconds / 60],
       ),
     ];
     return durations.map((minutes) => minutes / estimated);
   });
+
+  if (escapades.length > 0) {
+    const escapadeById = new Map(escapades.map((e) => [e.id, e]));
+    for (const act of activities) {
+      if (countedActivities.has(act)) continue;
+      if (!act.linkedEscapadeId || act.durationSeconds === null) continue;
+      const escapade = escapadeById.get(act.linkedEscapadeId);
+      const estimated = escapade?.suggestion.estimatedDurationMin ?? 0;
+      if (estimated > 0) {
+        ratios.push(act.durationSeconds / 60 / estimated);
+      }
+    }
+  }
+
   return ratios.length > 0 ? { ratio: median(ratios), outingCount: ratios.length } : null;
 }
 

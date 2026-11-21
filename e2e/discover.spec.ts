@@ -1,5 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { recordedGpx } from '../shared/recorded-gpx.fixture';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -31,7 +32,7 @@ const MOCK_SUGGESTION = {
       [1.2, 49.52],
       [1.19, 49.53],
       [1.18, 49.51],
-    ],
+    ] as [number, number][],
   },
   scores: {
     total: 0.86,
@@ -138,4 +139,53 @@ test('assembler une escapade, l’enregistrer et l’ajouter à un voyage', asyn
   await page.goto('/voyages/week-end-normandie');
   await expect(page.getByText('Boucle des Falaises').first()).toBeVisible();
   await expect(page.getByText('Château-Gaillard').first()).toBeVisible();
+});
+
+test('lier une sortie du Journal à l’escapade, comparer prévu / réalisé et noter', async ({
+  page,
+}) => {
+  // Trace enregistrée qui suit la géométrie de « Escapade Falaises & Château ».
+  const points = MOCK_SUGGESTION.geometry.coordinates.map(([lng, lat], i) => ({
+    lat,
+    lng,
+    ele: 80 + i * 25,
+    time: new Date(Date.parse('2026-11-28T09:00:00Z') + i * 40 * 60_000).toISOString(),
+  }));
+  const gpx = recordedGpx([points], { name: 'Sortie Falaises', creator: 'AllTrails' });
+
+  await page.goto('/journal');
+  await page.getByRole('button', { name: 'Importer une sortie' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Fichier GPX').setInputFiles({
+    name: 'falaises.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(gpx, 'utf8'),
+  });
+  await dialog.getByRole('button', { name: 'Importer', exact: true }).click();
+
+  const sheet = page.getByRole('dialog', { name: 'Sortie Falaises' });
+  await expect(sheet).toBeVisible();
+
+  // Proposition d'escapade correspondante -> clic sur Lier -> tableau Prévu / Réalisé.
+  const escapadeSection = sheet.getByRole('region', { name: 'Escapade prévue' });
+  await expect(escapadeSection.getByText('Escapade Falaises & Château')).toBeVisible();
+  await escapadeSection.getByRole('button', { name: 'Lier', exact: true }).first().click();
+
+  await expect(escapadeSection.getByRole('columnheader', { name: 'Prévu' })).toBeVisible();
+  await expect(escapadeSection.getByRole('columnheader', { name: 'Réalisé' })).toBeVisible();
+  await expect(escapadeSection.getByText('9,2 km')).toBeVisible();
+  await expect(escapadeSection.getByText('Château-Gaillard')).toBeVisible();
+
+  // Note (4 ★) et commentaire dans le Journal.
+  const journalSection = sheet.getByRole('region', { name: 'Note et commentaire' });
+  await journalSection.getByRole('button', { name: 'Noter 4 sur 5' }).click();
+  await journalSection.getByLabel(/Ressenti/).fill('Superbe sortie matinale');
+  await journalSection.getByRole('button', { name: 'Enregistrer' }).click();
+
+  // Vérifier la persistance après rechargement sur la liste du Journal.
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(page.getByText('Escapade Falaises & Château')).toBeVisible();
+  await expect(page.getByText('Superbe sortie matinale')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Note : 4 sur 5' })).toBeVisible();
 });

@@ -1,8 +1,10 @@
 import { BookOpen, Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { ActivityJournalSection } from '@/components/ActivityJournalSection';
 import { ActivityObsidianDialog } from '@/components/ActivityObsidianDialog';
 import { ActivityStats, SourceBadge } from '@/components/ActivityStats';
+import { EscapadeLinkSection } from '@/components/EscapadeLinkSection';
 import { ProfileChart } from '@/components/ProfileChart';
 import { RouteLinkSection } from '@/components/RouteLinkSection';
 import { TrackMap } from '@/components/TrackMap';
@@ -16,7 +18,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { api } from '@/lib/api';
-import { useActivityTrack, useLibrary } from '@/lib/hooks';
+import { useActivityTrack, useEscapades, useLibrary } from '@/lib/hooks';
 import { downloadJson } from '@/lib/utils';
 import { formatActivityDate, formatShortDate, formatTimeOfDay } from '../../shared/format';
 import { activityExportFileName } from '../../shared/lifeos-export';
@@ -33,15 +35,27 @@ function timeRange({ activityDate, endedAt }: Activity): string {
 export function ActivitySheet({ activity, onClose }: { activity: Activity; onClose: () => void }) {
   const track = useActivityTrack(activity.id);
   const library = useLibrary();
+  const escapadesQuery = useEscapades();
   const routes = useMemo(() => library.data ?? [], [library.data]);
+  const escapades = useMemo(() => escapadesQuery.data ?? [], [escapadesQuery.data]);
   const linkedRoute = routes.find(({ id }) => id === activity.linkedRouteId);
-  const planned = useMemo(
-    () =>
-      linkedRoute
-        ? [{ id: linkedRoute.id, lines: [linkedRoute.stats.profile.map(({ lng, lat }) => [lng, lat])] }]
-        : [],
-    [linkedRoute],
-  );
+  const linkedEscapade = escapades.find(({ id }) => id === activity.linkedEscapadeId);
+  const planned = useMemo(() => {
+    const tracks: { id: string; lines: number[][][] }[] = [];
+    if (linkedRoute) {
+      tracks.push({
+        id: linkedRoute.id,
+        lines: [linkedRoute.stats.profile.map(({ lng, lat }) => [lng, lat])],
+      });
+    }
+    if (linkedEscapade) {
+      tracks.push({
+        id: linkedEscapade.id,
+        lines: [linkedEscapade.suggestion.geometry.coordinates],
+      });
+    }
+    return tracks;
+  }, [linkedRoute, linkedEscapade]);
   const [cursor, setCursor] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);
   const [obsidianOpen, setObsidianOpen] = useState(false);
@@ -124,6 +138,10 @@ export function ActivitySheet({ activity, onClose }: { activity: Activity; onClo
           )}
 
           <ActivityStats activity={activity} />
+
+          <ActivityJournalSection key={`${activity.id}-${activity.notes ?? ''}`} activity={activity} />
+
+          <EscapadeLinkSection activity={activity} escapades={escapades} />
 
           <RouteLinkSection activity={activity} routes={routes} />
 

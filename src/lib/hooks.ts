@@ -72,6 +72,14 @@ export function useRouteSuggestions(id: string, linkedRouteId: string | null) {
   });
 }
 
+/** Propositions d'escapades enregistrées ; recalculées quand le lien change. */
+export function useEscapadeSuggestions(id: string, linkedEscapadeId: string | null) {
+  return useQuery({
+    queryKey: ['escapade-suggestions', id, linkedEscapadeId],
+    queryFn: () => api.escapadeSuggestions(id),
+  });
+}
+
 export function useSyncStatus() {
   return useQuery({
     queryKey: ['activity-sync'],
