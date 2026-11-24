@@ -66,7 +66,8 @@ type FetchLike = typeof fetch;
 
 async function fetchJson(url: string, fetchImpl: FetchLike): Promise<unknown> {
   const response = await fetchImpl(url, {
-    headers: { accept: 'application/json, application/geo+json', 'user-agent': USER_AGENT },
+    // accept */* : certains portails (ex. data.calvados.fr) renvoient 406 avec un accept JSON strict.
+    headers: { accept: '*/*', 'user-agent': USER_AGENT },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status} pour ${url}`);
