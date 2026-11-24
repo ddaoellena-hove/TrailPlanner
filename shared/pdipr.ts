@@ -9,9 +9,14 @@ import type { CatalogTrail } from './discovery/types';
 import { computeHikeStats, detectKind, type TrackPoint } from './gpx';
 import { DEFAULT_SETTINGS, type LatLng } from './schema';
 
-/** Bornes de longueur retenues : les PDIPR sont des tronçons de chemins, souvent courts. */
-export const PDIPR_MIN_M = 300;
+/** Bornes de longueur retenues : les PDIPR sont des tronçons de chemins ; on écarte les micro-segments. */
+export const PDIPR_MIN_M = 1000;
 export const PDIPR_MAX_M = 100_000;
+
+/** Clés de propriétés usuelles pour le nom d'un itinéraire PDIPR. */
+const NAME_KEYS = ['nom', 'name', 'libelle', 'titre', 'intitule', 'nom_itineraire', 'nom_itinéraire', 'libelle_itineraire', 'circuit'];
+/** Clés de propriétés pour la commune (fallback de nommage). */
+const COMMUNE_KEYS = ['commune_nom', 'commune', 'communes', 'ville'];
 
 const CoordSchema = z.array(z.number()).min(2);
 
@@ -71,11 +76,14 @@ export function pdiprFeatureCollectionToTrails(
 
     const props = feature.properties ?? {};
     const propId = props.id ?? props.ID ?? props.cle ?? props.code;
-    const name =
-      (typeof props.nom === 'string' && props.nom) ||
-      (typeof props.libelle === 'string' && props.libelle) ||
-      (typeof props.name === 'string' && props.name) ||
-      null;
+    const strProp = (keys: string[]) => {
+      for (const k of keys) {
+        const v = props[k];
+        if (typeof v === 'string' && v.trim()) return v.trim();
+      }
+      return null;
+    };
+    const name = strProp(NAME_KEYS) ?? (strProp(COMMUNE_KEYS) ? `Itinéraire PDIPR — ${strProp(COMMUNE_KEYS)}` : null);
     const gainM = null;
     const uncertainties = trailUncertainties({
       dogPolicy: 'unknown',
