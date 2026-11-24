@@ -14,16 +14,26 @@ export function scoreTrail(
   noveltyScore: number,
   intent: DiscoveryIntent,
 ): SuggestionResult['scores'] {
-  const weightSum = intent.scenic + intent.isolation + intent.heritage + intent.novelty || 1;
+  // Seul le catalogue local (osm_relation) a des scores de paysage H3 mesurés.
+  // Pour les sources externes (pdipr, geotrek, osm_live…), ces poids passent à 0 :
+  // on ne pénalise pas une source parce qu'on n'a pas mesuré son paysage localement.
+  const hasLocalScores = trail.sourceType === 'osm_relation';
+  const wScenic = hasLocalScores ? intent.scenic : 0;
+  const wIsolation = hasLocalScores ? intent.isolation : 0;
+  const wHeritage = hasLocalScores ? intent.heritage : 0;
+  const wNovelty = intent.novelty;
+  const weightSum = wScenic + wIsolation + wHeritage + wNovelty || 1;
   const weighted =
-    (intent.scenic * trail.scenicAvg +
-      intent.isolation * trail.isolationAvg +
-      intent.heritage * trail.heritageAvg +
-      intent.novelty * noveltyScore) /
+    (wScenic * trail.scenicAvg +
+      wIsolation * trail.isolationAvg +
+      wHeritage * trail.heritageAvg +
+      wNovelty * noveltyScore) /
     weightSum;
   const pavedPenalty = 0.35 * trail.pavedRatio;
   const gapPenalty = trail.gapKm > GEOMETRY_GAP_MAX_KM ? 0.2 : 0;
-  const total = clamp01(weighted - pavedPenalty - gapPenalty);
+  // Petit bonus aux itinéraires officiels balisés (PDIPR…).
+  const officialBonus = trail.official ? 0.05 : 0;
+  const total = clamp01(weighted - pavedPenalty - gapPenalty + officialBonus);
   return {
     total: round3(total),
     scenic: round3(trail.scenicAvg),

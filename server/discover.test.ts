@@ -146,7 +146,9 @@ describe('API découverte (POST /api/discover & suggestion_feedback)', () => {
       ).json(),
     );
     expect(initial.isochroneSource).toBe('radius-fallback');
-    expect(initial.suggestions.map((s) => s.trailId)).toEqual(['osm-rel-10', 'osm-live-rel-20']);
+    // La source externe (osm_live, sans scores de paysage locaux) est classée sur la nouveauté
+    // (intent novelty 0.9) et passe devant la relation OSM scorée localement.
+    expect(initial.suggestions.map((s) => s.trailId)).toEqual(['osm-live-rel-20', 'osm-rel-10']);
     expect(initial.suggestions[0]!.noveltyStatus).toBe('new');
 
     // 2. Import d'une sortie dans « Mes sorties » au même départ (~6,8 km) → pénalise osm-rel-10.
