@@ -38,15 +38,28 @@ const DatasetSchema = z.object({
   resources: z.array(ResourceSchema).optional(),
 });
 
-const SearchResponseSchema = z.array(DatasetSchema);
+/** L'API data.gouv.fr renvoie un objet paginé `{ data: [...], total }` (ou un tableau selon versions). */
+const SearchResponseSchema = z.union([
+  z.object({ data: z.array(DatasetSchema) }).passthrough(),
+  z.array(DatasetSchema),
+]);
 
 function isGeojsonResource(res: { url: string; format?: string | null }): boolean {
   const format = (res.format ?? '').toLowerCase();
   return (
     format.includes('geojson') ||
     format.includes('geo+json') ||
-    /\.geojson($|[?#])/i.test(res.url)
+    /\.geojson($|[?#])/i.test(res.url) ||
+    /exports\/geojson/i.test(res.url)
   );
+}
+
+/** Normalise le champ `spatial` de data.gouv.fr (`{geom: Geometry}` ou Geometry directement). */
+function spatialGeometry(spatial: unknown): unknown {
+  if (spatial && typeof spatial === 'object' && 'geom' in spatial) {
+    return (spatial as { geom: unknown }).geom;
+  }
+  return spatial;
 }
 
 type FetchLike = typeof fetch;
@@ -67,12 +80,14 @@ async function searchPdiprDatasets(cacheDir: string, fetchImpl: FetchLike): Prom
   if (cached) return cached;
 
   try {
-    const payload = SearchResponseSchema.parse(await fetchJson(SEARCH_URL, fetchImpl));
-    const datasets: PdiprDataset[] = payload
+    const raw = await fetchJson(SEARCH_URL, fetchImpl);
+    const payload = SearchResponseSchema.parse(raw);
+    const list = Array.isArray(payload) ? payload : payload.data;
+    const datasets: PdiprDataset[] = list
       .map((d) => ({
         title: d.title ?? d.slug ?? d.id ?? 'PDIPR',
         slug: d.slug ?? d.id ?? 'pdipr',
-        spatial: d.spatial ?? null,
+        spatial: spatialGeometry(d.spatial),
         geojsonResources: (d.resources ?? [])
           .filter((r) => isGeojsonResource({ url: r.url, format: r.format }))
           .map((r) => ({ url: r.url, title: r.title ?? undefined })),

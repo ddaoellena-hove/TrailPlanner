@@ -2,7 +2,7 @@
 import type { GeotrekInstance } from '../shared/geotrek';
 
 export const DEFAULT_GEOTREK_INSTANCES: GeotrekInstance[] = [
-  { base: 'https://rando.ecrins-parcnational.fr', label: 'Parc national des Écrins' },
+  { base: 'https://geotrek-admin.ecrins-parcnational.fr', label: 'Parc national des Écrins' },
   { base: 'https://admin.pilat-rando.fr', label: 'Parc naturel régional du Pilat' },
   { base: 'https://randoadmin.parc-haut-jura.fr', label: 'Parc naturel régional du Haut-Jura' },
 ];

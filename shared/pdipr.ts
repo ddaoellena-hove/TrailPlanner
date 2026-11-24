@@ -9,8 +9,8 @@ import type { CatalogTrail } from './discovery/types';
 import { computeHikeStats, detectKind, type TrackPoint } from './gpx';
 import { DEFAULT_SETTINGS, type LatLng } from './schema';
 
-/** Bornes de longueur retenues (cohérent avec osm_live). */
-export const PDIPR_MIN_M = 1000;
+/** Bornes de longueur retenues : les PDIPR sont des tronçons de chemins, souvent courts. */
+export const PDIPR_MIN_M = 300;
 export const PDIPR_MAX_M = 100_000;
 
 const CoordSchema = z.array(z.number()).min(2);
