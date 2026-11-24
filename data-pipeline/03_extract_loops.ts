@@ -72,6 +72,18 @@ const mapToRecord = (value: unknown): Record<string, string> => {
   return Object.fromEntries((value as { key: string; value: string }[]).map((e) => [e.key, e.value]));
 };
 
+type PreparedRelation = {
+  relId: number;
+  relTags: Record<string, string>;
+  relMembers: MemberRow[];
+  chain: ReturnType<typeof chainSegments>;
+  dense: LatLng[];
+  lengthKm: number;
+  /** Index de début dans le tableau global des points d'altitude (si withElevation). */
+  altOffset: number;
+  withElevation: boolean;
+};
+
 export async function extractTrails(db: DuckDBConnection, elevation: ElevationService): Promise<void> {
   const members = (
     await rows<MemberRow>(
@@ -89,25 +101,46 @@ export async function extractTrails(db: DuckDBConnection, elevation: ElevationSe
     byRelation.set(member.rel_id, list);
   }
 
-  const staged: StagedTrail[] = [];
-  const samples: string[] = [];
-  let elevationPoints = 0;
-
+  // Passe 1 : assembler chaque relation et préparer ses points densifiés.
+  const prepared: PreparedRelation[] = [];
   for (const [relId, relMembers] of byRelation) {
-    const relTags = relMembers[0]!.rel_tags;
     const segments = relMembers.map((m) =>
       (JSON.parse(m.geojson) as { coordinates: [number, number][] }).coordinates.map(([lng, lat]) => ({ lat, lng })),
     );
     const chain = chainSegments(segments);
     if (chain.points.length < 2) continue;
-
-    const dense = densify(chain.points, TRAIL_ELEVATION_STEP_KM);
     const lengthKm = relMembers.reduce((sum, m) => sum + m.length_km, 0);
-    const withElevation = lengthKm <= TRAIL_ELEVATION_MAX_KM;
-    const altitudes = withElevation ? await elevation.altitudes(dense) : dense.map(() => null);
-    if (withElevation) elevationPoints += dense.length;
+    prepared.push({
+      relId,
+      relTags: relMembers[0]!.rel_tags,
+      relMembers,
+      chain,
+      dense: densify(chain.points, TRAIL_ELEVATION_STEP_KM),
+      lengthKm,
+      altOffset: 0,
+      withElevation: lengthKm <= TRAIL_ELEVATION_MAX_KM,
+    });
+  }
+
+  // Passe 2 : UNE collecte d'altitudes globale (batchs parallèles), puis stats par relation.
+  const allPoints: LatLng[] = [];
+  for (const p of prepared) {
+    if (p.withElevation) {
+      p.altOffset = allPoints.length;
+      allPoints.push(...p.dense);
+    }
+  }
+  console.log(`  étape 03 : ${prepared.length} relations OSM, altitudes de ${allPoints.length} points…`);
+  const allAltitudes = await elevation.altitudes(allPoints);
+
+  const staged: StagedTrail[] = [];
+  const samples: string[] = [];
+
+  for (const p of prepared) {
+    const { relId, relTags, relMembers, chain, dense } = p;
+    const altitudes = p.withElevation ? allAltitudes.slice(p.altOffset, p.altOffset + dense.length) : dense.map(() => null);
     const stats = computeHikeStats(
-      dense.map((p, i) => ({ ...p, altM: altitudes[i] ?? null })),
+      dense.map((pt, i) => ({ ...pt, altM: altitudes[i] ?? null })),
       DEFAULT_SETTINGS.pace,
       CATALOG_HYSTERESIS_M,
     );
@@ -119,7 +152,7 @@ export async function extractTrails(db: DuckDBConnection, elevation: ElevationSe
     );
     const restricted = relMembers.filter((m) => ['private', 'no'].includes(m.tags.access ?? '')).length;
     // Une relation `roundtrip=yes` reste une boucle même si son tracé assemblé ne se referme pas.
-    const detected = detectKind(chain.points.map((p) => ({ ...p, altM: null })));
+    const detected = detectKind(chain.points.map((pt) => ({ ...pt, altM: null })));
     const kind = relTags.roundtrip === 'yes' && detected === 'point-to-point' ? 'loop' : detected;
     const distanceM = Math.round(Math.max(0, stats.distanceKm - chain.gapKm) * 1000);
 
@@ -144,11 +177,11 @@ export async function extractTrails(db: DuckDBConnection, elevation: ElevationSe
       start_lon: chain.points[0]!.lng,
       geom_wkt: toWkt(decimate(dense, 5)),
     });
-    for (const p of densify(chain.points, SCORE_SAMPLE_KM)) {
-      samples.push(JSON.stringify({ trail_id: trailId, lat: p.lat, lng: p.lng }));
+    for (const pt of densify(chain.points, SCORE_SAMPLE_KM)) {
+      samples.push(JSON.stringify({ trail_id: trailId, lat: pt.lat, lng: pt.lng }));
     }
   }
-  console.log(`  étape 03 : ${staged.length} relations OSM, altitudes de ${elevationPoints} points`);
+  console.log(`  étape 03 : ${staged.length} relations OSM retenues`);
 
   // Moyennes des scores, réserves traversées et départ le plus proche, en SQL.
   const stagedFile = path.join(DATA_DIR, 'trails_staged.ndjson');

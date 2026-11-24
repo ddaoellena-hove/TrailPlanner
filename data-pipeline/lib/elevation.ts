@@ -38,12 +38,20 @@ export class ElevationService {
     this.dirty = false;
   }
 
-  /** Altitude de chaque point, `null` hors couverture. */
+  /** Altitude de chaque point, `null` hors couverture. Batchs de 5000 en parallèle (concurrence limitée). */
   async altitudes(points: LatLng[]): Promise<(number | null)[]> {
     const missing = [...new Set(points.map(key).filter((k) => !this.cache.has(k)))];
-    for (let i = 0; i < missing.length; i += BATCH) {
-      await this.fetchBatch(missing.slice(i, i + BATCH));
-    }
+    const batches: string[][] = [];
+    for (let i = 0; i < missing.length; i += BATCH) batches.push(missing.slice(i, i + BATCH));
+    const CONCURRENCY = 6;
+    let next = 0;
+    const workers = Array.from({ length: Math.min(CONCURRENCY, batches.length) }, async () => {
+      while (next < batches.length) {
+        const batch = batches[next++]!;
+        await this.fetchBatch(batch);
+      }
+    });
+    await Promise.all(workers);
     return points.map((p) => this.cache.get(key(p)) ?? null);
   }
 

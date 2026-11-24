@@ -46,10 +46,10 @@ export const BENCHMARK_REPORT_PATH = path.join(DATA_DIR, 'benchmarks.json');
 
 /** Résolution H3 des cellules de paysage (≈ 0,7 km²). */
 export const H3_RESOLUTION = 8;
-/** Pas d'échantillonnage des altitudes le long d'une boucle, en km. */
-export const TRAIL_ELEVATION_STEP_KM = 0.02;
+/** Pas d'échantillonnage des altitudes le long d'un itinéraire, en km (50 m : suffisant pour le D+ lissé). */
+export const TRAIL_ELEVATION_STEP_KM = 0.05;
 /** Au-delà, pas d'altitude : les grands itinéraires (GR) ne sont pas des boucles d'une journée. */
-export const TRAIL_ELEVATION_MAX_KM = 40;
+export const TRAIL_ELEVATION_MAX_KM = 30;
 
 /**
  * Origines de test des benchmarks B1 et B2. Provisoires : trois villes de la
