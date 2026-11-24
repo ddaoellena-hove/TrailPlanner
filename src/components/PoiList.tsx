@@ -1,7 +1,7 @@
 import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { LabeledSelect } from '@/components/HikeSelects';
-import { Button } from '@/components/ui/button';
+import { Button } from '@heroui/react';
 import { POI_LABELS, usePois } from '@/lib/hooks';
 import type { Poi, Trip } from '../../shared/schema';
 
@@ -32,8 +32,8 @@ export function PoiList({
           variant="outline"
           size="sm"
           className="w-fit"
-          disabled={trip.hikes.length === 0}
-          onClick={onRequest}
+          isDisabled={trip.hikes.length === 0}
+          onPress={onRequest}
         >
           <Search aria-hidden />
           Chercher eau, refuges, campings
@@ -48,20 +48,20 @@ export function PoiList({
         />
       )}
       {pois.isFetching && !pois.data && (
-        <p className="text-sm text-muted-foreground">Recherche en cours, jusqu’à 40 secondes…</p>
+        <p className="text-sm text-muted">Recherche en cours, jusqu’à 40 secondes…</p>
       )}
       {pois.isError && (
         <div className="grid gap-1">
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-danger">
             {pois.error.message}
           </p>
-          <Button variant="outline" size="sm" className="w-fit" onClick={() => void pois.refetch()}>
+          <Button variant="outline" size="sm" className="w-fit" onPress={() => void pois.refetch()}>
             Réessayer
           </Button>
         </div>
       )}
       {pois.data && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted">
           {matching.length} points, en bleu sur la carte
         </p>
       )}
@@ -70,14 +70,14 @@ export function PoiList({
           <li key={poi.id} className="flex items-center justify-between gap-2 text-sm">
             <span className="min-w-0 truncate">
               {poi.name}
-              <span className="text-xs text-muted-foreground"> · {POI_LABELS[poi.kind]}</span>
+              <span className="text-xs text-muted"> · {POI_LABELS[poi.kind]}</span>
             </span>
             <Button
               variant="outline"
-              size="icon"
+              isIconOnly
               className="size-8 shrink-0"
               aria-label={`Ajouter ${poi.name} au voyage`}
-              onClick={() => onAdd(poi)}
+              onPress={() => onAdd(poi)}
             >
               <Plus aria-hidden />
             </Button>

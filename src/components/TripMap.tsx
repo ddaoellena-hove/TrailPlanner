@@ -11,7 +11,7 @@ import Map, {
   Source,
 } from 'react-map-gl/maplibre';
 import { PlaceIcon } from '@/components/PlaceIcon';
-import { Button } from '@/components/ui/button';
+import { Button } from '@heroui/react';
 import { type LegendItem, MapLegend } from '@/components/MapLegend';
 import {
   dayColor,
@@ -476,7 +476,7 @@ export function TripMap({
               size="sm"
               variant="outline"
               className="text-foreground"
-              onClick={() => {
+              onPress={() => {
                 setOpenPoi(null);
                 onAddPoi(openPoi);
               }}
@@ -508,7 +508,7 @@ export function TripMap({
               size="sm"
               variant="outline"
               className="text-foreground"
-              onClick={() => {
+              onPress={() => {
                 setOpenStation(null);
                 onAddStation(openStation);
               }}
@@ -519,7 +519,7 @@ export function TripMap({
               size="sm"
               variant="ghost"
               className="text-neutral-900"
-              onClick={() => {
+              onPress={() => {
                 setOpenStation(null);
                 onToggleFavorite(openStation);
               }}
@@ -542,7 +542,7 @@ export function TripMap({
             size="sm"
             variant="outline"
             className="text-foreground"
-            onClick={() => {
+            onPress={() => {
               setMenuAt(null);
               onAddPlaceAt(menuAt);
             }}

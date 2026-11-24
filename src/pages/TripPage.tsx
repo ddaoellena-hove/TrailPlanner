@@ -1,3 +1,5 @@
+import { Button, Input, Skeleton, Tooltip, toast } from '@heroui/react';
+import { buttonVariants } from '@heroui/styles';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -11,7 +13,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { toast } from 'sonner';
 import { AlertBadges, AlertsPanel } from '@/components/AlertsPanel';
 import { AssistantPanel } from '@/components/AssistantPanel';
 import { ChargeDialog, type ChargeTarget } from '@/components/ChargeDialog';
@@ -33,9 +34,6 @@ import { StopDialog, type StopValues } from '@/components/StopDialog';
 import { TripFields } from '@/components/TripFields';
 import { TripStatsCard } from '@/components/TripStatsCard';
 import type { MapFocus } from '@/components/TripMap';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import {
   useItinerary,
@@ -143,7 +141,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
 
   const save = (next: Trip) => {
     commit(next).catch((error: Error) =>
-      toast.error(`Enregistrement impossible : ${error.message}`),
+      toast.danger(`Enregistrement impossible : ${error.message}`),
     );
   };
 
@@ -207,7 +205,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
       try {
         imported.push(await api.uploadGpx(slug, file));
       } catch (error) {
-        toast.error(`${file.name} : ${error instanceof Error ? error.message : 'import impossible'}`);
+        toast.danger(`${file.name} : ${error instanceof Error ? error.message : 'import impossible'}`);
       }
     }
     if (imported.length > 0) setImporting(imported);
@@ -218,7 +216,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
       const copied = await Promise.all(ids.map((id) => api.copyLibraryHike(slug, id)));
       await commit(addHikes(trip, copied));
     } catch (error) {
-      toast.error(`Ajout impossible : ${error instanceof Error ? error.message : 'erreur'}`);
+      toast.danger(`Ajout impossible : ${error instanceof Error ? error.message : 'erreur'}`);
     }
   };
 
@@ -324,7 +322,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
     if (!timing) return null;
     const afterSunset = timing.endMin > sunTimes(day.date, hike.start).sunsetMin;
     return (
-      <label className="mt-1 flex items-center gap-2 text-sm text-muted-foreground tabular-nums">
+      <label className="mt-1 flex items-center gap-2 text-sm text-muted tabular-nums">
         Départ
         <Input
           key={stop.startTime ?? formatClock(timing.startMin)}
@@ -338,7 +336,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
             if (!unchanged) save(setStopStartTime(trip, stop.id, value));
           }}
         />
-        <span className={afterSunset ? 'text-destructive' : undefined}>
+        <span className={afterSunset ? 'text-danger' : undefined}>
           fin ≈ {formatClock(timing.endMin)}
         </span>
       </label>
@@ -377,7 +375,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
               onOpen={() => setPlaceEditing({ place: stay })}
               extra={
                 stop.kind === 'place' && (
-                  <label className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+                  <label className="mt-1 flex items-center gap-2 text-sm text-muted">
                     Pause (min)
                     <Input
                       key={stop.durationMin}
@@ -402,25 +400,27 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
         )}
         <div className="flex shrink-0">
           {trip.travelers.electricVehicle && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Ajouter une recharge avant ${name}`}
-              title="Ajouter une recharge avant cette étape"
-              onClick={() => {
-                const day = trip.days.find((candidate) => candidate.stops.includes(stop));
-                const position = day?.stops.indexOf(stop) ?? 0;
-                setCharging({ slotKey: `${day?.index}:${position}` });
-              }}
-            >
-              <Zap aria-hidden />
-            </Button>
+            <Tooltip>
+              <Button
+                variant="ghost"
+                isIconOnly
+                aria-label={`Ajouter une recharge avant ${name}`}
+                onPress={() => {
+                  const day = trip.days.find((candidate) => candidate.stops.includes(stop));
+                  const position = day?.stops.indexOf(stop) ?? 0;
+                  setCharging({ slotKey: `${day?.index}:${position}` });
+                }}
+              >
+                <Zap aria-hidden />
+              </Button>
+              <Tooltip.Content>Ajouter une recharge avant cette étape</Tooltip.Content>
+            </Tooltip>
           )}
           <Button
             variant="ghost"
-            size="icon"
+            isIconOnly
             aria-label={`Modifier ${name}`}
-            onClick={() =>
+            onPress={() =>
               stay && stop.kind === 'place' && stay.type !== 'lodging'
                 ? setPlaceEditing({ place: stay })
                 : setEditing({ kind: 'edit', stop })
@@ -430,9 +430,9 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
           </Button>
           <Button
             variant="ghost"
-            size="icon"
+            isIconOnly
             aria-label={`Retirer ${name}`}
-            onClick={() => save(removeStop(trip, stop.id))}
+            onPress={() => save(removeStop(trip, stop.id))}
           >
             <Trash2 aria-hidden />
           </Button>
@@ -451,35 +451,36 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="grid min-w-0 gap-4">
         <div className="flex items-center justify-between gap-2">
-          <Button asChild variant="ghost" size="sm" className="-ml-3">
-            <Link to="/">
-              <ArrowLeft aria-hidden />
-              Mes voyages
-            </Link>
-          </Button>
+          <Link
+            to="/"
+            className={buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-3' })}
+          >
+            <ArrowLeft aria-hidden />
+            Mes voyages
+          </Link>
           <div className="flex items-center gap-1">
-            <span role="status" className="mr-2 text-sm text-muted-foreground">
+            <span role="status" className="mr-2 text-sm text-muted">
               {status}
             </span>
-            <Button variant="outline" size="sm" onClick={() => setExporting(true)}>
+            <Button variant="outline" size="sm" onPress={() => setExporting(true)}>
               <BookOpenText aria-hidden />
               Exporter vers Obsidian
             </Button>
             <Button
               variant="ghost"
-              size="icon"
+              isIconOnly
               aria-label="Annuler la dernière modification"
-              disabled={history.past.length === 0}
-              onClick={() => stepHistory(undo)}
+              isDisabled={history.past.length === 0}
+              onPress={() => stepHistory(undo)}
             >
               <Undo2 aria-hidden />
             </Button>
             <Button
               variant="ghost"
-              size="icon"
+              isIconOnly
               aria-label="Rétablir"
-              disabled={history.future.length === 0}
-              onClick={() => stepHistory(redo)}
+              isDisabled={history.future.length === 0}
+              onPress={() => stepHistory(redo)}
             >
               <Redo2 aria-hidden />
             </Button>
@@ -532,7 +533,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
                 variant="outline"
                 size="sm"
                 aria-label={`Ajouter une recharge au jour ${day.index}`}
-                onClick={() => setCharging({ slotKey: `${day.index}:end` })}
+                onPress={() => setCharging({ slotKey: `${day.index}:end` })}
               >
                 <Zap aria-hidden />
                 Recharge
@@ -701,7 +702,7 @@ export function TripPage() {
     <main className="mx-auto max-w-[1600px] px-6 py-4">
       {trip.isPending && <Skeleton className="h-24" />}
       {trip.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           {trip.error.message}
         </p>
       )}

@@ -26,8 +26,8 @@ test('importer une sortie AllTrails, la retrouver et refuser les doublons', asyn
   });
 
   await page.goto('/');
-  await page.getByRole('link', { name: 'Mes sorties' }).click();
-  await expect(page).toHaveURL(/\/sorties$/);
+  await page.getByRole('link', { name: 'Journal' }).click();
+  await expect(page).toHaveURL(/\/journal$/);
   await expect(page.getByText(/Aucune sortie pour l.instant/)).toBeVisible();
 
   // Fichier illisible : erreur expliquée, rien n'est importé.
@@ -219,7 +219,7 @@ test('exporter un voyage et une sortie vers un vault Obsidian', async ({ page })
   const sheet = page.getByRole('dialog', { name: 'Voltaire avec Rémi' });
   await sheet.getByRole('button', { name: 'Obsidian', exact: true }).click();
   const actDialog = page.getByRole('dialog', { name: 'Exporter la sortie vers Obsidian' });
-  await actDialog.getByRole('combobox', { name: 'Projet lié (optionnel)' }).click();
+  await actDialog.getByRole('button', { name: /Projet lié \(optionnel\)/ }).click();
   await page.getByRole('option', { name: /Road trip Normandie/ }).click();
   await expect(actDialog).toContainText('[[Projects/Road trip Normandie|Road trip Normandie]]');
   await actDialog.getByRole('button', { name: 'Exporter dans Sport/' }).click();

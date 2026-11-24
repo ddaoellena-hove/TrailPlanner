@@ -1,29 +1,72 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
+@import '@heroui/styles';
 
-@custom-variant dark (&:is(.dark *));
+@font-face {
+  font-family: 'Aperçu Pro';
+  src: url('./assets/fonts/apercu-pro-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Aperçu Pro';
+  src: url('./assets/fonts/apercu-pro-medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Aperçu Pro';
+  src: url('./assets/fonts/apercu-pro-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Spline Sans Mono';
+  src: url('./assets/fonts/SplineSansMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Spline Sans Mono';
+  src: url('./assets/fonts/SplineSansMono-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'Aperçu Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, monospace;
+}
 
 :root {
   --radius: 0.625rem;
+  --field-border-width: 1px;
+  --field-background: var(--surface);
+  --field-foreground: var(--foreground);
+  --segment: var(--surface);
+  --segment-foreground: var(--foreground);
+  --link: var(--accent);
   --background: oklch(0.985 0.004 120);
   --foreground: oklch(0.22 0.015 150);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.015 150);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.015 150);
-  --primary: oklch(0.45 0.09 155);
-  --primary-foreground: oklch(0.98 0.01 150);
-  --secondary: oklch(0.95 0.01 140);
-  --secondary-foreground: oklch(0.28 0.02 150);
-  --muted: oklch(0.95 0.008 140);
-  --muted-foreground: oklch(0.5 0.015 150);
-  --accent: oklch(0.94 0.015 140);
-  --accent-foreground: oklch(0.28 0.02 150);
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.98 0 0);
+  --surface: oklch(1 0 0);
+  --surface-foreground: var(--foreground);
+  --overlay: var(--surface);
+  --overlay-foreground: var(--foreground);
+  --accent: oklch(0.45 0.09 155);
+  --accent-foreground: oklch(0.98 0.01 150);
+  --default: oklch(0.95 0.01 140);
+  --default-foreground: oklch(0.28 0.02 150);
+  --surface-secondary-foreground: var(--foreground);
+  --surface-secondary: oklch(0.95 0.008 140);
+  --muted: oklch(0.5 0.015 150);
+  --danger: oklch(0.58 0.22 27);
+  --danger-foreground: oklch(0.98 0 0);
   --border: oklch(0.91 0.008 140);
-  --input: oklch(0.89 0.008 140);
-  --ring: oklch(0.6 0.07 155);
+  --field-border: oklch(0.89 0.008 140);
+  --focus: oklch(0.6 0.07 155);
   --tone-distance: oklch(0.45 0.045 170);
   --tone-ascent: oklch(0.45 0.055 50);
   --tone-duration: oklch(0.45 0.045 300);
@@ -37,23 +80,22 @@
 .dark {
   --background: oklch(0.19 0.012 155);
   --foreground: oklch(0.95 0.006 140);
-  --card: oklch(0.23 0.014 155);
-  --card-foreground: oklch(0.95 0.006 140);
-  --popover: oklch(0.23 0.014 155);
-  --popover-foreground: oklch(0.95 0.006 140);
-  --primary: oklch(0.74 0.11 155);
-  --primary-foreground: oklch(0.2 0.03 155);
-  --secondary: oklch(0.29 0.014 155);
-  --secondary-foreground: oklch(0.95 0.006 140);
-  --muted: oklch(0.28 0.012 155);
-  --muted-foreground: oklch(0.72 0.012 145);
-  --accent: oklch(0.31 0.016 155);
-  --accent-foreground: oklch(0.95 0.006 140);
-  --destructive: oklch(0.64 0.2 25);
-  --destructive-foreground: oklch(0.98 0 0);
+  --surface: oklch(0.23 0.014 155);
+  --surface-foreground: var(--foreground);
+  --overlay: var(--surface);
+  --overlay-foreground: var(--foreground);
+  --accent: oklch(0.74 0.11 155);
+  --accent-foreground: oklch(0.2 0.03 155);
+  --default: oklch(0.29 0.014 155);
+  --default-foreground: oklch(0.95 0.006 140);
+  --surface-secondary-foreground: var(--foreground);
+  --surface-secondary: oklch(0.28 0.012 155);
+  --muted: oklch(0.72 0.012 145);
+  --danger: oklch(0.64 0.2 25);
+  --danger-foreground: oklch(0.98 0 0);
   --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.6 0.07 155);
+  --field-border: oklch(1 0 0 / 16%);
+  --focus: oklch(0.6 0.07 155);
   --tone-distance: oklch(0.82 0.045 170);
   --tone-ascent: oklch(0.82 0.055 50);
   --tone-duration: oklch(0.82 0.045 300);
@@ -65,25 +107,6 @@
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
   --color-tone-distance: var(--tone-distance);
   --color-tone-ascent: var(--tone-ascent);
   --color-tone-duration: var(--tone-duration);
@@ -92,10 +115,8 @@
   --color-tone-weather: var(--tone-weather);
   --color-tone-end: var(--tone-end);
   --color-tone-warning: var(--tone-warning);
-  --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
 }
 
 @layer base {
@@ -105,4 +126,9 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+}
+
+/* MapLibre définit sa propre famille pour les contrôles et les infobulles. */
+:root .maplibregl-map {
+  font-family: var(--font-sans);
 }

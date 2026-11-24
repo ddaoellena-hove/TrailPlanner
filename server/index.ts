@@ -6,7 +6,8 @@ import { env } from './env';
 import { checkKeys } from './health';
 import { anthropicProvider } from './assistant-anthropic';
 import { openaiProvider } from './assistant-openai';
-import { DuckDbCatalogSource } from './catalog-reader';
+import { CompositeCatalogSource, DuckDbCatalogSource, GeotrekCatalogSource, OsmLiveCatalogSource } from './catalog-reader';
+import { resolveGeotrekInstances } from './geotrek-instances';
 
 const assistants = [
   ...(env.anthropicApiKey
@@ -26,7 +27,11 @@ const app = createApp({
   orsApiKey: env.orsApiKey,
   openChargeMapKey: env.openChargeMapKey,
   obsidianVaultDir: env.obsidianVaultDir,
-  catalog: new DuckDbCatalogSource(env.catalogPath),
+  catalog: new CompositeCatalogSource([
+    new DuckDbCatalogSource(env.catalogPath),
+    new OsmLiveCatalogSource(env.cacheDir),
+    new GeotrekCatalogSource(resolveGeotrekInstances(env.geotrekInstances), env.cacheDir),
+  ]),
   health: () =>
     (health ??= checkKeys(
       env.orsApiKey,

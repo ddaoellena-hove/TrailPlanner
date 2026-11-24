@@ -50,10 +50,10 @@ Aujourd'hui, l'utilisateur prépare ses voyages à la main dans Notion : un tabl
 | --- | --- | --- |
 | Langage | TypeScript strict partout | `strict: true`, pas de `any` |
 | Front | Vite + React 19 | |
-| UI | **shadcn/ui** + Tailwind CSS | Composants copiés dans `src/components/ui`. Thème clair/sombre. |
+| UI | **HeroUI v3** + Tailwind CSS 4 | Primitives HeroUI et thème Itinera clair/sombre. |
 | Carte | MapLibre GL via `react-map-gl/maplibre` | |
 | Fond de carte | Plan IGN v2 (Géoplateforme, WMTS, sans clé) ; repli OSM | Sélecteur de fond. Vérifier l'URL WMTS actuelle de data.geopf.fr. |
-| Profil altimétrique | Recharts (via les charts shadcn) | |
+| Profil altimétrique | Recharts | |
 | Glisser-déposer | dnd-kit | |
 | Parsing GPX | `@tmcw/togeojson` | |
 | Géo-calculs | `@turf/turf` | |
@@ -312,7 +312,7 @@ Rythme (4 champs DIN avec aperçu sur une rando exemple : « boucle 10 km, +800 
 Voir §8.
 
 ### Exigences transverses UI
-- shadcn/ui exclusivement pour les primitives ; pas d'autre librairie de composants.
+- HeroUI v3 pour les primitives de composants.
 - Raccourcis : `Ctrl/Cmd+S` sauvegarde forcée, `Ctrl/Cmd+Z` annuler (au moins 20 niveaux sur le planning).
 - Sauvegarde automatique (debounce 1 s) + indicateur « Enregistré ».
 - Français partout, formats FR (1 234,5 km ; 3 h 20).
@@ -413,7 +413,7 @@ Le serveur écoute **uniquement sur 127.0.0.1**.
 
 | # | Jalon | Contenu | Démo de fin |
 | --- | --- | --- | --- |
-| M0 | Socle | Repo, Vite+React+shadcn+Tailwind, Hono, zod partagé, `npm run dev`, CRUD voyage sur disque, E1/E2 | Créer un voyage, le retrouver après redémarrage |
+| M0 | Socle | Repo, Vite+React+HeroUI+Tailwind, Hono, zod partagé, `npm run dev`, CRUD voyage sur disque, E1/E2 | Créer un voyage, le retrouver après redémarrage |
 | M1 | GPX & carte | Import GPX, stats (lissage D+), carte IGN, bibliothèque, fiche rando, profil synchronisé | 3 GPX importés, stats conformes aux fixtures |
 | M2 | Planning | Jours, stops, dnd-kit, totaux, DIN, réglages, annuler/rétablir | Un voyage de 5 jours planifié avec totaux |
 | M3 | Routage | ORS, cache, géocodage, trajets dérivés, repli | Temps de route affichés entre toutes les étapes |
@@ -425,7 +425,7 @@ Chaque jalon : tests unitaires des calculs touchés, lint et typecheck verts, RE
 ---
 
 ## 12. Questions ouvertes (à valider avec David, ne pas trancher seul)
-1. ~~Nom définitif de l'outil.~~ Tranché par David : TrailPlanner, renommé Itinera le 20 novembre 2026.
+1. ~~Nom définitif de l'outil.~~ Tranché par David : Itinera (20 novembre 2026).
 2. Fournir 3 GPX AllTrails de référence + leurs valeurs affichées (distance, D+) pour `fixtures/`.
 3. Faut-il aussi relier les randos à la base `Resources` du Life OS ? (Supposé : non en V1.)
 

@@ -1,7 +1,7 @@
 import type { UncertaintyCode } from './catalog';
 import { estimateDriveMinutes } from './discovery/filter';
 import { FALLBACK_DRIVE_SPEED_KMH, FALLBACK_ROAD_DETOUR } from './discovery/types';
-import { fastDistanceKm } from './loop-generator';
+import { fastDistanceKm } from './gpx';
 import type {
   BonusStop,
   BonusStopCategory,

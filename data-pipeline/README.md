@@ -1,20 +1,21 @@
-# data-pipeline — Phase 0 de Vagari (test des données)
+# data-pipeline — Phase 0 d’Itinera (test des données)
 
 Construit un catalogue DuckDB à partir d'OpenStreetMap et de l'altimétrie IGN, puis mesure
-les benchmarks B1–B5 de `VAGARI-PLAN.md`. Indépendant de l'application : rien ici n'est
+les benchmarks B1–B5 de `PLAN.md`. Indépendant de l'application : rien ici n'est
 utilisé par `src/` ni `server/`.
 
 ## Commandes
 
 ```bash
-# 1. Extrait OSM (108 Mo, ODbL), une fois
-curl -L -o data-pipeline/data/haute-normandie-latest.osm.pbf \
-  https://download.geofabrik.de/europe/france/haute-normandie-latest.osm.pbf
-
-npm run catalog:build    # catalogue → data/catalog_v0.duckdb (≈ 9 min à froid, 5 s avec le cache d'altitudes)
+npm run catalog:build    # télécharge les extraits Geofabrik si absents, puis construit le catalogue
 npm run catalog:bench    # B1–B5 → data/benchmarks.json
 npm run catalog:review   # page de revue B2 sur http://127.0.0.1:5176
 ```
+
+Par défaut le build ingère le **PBF France entière** Geofabrik (`europe/france-latest.osm.pbf`,
+~1,5 Go, téléchargé automatiquement dans `data-pipeline/data/`). Pour un build rapide :
+`ITINERA_REGIONS=haute-normandie npm run catalog:build` (csv de régions Geofabrik acceptée,
+voir `config.ts`).
 
 `catalog:build -- --from-02` ou `--from-03` repart du catalogue existant pour itérer sur une étape.
 Tout ce que produit le pipeline va dans `data/` (gitignoré).
@@ -23,19 +24,18 @@ Tout ce que produit le pipeline va dans `data/` (gitignoré).
 
 | Fichier | Rôle |
 | --- | --- |
-| `01_ingest_osm.sql` | `.osm.pbf` → `ways`, `landcover` (forêt, eau, bâti, réserves ; multipolygones assemblés), `lines` (grandes routes, eau, côte), `places`, `trail_relations`, `trail_members` |
+| `01_ingest_osm.sql` | un ou plusieurs `.osm.pbf` (paramètre `{{pbf_list}}`) → `ways`, `landcover` (forêt, eau, bâti, réserves ; multipolygones assemblés), `lines` (grandes routes, eau, côte), `places`, `trail_relations`, `trail_members` |
 | `02_build_h3_grid.sql` + `.ts` | Cellules H3 rés. 8 : parts de forêt et de bâti (49 sondes), eau, côte, points de vue, distance aux grandes routes, relief (écart-type de 7 altitudes IGN), patrimoine → `h3_cells` via `cellScores` |
-| `03_extract_loops.ts` | Étape 4a (relations `route=hiking/foot/walking`) + étape 4b (boucles générées sur le graphe OSM via `shared/loop-generator.ts`, stratifiées par tuile H3 rés. 5) → distance, D+ (`CATALOG_HYSTERESIS_M = 2`), durée DIN, revêtement, chiens, réserves, incertitudes, score provisoire → `reference_trails` |
+| `03_extract_loops.ts` | Relations OSM d'itinéraires pédestres (`route=hiking/foot/walking`, `source_type = 'osm_relation'`) → distance, D+ (`CATALOG_HYSTERESIS_M = 2`), durée DIN, revêtement, chiens, réserves, incertitudes, score provisoire → `reference_trails`. **L'ancienne étape 4b (boucles générées sur le graphe) a été retirée** le 2026-11-23 : les itinéraires proposés sont désormais uniquement de vrais itinéraires balisés, complétés en live par Overpass et Geotrek (voir `TRAILS-API-PLAN.md`). |
 | `benchmarks/run.ts` | B1–B5 |
 | `review/` | Page de revue : 20 meilleures boucles par origine, avis « J'irais / Non » → `data/ratings.json` |
 
 Les formules (scores, revêtement, chiens, incertitudes, difficulté) sont des fonctions pures
-dans `shared/catalog.ts` (`shared/catalog.test.ts`), et la génération de boucles sur graphe
-dans `shared/loop-generator.ts` (`shared/loop-generator.test.ts`).
+dans `shared/catalog.ts` (`shared/catalog.test.ts`).
 
 ## Sources
 
-- **OSM** : extrait Geofabrik Haute-Normandie, © contributeurs OpenStreetMap, ODbL.
+- **OSM** : extrait(s) Geofabrik (France entière par défaut), © contributeurs OpenStreetMap, ODbL.
 - **Altitudes** : service d'altimétrie de la Géoplateforme IGN (RGE ALTI), sans clé, mis en cache
   dans `data/elevation-cache.json`. Les valeurs sous −500 m (bord de côte, hors couverture) valent « inconnu ».
 - **Zones atteignables (B1)** : isochrone voiture de la Géoplateforme IGN, en cache dans `data/isochrones/`.

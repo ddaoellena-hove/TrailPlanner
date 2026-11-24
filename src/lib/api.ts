@@ -7,6 +7,7 @@ import {
   type ActivityExportBundle,
   ActivityExportBundleSchema,
   ActivityExportSchema,
+  type ActivityJournalUpdate,
   type ActivityPreview,
   ActivityPreviewSchema,
   ActivitySchema,
@@ -180,6 +181,33 @@ export const api = {
     return z
       .array(z.object({ routeId: z.string(), share: z.number() }))
       .parse(await response.json());
+  },
+
+  /** Lie une sortie à une escapade enregistrée, ou retire le lien avec `null`. */
+  async linkActivityEscapade(id: string, escapadeId: string | null): Promise<Activity> {
+    const response = await request(`/activities/${id}/escapade-link`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ escapadeId }),
+    });
+    return ActivitySchema.parse(await response.json());
+  },
+
+  async escapadeSuggestions(id: string): Promise<{ escapadeId: string; share: number }[]> {
+    const response = await request(`/activities/${id}/escapade-suggestions`);
+    return z
+      .array(z.object({ escapadeId: z.string(), share: z.number() }))
+      .parse(await response.json());
+  },
+
+  /** Enregistre la note (1–5) et le commentaire du Journal d'une sortie. */
+  async updateActivityJournal(id: string, update: ActivityJournalUpdate): Promise<Activity> {
+    const response = await request(`/activities/${id}/journal`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(update),
+    });
+    return ActivitySchema.parse(await response.json());
   },
 
   async exportActivity(id: string): Promise<ActivityExport> {

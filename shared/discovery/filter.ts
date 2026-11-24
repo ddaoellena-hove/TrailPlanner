@@ -1,10 +1,11 @@
 import { booleanPointInPolygon, point } from '@turf/turf';
-import { fastDistanceKm } from '../loop-generator';
+import { fastDistanceKm } from '../gpx';
 import type { DiscoveryQuery, LatLng } from '../schema';
 import {
   FALLBACK_DRIVE_SPEED_KMH,
   FALLBACK_ROAD_DETOUR,
   type CatalogTrail,
+  type DiscoveryZone,
   type IsochronePolygon,
 } from './types';
 
@@ -12,6 +13,27 @@ import {
 export function estimateDriveMinutes(origin: LatLng, destination: LatLng): number {
   const crowKm = fastDistanceKm(origin, destination);
   return Math.round(((crowKm * FALLBACK_ROAD_DETOUR) / FALLBACK_DRIVE_SPEED_KMH) * 60);
+}
+
+/**
+ * Bbox transmise aux sources externes (Overpass live, Geotrek) : rayon maximal
+ * atteignable en voiture depuis l'origine, avec une marge de 20 %, plafonné à 200 km.
+ */
+export function zoneAround(origin: LatLng, maxDriveMin: number): DiscoveryZone {
+  const radiusKm = Math.min(
+    200,
+    ((maxDriveMin / 60) * FALLBACK_DRIVE_SPEED_KMH * FALLBACK_ROAD_DETOUR) * 1.2,
+  );
+  const dLat = radiusKm / 111;
+  const dLng = radiusKm / (111 * Math.cos((origin.lat * Math.PI) / 180));
+  return {
+    bbox: {
+      south: origin.lat - dLat,
+      west: origin.lng - dLng,
+      north: origin.lat + dLat,
+      east: origin.lng + dLng,
+    },
+  };
 }
 
 /**

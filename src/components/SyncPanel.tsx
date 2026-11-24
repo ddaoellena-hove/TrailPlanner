@@ -1,11 +1,8 @@
+import { Button, Input, Label, toast } from '@heroui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, FolderSync, Loader2, RefreshCw } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { SwitchControl } from '@/components/ToggleControls';
 import { api } from '@/lib/api';
 import { useSettings, useSyncStatus } from '@/lib/hooks';
 import { formatShortDate, formatTimeOfDay } from '../../shared/format';
@@ -50,21 +47,21 @@ function FolderForm({ initial, onDone }: { initial: string; onDone: () => void }
           value={folder}
           onChange={(event) => setFolder(event.target.value)}
         />
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" isDisabled={save.isPending}>
           Enregistrer
         </Button>
         {initial !== '' && (
-          <Button type="button" variant="outline" onClick={onDone}>
+          <Button type="button" variant="outline" onPress={onDone}>
             Annuler
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted">
         Itinera lit les fichiers .gpx de ce dossier sans jamais les modifier, les déplacer ni
         les supprimer. Laissez vide pour arrêter la synchronisation.
       </p>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -76,14 +73,14 @@ function RunReport({ report }: { report: SyncReport }) {
   return (
     <div className="grid gap-1 text-sm">
       <p>
-        <span className="text-muted-foreground">
+        <span className="text-muted">
           Dernière synchronisation le {formatShortDate(report.finishedAt)} à{' '}
           {formatTimeOfDay(report.finishedAt)} :
         </span>{' '}
         {summarizeSyncReport(report)}
       </p>
       {report.failed.length > 0 && (
-        <ul className="grid gap-0.5 text-xs text-destructive">
+        <ul className="grid gap-0.5 text-xs text-danger">
           {report.failed.map(({ fileName, error }) => (
             <li key={fileName}>
               {fileName} : {error}. Le fichier sera réessayé à la prochaine synchronisation.
@@ -104,15 +101,15 @@ function AutoSyncSwitch({ enabled }: { enabled: boolean }) {
       await queryClient.invalidateQueries({ queryKey: ['settings'] });
       await queryClient.invalidateQueries({ queryKey: ['activity-sync'] });
     },
-    onError: (error) => toast.error(`Réglage non enregistré : ${error.message}`),
+    onError: (error) => toast.danger(`Réglage non enregistré : ${error.message}`),
   });
   return (
     <div className="flex items-center gap-2">
-      <Switch
+      <SwitchControl
         id="auto-sync"
-        checked={enabled}
-        disabled={save.isPending}
-        onCheckedChange={(checked) => save.mutate(checked)}
+        isSelected={enabled}
+        isDisabled={save.isPending}
+        onChange={(checked) => save.mutate(checked)}
       />
       <Label htmlFor="auto-sync" className="font-normal">
         Synchroniser automatiquement toutes les 5 minutes
@@ -154,19 +151,19 @@ export function SyncPanel({
       await refresh();
       toast.success(`Synchronisation terminée : ${summarizeSyncReport(report)}`);
     },
-    onError: (error) => toast.error(`Synchronisation impossible : ${error.message}`),
+    onError: (error) => toast.danger(`Synchronisation impossible : ${error.message}`),
   });
   const decide = useMutation({
     mutationFn: ({ hash, action }: { hash: string; action: 'import' | 'ignore' }) =>
       api.decideSync(hash, action),
     onSuccess: refresh,
-    onError: (error) => toast.error(`Choix non enregistré : ${error.message}`),
+    onError: (error) => toast.danger(`Choix non enregistré : ${error.message}`),
   });
 
   if (status.isPending) return null;
   if (status.isError) {
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="text-sm text-danger">
         État de la synchronisation indisponible : {status.error.message}
       </p>
     );
@@ -175,14 +172,14 @@ export function SyncPanel({
   const running = run.isPending || status.data.running;
 
   return (
-    <section aria-label="Synchronisation" className="grid gap-3 rounded-lg border bg-card p-4">
+    <section aria-label="Synchronisation" className="grid gap-3 rounded-lg border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-medium">
-          <FolderSync className="size-4 text-muted-foreground" aria-hidden />
+          <FolderSync className="size-4 text-muted" aria-hidden />
           Synchronisation
         </h2>
         {folder && !editing && (
-          <Button size="sm" disabled={running} onClick={() => run.mutate()}>
+          <Button size="sm" isDisabled={running} onPress={() => run.mutate()}>
             {running ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
             {running ? 'Synchronisation…' : 'Synchroniser maintenant'}
           </Button>
@@ -192,7 +189,7 @@ export function SyncPanel({
       {!folder || editing ? (
         <>
           {!folder && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted">
               AllTrails ne permet pas de récupérer vos sorties automatiquement. Exportez-les en GPX
               dans un dossier : Itinera importera les nouvelles à chaque synchronisation.
             </p>
@@ -201,9 +198,14 @@ export function SyncPanel({
         </>
       ) : (
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
-          <span className="text-muted-foreground">Dossier :</span>
+          <span className="text-muted">Dossier :</span>
           <code className="break-all text-xs">{folder}</code>
-          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setEditing(true)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-auto p-0 text-accent hover:underline"
+            onPress={() => setEditing(true)}
+          >
             Modifier
           </Button>
         </p>
@@ -212,7 +214,7 @@ export function SyncPanel({
       {folder && !editing && <AutoSyncSwitch enabled={autoSync} />}
 
       {lastError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           Synchronisation impossible le {formatShortDate(lastError.at)} à{' '}
           {formatTimeOfDay(lastError.at)} : {lastError.message}. Vérifiez le dossier, puis
           relancez.
@@ -236,13 +238,13 @@ export function SyncPanel({
                 <li key={file.hash} className="grid gap-1.5 text-sm">
                   <span>
                     <code className="text-xs">{file.fileName}</code>{' '}
-                    <span className="text-muted-foreground">ressemble à</span>{' '}
+                    <span className="text-muted">ressemble à</span>{' '}
                     {match ? (
                       <Button
-                        variant="link"
+                        variant="ghost"
                         size="sm"
-                        className="h-auto p-0"
-                        onClick={() => onOpen(match.id)}
+                        className="h-auto p-0 text-accent hover:underline"
+                        onPress={() => onOpen(match.id)}
                       >
                         « {match.title} »
                       </Button>
@@ -254,16 +256,16 @@ export function SyncPanel({
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={decide.isPending}
-                      onClick={() => decide.mutate({ hash: file.hash, action: 'import' })}
+                      isDisabled={decide.isPending}
+                      onPress={() => decide.mutate({ hash: file.hash, action: 'import' })}
                     >
                       Importer quand même
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
-                      disabled={decide.isPending}
-                      onClick={() => decide.mutate({ hash: file.hash, action: 'ignore' })}
+                      isDisabled={decide.isPending}
+                      onPress={() => decide.mutate({ hash: file.hash, action: 'ignore' })}
                     >
                       Ignorer
                     </Button>

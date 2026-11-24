@@ -1,6 +1,6 @@
 # AllTrails integration — Phase 1 audit
 
-> 2026-11-14. Deliverable of Phase 1 of *TrailPlanner — AllTrails Integration Specs v1.0*.
+> 2026-11-14. Deliverable of Phase 1 of *Itinera — AllTrails Integration Specs v1.0*.
 > No code was changed. Baseline: 285 unit tests green, typecheck green.
 > D1–D8 approved on 2026-11-14. Phase 2 (pipeline, no UI) implemented on `feat/activities-pipeline`.
 
@@ -135,7 +135,7 @@ Implemented as approved, with these precisions (all documented in README → "Ac
 ### First real recording (2026-11-14)
 "Sur les Traces de Voltaire", AllTrails export, 1,697 points, one segment, times and elevations on every point, no ID.
 
-| | TrailPlanner | AllTrails |
+| | Itinera | AllTrails |
 |---|---|---|
 | Distance | 6.80 km | 6.81 km |
 | Total time | 1 h 25 min 24 s | 1 h 25 |
@@ -148,7 +148,7 @@ Decision (David): recordings use a 2 m hysteresis (`RECORDED_HYSTERESIS_M`), rou
 Decided by David: Notion is no longer used to document trails; Phase 5 targets the **Obsidian** Life OS. Still needed: the vault path and one existing (Garmin) activity note with its YAML front matter. The trip notebook export to Notion (SPEC §8) is unchanged pending SPEC Q39.
 
 ### Second real recording (2026-11-15)
-"Vallée du Crevon" (Ry – Épinay – Saint-Denis-le-Thiboult), AllTrails export, 1,963 points, one segment. TrailPlanner 7.64 km / +162 m / 1 h 36 against AllTrails 7.65 km / 169 m / 1 h 36 (D+ −4 %). Elevation gain by threshold: 5 m → 157 m, 3 m → 166 m, 2 m → 162 m. Across both recordings, 2 m is the only threshold within ±5 % of AllTrails; kept. Added to `fixtures/recordings/` at David's request.
+"Vallée du Crevon" (Ry – Épinay – Saint-Denis-le-Thiboult), AllTrails export, 1,963 points, one segment. Itinera 7.64 km / +162 m / 1 h 36 against AllTrails 7.65 km / 169 m / 1 h 36 (D+ −4 %). Elevation gain by threshold: 5 m → 157 m, 3 m → 166 m, 2 m → 162 m. Across both recordings, 2 m is the only threshold within ±5 % of AllTrails; kept. Added to `fixtures/recordings/` at David's request.
 
 ## 8. Phase 4 — delivered (2026-11-17, branch `feat/activities-route-links`)
 

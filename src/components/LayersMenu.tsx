@@ -1,18 +1,13 @@
+import { Button, Label, Popover } from '@heroui/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Layers } from 'lucide-react';
 import { useState } from 'react';
 import { LabeledSelect } from '@/components/HikeSelects';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Slider } from '@/components/ui/slider';
-import { Switch } from '@/components/ui/switch';
+import { RangeSlider } from '@/components/RangeSlider';
+import { SwitchControl } from '@/components/ToggleControls';
 import { useSaveSettings } from '@/lib/hooks';
-import { BASE_LAYERS, mapViewOf, OVERLAYS, TRIP_LAYERS } from '@/lib/map-layers';
+import { BASE_LAYER_LABELS, mapViewOf, OVERLAYS, TRIP_LAYERS } from '@/lib/map-layers';
 import type { Settings } from '../../shared/schema';
-
-const BASE_OPTIONS = Object.fromEntries(
-  Object.entries(BASE_LAYERS).map(([id, { label }]) => [id, label]),
-) as Record<Settings['mapBaseLayer'], string>;
 
 function toggled(list: string[], id: string, present: boolean): string[] {
   return present ? [...list.filter((item) => item !== id), id] : list.filter((item) => item !== id);
@@ -34,7 +29,7 @@ function LayerSwitch({
       <Label htmlFor={id} className="font-normal">
         {label}
       </Label>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+      <SwitchControl id={id} isSelected={checked} onChange={onChange} />
     </div>
   );
 }
@@ -44,91 +39,91 @@ export function LayersMenu({ settings }: { settings: Settings }) {
   const view = mapViewOf(settings);
   const [opacity, setOpacity] = useState<number | null>(null);
   const save = useSaveSettings();
+  const queryClient = useQueryClient();
 
-  const update = (changes: Partial<Settings>) => save.mutate({ ...settings, ...changes });
+  const update = (changes: (current: ReturnType<typeof mapViewOf>) => Partial<Settings>) => {
+    const current = queryClient.getQueryData<Settings>(['settings']) ?? settings;
+    save.mutate({ ...current, ...changes(mapViewOf(current)) });
+  };
   const shownOpacity = opacity ?? view.baseOpacity;
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button size="sm" variant="outline">
-          <Layers aria-hidden />
-          Couches
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="grid w-80 gap-4">
-        <div className="grid gap-3">
-          <LabeledSelect
-            id="map-base-layer"
-            label="Fond de carte"
-            value={settings.mapBaseLayer}
-            options={BASE_OPTIONS}
-            onChange={(mapBaseLayer) => update({ mapBaseLayer })}
-          />
-          <div className="grid gap-2">
-            <Label id="map-base-opacity" className="font-normal">
-              Atténuer le fond : {Math.round(shownOpacity * 100)} %
-            </Label>
-            <Slider
-              aria-labelledby="map-base-opacity"
-              min={0.1}
-              max={1}
+      <Button size="sm" variant="outline">
+        <Layers aria-hidden />
+        Couches
+      </Button>
+      <Popover.Content placement="bottom end" className="w-80">
+        <Popover.Dialog aria-label="Couches de la carte" className="grid gap-4">
+          <div className="grid gap-3">
+            <LabeledSelect
+              id="map-base-layer"
+              label="Fond de carte"
+              value={settings.mapBaseLayer}
+              options={BASE_LAYER_LABELS}
+              onChange={(mapBaseLayer) => update(() => ({ mapBaseLayer }))}
+            />
+            <RangeSlider
+              label="Atténuer le fond"
+              output={`${Math.round(shownOpacity * 100)} %`}
+              minValue={0.1}
+              maxValue={1}
               step={0.05}
-              value={[shownOpacity]}
-              onValueChange={([value]) => setOpacity(value ?? 1)}
-              onValueCommit={([value]) => {
+              value={shownOpacity}
+              onChange={setOpacity}
+              onChangeEnd={(value) => {
                 setOpacity(null);
-                update({ mapBaseOpacity: value ?? 1 });
+                if (value !== view.baseOpacity) update(() => ({ mapBaseOpacity: value }));
               }}
             />
           </div>
-        </div>
 
-        <section className="grid gap-2 border-t pt-3">
-          <h3 className="text-sm font-medium">Terrain</h3>
-          {OVERLAYS.map(({ id, label }) => (
-            <LayerSwitch
-              key={id}
-              id={`overlay-${id}`}
-              label={label}
-              checked={view.overlays.includes(id)}
-              onChange={(checked) =>
-                update({ mapOverlays: toggled(view.overlays, id, checked) })
-              }
-            />
-          ))}
-        </section>
+          <section className="grid gap-2 border-t pt-3">
+            <h3 className="text-sm font-medium">Terrain</h3>
+            {OVERLAYS.map(({ id, label }) => (
+              <LayerSwitch
+                key={id}
+                id={`overlay-${id}`}
+                label={label}
+                checked={view.overlays.includes(id)}
+                onChange={(checked) =>
+                  update(({ overlays }) => ({ mapOverlays: toggled(overlays, id, checked) }))
+                }
+              />
+            ))}
+          </section>
 
-        <section className="grid gap-2 border-t pt-3">
-          <h3 className="text-sm font-medium">Voyage</h3>
-          {TRIP_LAYERS.map(({ id, label }) => (
-            <LayerSwitch
-              key={id}
-              id={`trip-layer-${id}`}
-              label={label}
-              checked={!view.hidden.includes(id)}
-              onChange={(checked) =>
-                update({ mapHiddenLayers: toggled(view.hidden, id, !checked) })
-              }
-            />
-          ))}
-        </section>
+          <section className="grid gap-2 border-t pt-3">
+            <h3 className="text-sm font-medium">Voyage</h3>
+            {TRIP_LAYERS.map(({ id, label }) => (
+              <LayerSwitch
+                key={id}
+                id={`trip-layer-${id}`}
+                label={label}
+                checked={!view.hidden.includes(id)}
+                onChange={(checked) =>
+                  update(({ hidden }) => ({ mapHiddenLayers: toggled(hidden, id, !checked) }))
+                }
+              />
+            ))}
+          </section>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            update({
-              mapBaseLayer: 'ign-plan',
-              mapBaseOpacity: undefined,
-              mapOverlays: undefined,
-              mapHiddenLayers: undefined,
-            })
-          }
-        >
-          Réinitialiser la carte
-        </Button>
-      </PopoverContent>
+          <Button
+            variant="ghost"
+            size="sm"
+            onPress={() =>
+              update(() => ({
+                mapBaseLayer: 'ign-plan',
+                mapBaseOpacity: undefined,
+                mapOverlays: undefined,
+                mapHiddenLayers: undefined,
+              }))
+            }
+          >
+            Réinitialiser la carte
+          </Button>
+        </Popover.Dialog>
+      </Popover.Content>
     </Popover>
   );
 }

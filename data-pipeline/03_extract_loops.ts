@@ -1,10 +1,14 @@
 /**
- * Étape 03 : boucles de référence.
- * - 4a : relations OSM d'itinéraires pédestres (route=hiking|foot|walking) ;
- * - 4b : boucles générées sur le réseau de chemins OSM dans les secteurs peu couverts
- *        par les relations balisées, marquées `source_type = 'generated_loop'`.
+ * Étape 03 : itinéraires de référence.
+ * Une seule source : les relations OSM d'itinéraires pédestres
+ * (route=hiking|foot|walking), marquées `source_type = 'osm_relation'`.
+ *
+ * Les boucles générées sur le réseau de chemins (ancienne étape 4b,
+ * `source_type = 'generated_loop'`) ont été retirées : avec un catalogue
+ * France entière + les sources externes (Overpass live, Geotrek — voir
+ * TRAILS-API-PLAN.md), seuls les vrais itinéraires balisés sont proposés.
  */
-import { writeFile } from 'node:fs/promises';
+import { appendFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DuckDBConnection } from '@duckdb/node-api';
 import {
@@ -22,12 +26,6 @@ import {
   type DogAccess,
 } from '../shared/catalog';
 import { computeHikeStats, detectKind } from '../shared/gpx';
-import {
-  buildWalkGraph,
-  fastDistanceKm,
-  findLoopsFromSeed,
-  type TrailWayInput,
-} from '../shared/loop-generator';
 import { DEFAULT_SETTINGS, type LatLng } from '../shared/schema';
 import { DATA_DIR, H3_RESOLUTION, TRAIL_ELEVATION_MAX_KM, TRAIL_ELEVATION_STEP_KM } from './config';
 import { rows, sqlString } from './lib/duck';
@@ -41,30 +39,10 @@ type MemberRow = {
   length_km: number;
 };
 
-type WalkWayRow = {
-  id: number;
-  tags: unknown;
-  geojson: string;
-};
-
-type SeedCellRow = {
-  stratum: string;
-  center_lat: number;
-  center_lon: number;
-  quality: number;
-};
-
-type PlaceRow = {
-  name: string | null;
-  category: string;
-  lat: number;
-  lon: number;
-};
-
 type StagedTrail = {
   trail_id: string;
-  osm_relation_id: number | null;
-  source_type: 'osm_relation' | 'generated_loop';
+  osm_relation_id: number;
+  source_type: 'osm_relation';
   name: string | null;
   network: string | null;
   kind: string;
@@ -85,13 +63,6 @@ type StagedTrail = {
 /** Échantillon tous les ~100 m pour moyenner les scores des cellules traversées. */
 const SCORE_SAMPLE_KM = 0.1;
 
-/** Paramètres de sélection régionale stratifiée (par tuile H3 rés. 5 ≈ 250 km²) pour l'étape 4b. */
-const STRATA_H3_RESOLUTION = 5;
-const MAX_SEEDS_PER_STRATUM = 16;
-const SEED_MIN_SPACING_KM = 2.2;
-const RELATION_EXCLUSION_KM = 1.6;
-const GENERATED_MIDPOINT_SPACING_KM = 1.7;
-
 const toWkt = (points: LatLng[]) =>
   `LINESTRING(${points.map((p) => `${p.lng.toFixed(6)} ${p.lat.toFixed(6)}`).join(', ')})`;
 
@@ -101,282 +72,141 @@ const mapToRecord = (value: unknown): Record<string, string> => {
   return Object.fromEntries((value as { key: string; value: string }[]).map((e) => [e.key, e.value]));
 };
 
-function formatGeneratedName(placeName: string | null, index: number): string {
-  if (!placeName) return `Boucle rurale #${index}`;
-  const trimmed = placeName.trim();
-  const vowel = /^[aeiouyhàâäéèêëîïôöùûü]/i.test(trimmed);
-  return vowel ? `Boucle autour d’${trimmed}` : `Boucle autour de ${trimmed}`;
-}
+type PreparedRelation = {
+  relId: number;
+  relTags: Record<string, string>;
+  relMembers: MemberRow[];
+  chain: ReturnType<typeof chainSegments>;
+  dense: LatLng[];
+  lengthKm: number;
+  /** Index de début dans le tableau global des points d'altitude (si withElevation). */
+  altOffset: number;
+  withElevation: boolean;
+};
 
-async function generateNetworkLoops(
-  db: DuckDBConnection,
-  elevation: ElevationService,
-  existingLoopCenters: LatLng[],
-): Promise<{ staged: StagedTrail[]; samples: string[]; elevationPoints: number }> {
-  // 1. Graines stratifiées par tuile H3 rés. 5 : garantit une couverture homogène entre
-  //    zones très boisées (Eure) et plateaux / littoral (Pays de Caux) sans sur-représenter un secteur.
-  const cells = await rows<SeedCellRow>(
-    db,
-    `SELECT h3_cell_to_parent(h3_index, ${STRATA_H3_RESOLUTION})::VARCHAR AS stratum,
-            center_lat, center_lon,
-            0.55 * scenic_score + 0.35 * isolation_score + 0.10 * heritage_score AS quality
-     FROM h3_cells
-     WHERE (scenic_score >= 0.08 OR heritage_score >= 0.20) AND isolation_score >= 0.12
-     ORDER BY quality DESC`,
-  );
-
-  const selectedCells: LatLng[] = [];
-  const countByStratum = new Map<string, number>();
-  for (const cell of cells) {
-    const stratumCount = countByStratum.get(cell.stratum) ?? 0;
-    if (stratumCount >= MAX_SEEDS_PER_STRATUM) continue;
-    const pt = { lat: cell.center_lat, lng: cell.center_lon };
-    if (existingLoopCenters.some((c) => fastDistanceKm(pt, c) < RELATION_EXCLUSION_KM)) continue;
-    if (selectedCells.some((c) => fastDistanceKm(pt, c) < SEED_MIN_SPACING_KM)) continue;
-    selectedCells.push(pt);
-    countByStratum.set(cell.stratum, stratumCount + 1);
-  }
-
-  if (selectedCells.length === 0) return { staged: [], samples: [], elevationPoints: 0 };
-
-  // 2. Lieux de départ et de nommage (parkings, villages, patrimoine, points de vue).
-  const places = await rows<PlaceRow>(
-    db,
-    `SELECT name, category, lat, lon FROM places
-     WHERE category IN ('parking', 'trailhead', 'village', 'heritage', 'viewpoint')`,
-  );
-  const parkingPlaces = places.filter((p) => p.category === 'parking' || p.category === 'trailhead');
-  const namedPlaces = places.filter(
-    (p) => p.name && (p.category === 'village' || p.category === 'heritage' || p.category === 'viewpoint'),
-  );
-
-  const nearestIn = (pt: LatLng, list: PlaceRow[], maxKm: number): PlaceRow | null => {
-    let best: PlaceRow | null = null;
-    let bestD = maxKm;
-    for (const p of list) {
-      const d = fastDistanceKm(pt, { lat: p.lat, lng: p.lon });
-      if (d < bestD) {
-        bestD = d;
-        best = p;
-      }
-    }
-    return best;
-  };
-
-  // 3. Graphe pédestre régional (hors voies privées ou interdites aux piétons).
-  const wayRows = await rows<WalkWayRow>(
-    db,
-    `SELECT id, tags, ST_AsGeoJSON(geom) AS geojson
-     FROM ways
-     WHERE tags['highway'] IN (
-       'path', 'track', 'footway', 'bridleway', 'cycleway', 'steps',
-       'pedestrian', 'living_street', 'unclassified', 'residential', 'service'
-     )
-       AND coalesce(tags['access'], 'yes') NOT IN ('private', 'no')
-       AND coalesce(tags['foot'], 'yes') NOT IN ('private', 'no')
-       AND coalesce(tags['area'], 'no') <> 'yes'`,
-  );
-
-  const wayInputs: TrailWayInput[] = wayRows.map((row) => {
-    const tags = mapToRecord(row.tags);
-    const coords = (JSON.parse(row.geojson) as { coordinates: [number, number][] }).coordinates.map(
-      ([lng, lat]) => ({ lat, lng }),
-    );
-    return {
-      id: Number(row.id),
-      coords,
-      highway: tags.highway ?? 'path',
-      surface: waySurface(tags),
-      dog: dogAccess(tags.dog),
-    };
-  });
-
-  const graph = buildWalkGraph(wayInputs);
-  console.log(
-    `  étape 4b : graphe ${graph.nodes.length} nœuds (${wayInputs.length} voies), ${selectedCells.length} graines`,
-  );
-
-  const accepted: {
-    loop: ReturnType<typeof findLoopsFromSeed>[number];
-    dense: LatLng[];
-    name: string;
-    trailId: string;
-  }[] = [];
-  const acceptedMidpoints: LatLng[] = [];
-  let seq = 0;
-
-  for (const cell of selectedCells) {
-    const anchor =
-      nearestIn(cell, parkingPlaces, 1.5) ?? nearestIn(cell, namedPlaces, 2.0);
-    const seedPoint = anchor ? { lat: anchor.lat, lng: anchor.lon } : cell;
-    const loops = findLoopsFromSeed(graph, seedPoint, {
-      minKm: 5.5,
-      maxKm: 14.5,
-      targetKm: 9.5,
-      maxPavedRatio: 0.48,
-      maxOverlapRatio: 0.18,
-      maxSnapKm: 0.6,
-      maxLoops: 2,
-    });
-    for (const loop of loops) {
-      if (acceptedMidpoints.some((m) => fastDistanceKm(m, loop.midpoint) < GENERATED_MIDPOINT_SPACING_KM)) {
-        continue;
-      }
-      if (existingLoopCenters.some((c) => fastDistanceKm(c, loop.midpoint) < RELATION_EXCLUSION_KM)) {
-        continue;
-      }
-      acceptedMidpoints.push(loop.midpoint);
-      seq++;
-      const labelPlace =
-        nearestIn(loop.points[0]!, namedPlaces, 3.0) ??
-        nearestIn(loop.midpoint, namedPlaces, 3.5);
-      accepted.push({
-        loop,
-        dense: densify(loop.points, TRAIL_ELEVATION_STEP_KM),
-        name: formatGeneratedName(labelPlace?.name ?? null, seq),
-        trailId: `gen-${String(seq).padStart(3, '0')}`,
-      });
-    }
-  }
-
-  // Un seul lot d'appels altimétriques (5 000 pts/requête) pour toutes les boucles générées.
-  const allPoints = accepted.flatMap((a) => a.dense);
-  console.log(`  étape 4b : ${accepted.length} boucles retenues, altitudes de ${allPoints.length} points…`);
-  const allAltitudes = await elevation.altitudes(allPoints);
-
-  const staged: StagedTrail[] = [];
-  const samples: string[] = [];
-  let offset = 0;
-  for (const { loop, dense, name, trailId } of accepted) {
-    const altitudes = allAltitudes.slice(offset, offset + dense.length);
-    offset += dense.length;
-    const stats = computeHikeStats(
-      dense.map((p, i) => ({ ...p, altM: altitudes[i] ?? null })),
-      DEFAULT_SETTINGS.pace,
-      CATALOG_HYSTERESIS_M,
-    );
-    staged.push({
-      trail_id: trailId,
-      osm_relation_id: null,
-      source_type: 'generated_loop',
-      name,
-      network: null,
-      kind: 'loop',
-      distance_m: Math.round(stats.distanceKm * 1000),
-      elevation_gain_m: stats.elevationGainM,
-      elevation_loss_m: stats.elevationLossM,
-      estimated_duration_min: stats.estimatedDurationMin,
-      paved_ratio: loop.pavedRatio,
-      surface_unknown_ratio: loop.surfaceUnknownRatio,
-      gap_km: 0,
-      dog_policy: trailDogPolicy('unknown', loop.dogWays),
-      restricted_ways: 0,
-      start_lat: loop.points[0]!.lat,
-      start_lon: loop.points[0]!.lng,
-      geom_wkt: toWkt(decimate(dense, 5)),
-    });
-    for (const p of densify(loop.points, SCORE_SAMPLE_KM)) {
-      samples.push(JSON.stringify({ trail_id: trailId, lat: p.lat, lng: p.lng }));
-    }
-  }
-
-  return { staged, samples, elevationPoints: allPoints.length };
-}
+/** Nombre de relations traitées par paquet : borne la mémoire (géométries + points densifiés). */
+const REL_BATCH = 500;
 
 export async function extractTrails(db: DuckDBConnection, elevation: ElevationService): Promise<void> {
-  const members = (
-    await rows<MemberRow>(
-      db,
-      `SELECT m.rel_id, r.tags AS rel_tags, ST_AsGeoJSON(m.geom) AS geojson, m.tags, m.length_km
-       FROM trail_members m JOIN trail_relations r ON r.id = m.rel_id
-       ORDER BY m.rel_id, m.seq`,
-    )
-  ).map((m) => ({ ...m, rel_tags: mapToRecord(m.rel_tags), tags: mapToRecord(m.tags) }));
-
-  const byRelation = new Map<number, MemberRow[]>();
-  for (const member of members) {
-    const list = byRelation.get(member.rel_id) ?? [];
-    list.push(member);
-    byRelation.set(member.rel_id, list);
-  }
+  const relIds = (
+    await rows<{ rel_id: number }>(db, `SELECT DISTINCT rel_id FROM trail_members ORDER BY rel_id`)
+  ).map((r) => Number(r.rel_id));
+  console.log(`  étape 03 : ${relIds.length} relations OSM en ${Math.ceil(relIds.length / REL_BATCH)} paquets…`);
 
   const staged: StagedTrail[] = [];
-  const samples: string[] = [];
-  const existingLoopCenters: LatLng[] = [];
-  let elevationPoints = 0;
-
-  for (const [relId, relMembers] of byRelation) {
-    const relTags = relMembers[0]!.rel_tags;
-    const segments = relMembers.map((m) =>
-      (JSON.parse(m.geojson) as { coordinates: [number, number][] }).coordinates.map(([lng, lat]) => ({ lat, lng })),
-    );
-    const chain = chainSegments(segments);
-    if (chain.points.length < 2) continue;
-
-    const dense = densify(chain.points, TRAIL_ELEVATION_STEP_KM);
-    const lengthKm = relMembers.reduce((sum, m) => sum + m.length_km, 0);
-    const withElevation = lengthKm <= TRAIL_ELEVATION_MAX_KM;
-    const altitudes = withElevation ? await elevation.altitudes(dense) : dense.map(() => null);
-    if (withElevation) elevationPoints += dense.length;
-    const stats = computeHikeStats(
-      dense.map((p, i) => ({ ...p, altM: altitudes[i] ?? null })),
-      DEFAULT_SETTINGS.pace,
-      CATALOG_HYSTERESIS_M,
-    );
-
-    const shares = surfaceShares(relMembers.map((m) => ({ lengthKm: m.length_km, surface: waySurface(m.tags) })));
-    const dogPolicy = trailDogPolicy(
-      dogAccess(relTags.dog),
-      relMembers.map((m) => dogAccess(m.tags.dog)),
-    );
-    const restricted = relMembers.filter((m) => ['private', 'no'].includes(m.tags.access ?? '')).length;
-    // Une relation `roundtrip=yes` reste une boucle même si son tracé assemblé ne se referme pas.
-    const detected = detectKind(chain.points.map((p) => ({ ...p, altM: null })));
-    const kind = relTags.roundtrip === 'yes' && detected === 'point-to-point' ? 'loop' : detected;
-    const distanceM = Math.round(Math.max(0, stats.distanceKm - chain.gapKm) * 1000);
-
-    if (distanceM >= 5000 && distanceM <= 15000) {
-      const mid = chain.points[Math.floor(chain.points.length / 2)]!;
-      existingLoopCenters.push(chain.points[0]!, mid);
-    }
-
-    const trailId = `osm-rel-${relId}`;
-    staged.push({
-      trail_id: trailId,
-      osm_relation_id: relId,
-      source_type: 'osm_relation',
-      name: relTags.name ?? relTags.ref ?? null,
-      network: relTags.network ?? null,
-      kind,
-      distance_m: distanceM,
-      elevation_gain_m: stats.elevationGainM,
-      elevation_loss_m: stats.elevationLossM,
-      estimated_duration_min: stats.estimatedDurationMin,
-      paved_ratio: shares.paved,
-      surface_unknown_ratio: shares.unknown,
-      gap_km: chain.gapKm,
-      dog_policy: dogPolicy,
-      restricted_ways: restricted,
-      start_lat: chain.points[0]!.lat,
-      start_lon: chain.points[0]!.lng,
-      geom_wkt: toWkt(decimate(dense, 5)),
-    });
-    for (const p of densify(chain.points, SCORE_SAMPLE_KM)) {
-      samples.push(JSON.stringify({ trail_id: trailId, lat: p.lat, lng: p.lng }));
-    }
-  }
-  console.log(`  étape 4a : ${staged.length} relations OSM, altitudes de ${elevationPoints} points`);
-
-  const generated = await generateNetworkLoops(db, elevation, existingLoopCenters);
-  staged.push(...generated.staged);
-  samples.push(...generated.samples);
-  await elevation.save();
-
-  // Moyennes des scores, réserves traversées et départ le plus proche, en SQL.
+  // Les échantillons de scores sont écrits au fur et à mesure (append) : plusieurs
+  // dizaines de Mo en mémoire, un join() global dépasserait la taille max d'une string.
   const stagedFile = path.join(DATA_DIR, 'trails_staged.ndjson');
   const samplesFile = path.join(DATA_DIR, 'trail_samples.ndjson');
-  await writeFile(stagedFile, staged.map((t) => JSON.stringify(t)).join('\n'));
-  await writeFile(samplesFile, samples.join('\n'));
+  await rm(stagedFile, { force: true });
+  await rm(samplesFile, { force: true });
+
+  for (let start = 0; start < relIds.length; start += REL_BATCH) {
+    const stagedBefore = staged.length;
+    const ids = relIds.slice(start, start + REL_BATCH);
+    const members = (
+      await rows<MemberRow>(
+        db,
+        `SELECT m.rel_id, r.tags AS rel_tags, ST_AsGeoJSON(m.geom) AS geojson, m.tags, m.length_km
+         FROM trail_members m JOIN trail_relations r ON r.id = m.rel_id
+         WHERE m.rel_id IN (${ids.join(',')})
+         ORDER BY m.rel_id, m.seq`,
+      )
+    ).map((m) => ({ ...m, rel_tags: mapToRecord(m.rel_tags), tags: mapToRecord(m.tags) }));
+
+    const byRelation = new Map<number, MemberRow[]>();
+    for (const member of members) {
+      const list = byRelation.get(member.rel_id) ?? [];
+      list.push(member);
+      byRelation.set(member.rel_id, list);
+    }
+
+    // Assemble chaque relation du paquet et densifie ses points.
+    const prepared: PreparedRelation[] = [];
+    for (const [relId, relMembers] of byRelation) {
+      const segments = relMembers.map((m) =>
+        (JSON.parse(m.geojson) as { coordinates: [number, number][] }).coordinates.map(([lng, lat]) => ({ lat, lng })),
+      );
+      const chain = chainSegments(segments);
+      if (chain.points.length < 2) continue;
+      const lengthKm = relMembers.reduce((sum, m) => sum + m.length_km, 0);
+      prepared.push({
+        relId,
+        relTags: relMembers[0]!.rel_tags,
+        relMembers,
+        chain,
+        dense: densify(chain.points, TRAIL_ELEVATION_STEP_KM),
+        lengthKm,
+        altOffset: 0,
+        withElevation: lengthKm <= TRAIL_ELEVATION_MAX_KM,
+      });
+    }
+
+    // Une collecte d'altitudes par paquet (batchs parallèles côté ElevationService).
+    const allPoints: LatLng[] = [];
+    for (const p of prepared) {
+      if (p.withElevation) {
+        p.altOffset = allPoints.length;
+        allPoints.push(...p.dense);
+      }
+    }
+    const allAltitudes = await elevation.altitudes(allPoints);
+
+    for (const p of prepared) {
+      const { relId, relTags, relMembers, chain, dense } = p;
+      const altitudes = p.withElevation
+        ? allAltitudes.slice(p.altOffset, p.altOffset + dense.length)
+        : dense.map(() => null);
+      const stats = computeHikeStats(
+        dense.map((pt, i) => ({ ...pt, altM: altitudes[i] ?? null })),
+        DEFAULT_SETTINGS.pace,
+        CATALOG_HYSTERESIS_M,
+      );
+
+      const shares = surfaceShares(relMembers.map((m) => ({ lengthKm: m.length_km, surface: waySurface(m.tags) })));
+      const dogPolicy = trailDogPolicy(
+        dogAccess(relTags.dog),
+        relMembers.map((m) => dogAccess(m.tags.dog)),
+      );
+      const restricted = relMembers.filter((m) => ['private', 'no'].includes(m.tags.access ?? '')).length;
+      // Une relation `roundtrip=yes` reste une boucle même si son tracé assemblé ne se referme pas.
+      const detected = detectKind(chain.points.map((pt) => ({ ...pt, altM: null })));
+      const kind = relTags.roundtrip === 'yes' && detected === 'point-to-point' ? 'loop' : detected;
+      const distanceM = Math.round(Math.max(0, stats.distanceKm - chain.gapKm) * 1000);
+
+      const trailId = `osm-rel-${relId}`;
+      staged.push({
+        trail_id: trailId,
+        osm_relation_id: relId,
+        source_type: 'osm_relation',
+        name: relTags.name ?? relTags.ref ?? null,
+        network: relTags.network ?? null,
+        kind,
+        distance_m: distanceM,
+        elevation_gain_m: stats.elevationGainM,
+        elevation_loss_m: stats.elevationLossM,
+        estimated_duration_min: stats.estimatedDurationMin,
+        paved_ratio: shares.paved,
+        surface_unknown_ratio: shares.unknown,
+        gap_km: chain.gapKm,
+        dog_policy: dogPolicy,
+        restricted_ways: restricted,
+        start_lat: chain.points[0]!.lat,
+        start_lon: chain.points[0]!.lng,
+        geom_wkt: toWkt(decimate(dense, 5)),
+      });
+      for (const pt of densify(chain.points, SCORE_SAMPLE_KM)) {
+        await appendFile(samplesFile, `${JSON.stringify({ trail_id: trailId, lat: pt.lat, lng: pt.lng })}\n`);
+      }
+    }
+    await appendFile(stagedFile, `${staged.slice(stagedBefore).map((t) => JSON.stringify(t)).join('\n')}\n`);
+    if (start % (REL_BATCH * 10) === 0) {
+      console.log(`    paquet ${start / REL_BATCH + 1}/${Math.ceil(relIds.length / REL_BATCH)} — ${staged.length} itinéraires stageés`);
+    }
+  }
+  console.log(`  étape 03 : ${staged.length} relations OSM retenues`);
+
+  // Moyennes des scores, réserves traversées et départ le plus proche, en SQL.
   await db.run(`
     CREATE OR REPLACE TEMP TABLE staged AS
     SELECT *, ST_GeomFromText(geom_wkt) AS geom FROM read_json_auto(${sqlString(stagedFile)});

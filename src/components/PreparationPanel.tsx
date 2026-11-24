@@ -1,13 +1,8 @@
+import { Button, Card, Disclosure, Input, Label, Tabs } from '@heroui/react';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { LabeledSelect } from '@/components/HikeSelects';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { CheckControl } from '@/components/ToggleControls';
 import { EXPENSE_LABELS, tripBudget } from '../../shared/budget';
 import { checklistSuggestions } from '../../shared/checklist';
 import type { Expense, Trip } from '../../shared/schema';
@@ -40,19 +35,19 @@ function BudgetTab({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) => void 
 
   return (
     <div className="grid gap-3">
-      <p className="text-lg font-semibold tabular-nums">{euros.format(budget.total)}</p>
+      <p className="font-mono text-lg font-semibold">{euros.format(budget.total)}</p>
       {budget.byCategory.length > 0 && (
         <ul className="grid gap-1 text-sm">
           {budget.byCategory.map((line) => (
             <li key={line.category} className="flex justify-between gap-3">
               <span>{EXPENSE_LABELS[line.category]}</span>
-              <span className="tabular-nums">{euros.format(line.amount)}</span>
+              <span className="font-mono">{euros.format(line.amount)}</span>
             </li>
           ))}
         </ul>
       )}
       {budget.nightsWithoutPrice > 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted">
           {budget.nightsWithoutPrice > 1
             ? `${budget.nightsWithoutPrice} nuits sans prix`
             : 'Une nuit sans prix'}{' '}
@@ -68,10 +63,10 @@ function BudgetTab({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) => void 
                 {euros.format(expense.amount)}
                 <Button
                   variant="ghost"
-                  size="icon"
+                  isIconOnly
                   className="size-7"
                   aria-label={`Supprimer ${expense.label}`}
-                  onClick={() =>
+                  onPress={() =>
                     onSave({
                       ...trip,
                       expenses: expenses.filter(({ id }) => id !== expense.id),
@@ -143,7 +138,7 @@ function ChecklistTab({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) => vo
 
   return (
     <div className="grid gap-3">
-      <p className="text-sm text-muted-foreground tabular-nums">
+      <p className="text-sm text-muted tabular-nums">
         {items.filter(({ done }) => done).length} sur {items.length} fait
       </p>
       {suggestions.length > 0 && (
@@ -151,7 +146,7 @@ function ChecklistTab({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) => vo
           variant="outline"
           size="sm"
           className="w-fit"
-          onClick={() => onSave({ ...trip, checklist: [...items, ...suggestions] })}
+          onPress={() => onSave({ ...trip, checklist: [...items, ...suggestions] })}
         >
           <Plus aria-hidden />
           Ajouter {suggestions.length} suggestions
@@ -161,15 +156,15 @@ function ChecklistTab({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) => vo
         <ul className="grid gap-1.5 text-sm">
           {items.map((item) => (
             <li key={item.id} className="flex items-center gap-2">
-              <Checkbox
+              <CheckControl
                 id={`check-${item.id}`}
-                checked={item.done}
-                onCheckedChange={(checked) =>
+                isSelected={item.done}
+                onChange={(checked) =>
                   onSave({
                     ...trip,
                     checklist: items.map((candidate) =>
                       candidate.id === item.id
-                        ? { ...candidate, done: checked === true }
+                        ? { ...candidate, done: checked }
                         : candidate,
                     ),
                   })
@@ -180,10 +175,10 @@ function ChecklistTab({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) => vo
               </Label>
               <Button
                 variant="ghost"
-                size="icon"
+                isIconOnly
                 className="size-7"
                 aria-label={`Retirer ${item.label}`}
-                onClick={() =>
+                onPress={() =>
                   onSave({
                     ...trip,
                     checklist: items.filter(({ id }) => id !== item.id),
@@ -203,7 +198,7 @@ function ChecklistTab({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) => vo
           value={label}
           onChange={(event) => setLabel(event.target.value)}
         />
-        <Button type="submit" variant="outline" size="icon" aria-label="Ajouter la tâche">
+        <Button type="submit" variant="outline" isIconOnly aria-label="Ajouter la tâche">
           <Plus aria-hidden />
         </Button>
       </form>
@@ -214,33 +209,43 @@ function ChecklistTab({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) => vo
 export function PreparationPanel({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) => void }) {
   return (
     <Card>
-      <Collapsible>
-        <CollapsibleTrigger className="group flex w-full items-center justify-between text-left">
-          <CardHeader className="flex-1">
-            <CardTitle className="text-base">Préparation</CardTitle>
-          </CardHeader>
-          <ChevronDown
-            className="mr-6 size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
-            aria-hidden
-          />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <CardContent>
-            <Tabs defaultValue="budget">
-              <TabsList>
-                <TabsTrigger value="budget">Budget</TabsTrigger>
-                <TabsTrigger value="checklist">Checklist</TabsTrigger>
-              </TabsList>
-              <TabsContent value="budget">
+      <Disclosure>
+        <Disclosure.Heading>
+          <Button slot="trigger" variant="ghost" className="group h-auto w-full justify-between rounded-none px-0 text-left">
+            <Card.Header className="flex-1">
+              <Card.Title className="text-base">Préparation</Card.Title>
+            </Card.Header>
+            <ChevronDown
+              className="mr-6 size-4 text-muted transition-transform group-aria-expanded:rotate-180"
+              aria-hidden
+            />
+          </Button>
+        </Disclosure.Heading>
+        <Disclosure.Content>
+          <Card.Content>
+            <Tabs defaultSelectedKey="budget">
+              <Tabs.ListContainer>
+                <Tabs.List aria-label="Préparation du voyage">
+                  <Tabs.Tab id="budget">
+                    Budget
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                  <Tabs.Tab id="checklist">
+                    Checklist
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                </Tabs.List>
+              </Tabs.ListContainer>
+              <Tabs.Panel id="budget">
                 <BudgetTab trip={trip} onSave={onSave} />
-              </TabsContent>
-              <TabsContent value="checklist">
+              </Tabs.Panel>
+              <Tabs.Panel id="checklist">
                 <ChecklistTab trip={trip} onSave={onSave} />
-              </TabsContent>
+              </Tabs.Panel>
             </Tabs>
-          </CardContent>
-        </CollapsibleContent>
-      </Collapsible>
+          </Card.Content>
+        </Disclosure.Content>
+      </Disclosure>
     </Card>
   );
 }

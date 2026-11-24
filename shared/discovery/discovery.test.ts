@@ -195,18 +195,19 @@ describe('pipeline de découverte (shared/discovery)', () => {
     expect(calmFirst.suggestions[0]!.trailId).toBe('foret');
   });
 
-  it('documente provenance et compromis pour une boucle générée', () => {
-    const generated = trail({
-      trailId: 'gen-042',
-      osmRelationId: null,
-      sourceType: 'generated_loop',
+  it('documente provenance et compromis pour une source externe (osm_live)', () => {
+    const live = trail({
+      trailId: 'osm-live-rel-42',
+      osmRelationId: 42,
+      sourceType: 'osm_live',
+      sourceName: 'OpenStreetMap — requête Overpass en direct (© contributeurs OSM, ODbL)',
       name: 'Boucle autour de Lyons-la-Forêt',
       pavedRatio: 0.36,
       elevationGainMeters: 420,
       uncertainties: ['DOG_ACCESS_UNKNOWN', 'OSM_SURFACE_INCOMPLETE'],
     });
     const { suggestions } = discoverTrails(
-      [generated],
+      [live],
       DiscoveryQuerySchema.parse({ origin: ROUEN }),
       { meta: META, activities: [], feedbacks: [] },
     );
@@ -214,14 +215,17 @@ describe('pipeline de découverte (shared/discovery)', () => {
     expect(s!.provenance).toEqual({
       snapshotId: META.snapshotId,
       regionName: META.regionName,
-      sources: ['© OpenStreetMap contributors (ODbL)', META.demSource],
-      sourceType: 'generated_loop',
-      osmRelationId: null,
+      sources: [
+        '© OpenStreetMap contributors (ODbL)',
+        'OpenStreetMap — requête Overpass en direct (© contributeurs OSM, ODbL)',
+      ],
+      sourceType: 'osm_live',
+      osmRelationId: 42,
+      sourceName: 'OpenStreetMap — requête Overpass en direct (© contributeurs OSM, ODbL)',
     });
     expect(s!.explanation.tradeoffs).toEqual(
       expect.arrayContaining([
         expect.stringContaining('bitume'),
-        expect.stringContaining('générée'),
         expect.stringContaining('Dénivelé'),
       ]),
     );

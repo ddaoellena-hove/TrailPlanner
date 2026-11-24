@@ -28,7 +28,12 @@ export function discoverTrails(
   const eligible = trails.filter((trail) => passesHardConstraints(trail, query, context.isochrone));
 
   const scored = eligible.map((trail) => {
-    const novelty = assessNovelty(trail, context.activities, context.feedbacks);
+    const novelty = assessNovelty(
+      trail,
+      context.activities,
+      context.feedbacks,
+      context.escapades ?? [],
+    );
     const scores = scoreTrail(trail, novelty.score, intent);
     return {
       trail,
@@ -74,7 +79,9 @@ export function discoverTrails(
 }
 
 export * from './types';
-export { estimateDriveMinutes, isWithinReach, passesHardConstraints } from './filter';
+export { estimateDriveMinutes, isWithinReach, passesHardConstraints, zoneAround } from './filter';
+export { dedupeTrails, hausdorffKm, sameTrail, sourcePriority } from './dedupe';
+export { sourceLabel } from './explain';
 export { assessNovelty } from './novelty';
 export { scoreTrail } from './score';
 export { diversifyMmr, trailSimilarity } from './mmr';

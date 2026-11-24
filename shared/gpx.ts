@@ -20,6 +20,19 @@ export function distanceKm(a: LatLng, b: LatLng): number {
   return distance(point([a.lng, a.lat]), point([b.lng, b.lat]));
 }
 
+const DEG = Math.PI / 180;
+const EARTH_RADIUS_KM = 6371;
+
+/** Haversine inline : plus rapide que turf quand on balaie des milliers de paires (filtrage, MMR, dédup). */
+export function fastDistanceKm(a: LatLng, b: LatLng): number {
+  const dLat = (b.lat - a.lat) * DEG;
+  const dLng = (b.lng - a.lng) * DEG;
+  const lat1 = a.lat * DEG;
+  const lat2 = b.lat * DEG;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
 export function cumulativeKm(points: TrackPoint[]): number[] {
   const result = [0];
   for (let i = 1; i < points.length; i++) {

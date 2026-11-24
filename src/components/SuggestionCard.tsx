@@ -1,3 +1,4 @@
+import { Button, Card, Chip, Tooltip } from '@heroui/react';
 import {
   AlertTriangle,
   Car,
@@ -9,9 +10,6 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DIFFICULTY_LABELS,
   UNCERTAINTY_LABELS,
@@ -21,6 +19,7 @@ import {
   formatElevationGain,
   formatMeters,
 } from '../../shared/format';
+import { sourceLabel } from '../../shared/discovery';
 import type { SuggestionResult } from '../../shared/schema';
 
 export function SuggestionCard({
@@ -40,35 +39,36 @@ export function SuggestionCard({
 }) {
   return (
     <Card
-      className={`cursor-pointer transition-colors ${
-        active ? 'border-primary ring-1 ring-primary/30' : 'hover:border-foreground/30'
+      className={`cursor-pointer border transition-colors ${
+        active ? 'border-accent ring-1 ring-accent/30' : 'hover:border-foreground/30'
       }`}
       onClick={onSelect}
     >
-      <CardHeader className="pb-2">
+      <Card.Header className="pb-2">
         <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-base leading-snug">{suggestion.name}</CardTitle>
-          <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums">
+          <Card.Title className="text-base leading-snug">{suggestion.name}</Card.Title>
+          <span className="shrink-0 rounded-full bg-default px-2 py-0.5 text-xs font-medium tabular-nums">
             {Math.round(suggestion.scores.total * 100)} / 100
           </span>
         </div>
 
         <div className="flex flex-wrap gap-1.5 pt-1">
-          <Badge variant={suggestion.sourceType === 'osm_relation' ? 'secondary' : 'outline'}>
-            {suggestion.sourceType === 'osm_relation' ? 'Balisée OSM' : 'Boucle générée OSM'}
-          </Badge>
-          <Badge variant="outline">{DIFFICULTY_LABELS[suggestion.difficulty]}</Badge>
+          <Chip variant={suggestion.sourceType === 'osm_relation' ? 'secondary' : 'tertiary'}>
+            {sourceLabel(suggestion.sourceType)}
+          </Chip>
+          {suggestion.official && <Chip variant="secondary">Officiel</Chip>}
+          <Chip variant="tertiary">{DIFFICULTY_LABELS[suggestion.difficulty]}</Chip>
           {suggestion.noveltyStatus === 'new' && (
-            <Badge variant="secondary">Nouvelle</Badge>
+            <Chip variant="secondary">Nouvelle</Chip>
           )}
           {suggestion.noveltyStatus === 'done_before' && (
-            <Badge variant="outline">Déjà parcourue</Badge>
+            <Chip variant="tertiary">Déjà parcourue</Chip>
           )}
         </div>
-      </CardHeader>
+      </Card.Header>
 
-      <CardContent className="grid gap-3 pt-0 text-sm">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <Card.Content className="grid gap-3 pt-0 text-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span className="inline-flex items-center gap-1 font-medium text-foreground">
             <Route className="size-3.5" aria-hidden />
             {formatMeters(suggestion.distanceMeters)}
@@ -102,7 +102,7 @@ export function SuggestionCard({
         )}
 
         {suggestion.explanation.tradeoffs.length > 0 && (
-          <ul className="grid gap-1 text-xs text-muted-foreground">
+          <ul className="grid gap-1 text-xs text-muted">
             {suggestion.explanation.tradeoffs.slice(0, 2).map((item) => (
               <li key={item} className="flex items-start gap-1.5">
                 <span aria-hidden>•</span>
@@ -141,36 +141,40 @@ export function SuggestionCard({
           className="flex items-center justify-between gap-2 border-t pt-2.5"
           onClick={(event) => event.stopPropagation()}
         >
-          <Button type="button" size="sm" onClick={onPrepare}>
+          <Button type="button" size="sm" onPress={onPrepare}>
             <Compass className="size-4" aria-hidden />
             Préparer l’escapade
           </Button>
           <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              size="icon"
-              className="size-8"
-              variant={feedbackVerdict === 'liked' ? 'secondary' : 'ghost'}
-              aria-label="J’aime cette boucle"
-              title="J’aime cette boucle"
-              onClick={() => onFeedback('liked')}
-            >
-              <ThumbsUp className="size-3.5" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              className="size-8"
-              variant={feedbackVerdict === 'dismissed' ? 'destructive' : 'ghost'}
-              aria-label="Écarter cette boucle"
-              title="Écarter cette boucle"
-              onClick={() => onFeedback('dismissed')}
-            >
-              <ThumbsDown className="size-3.5" aria-hidden />
-            </Button>
+            <Tooltip>
+              <Button
+                type="button"
+                isIconOnly
+                className="size-8"
+                variant={feedbackVerdict === 'liked' ? 'secondary' : 'ghost'}
+                aria-label="J’aime cette boucle"
+                onPress={() => onFeedback('liked')}
+              >
+                <ThumbsUp className="size-3.5" aria-hidden />
+              </Button>
+              <Tooltip.Content>J’aime cette boucle</Tooltip.Content>
+            </Tooltip>
+            <Tooltip>
+              <Button
+                type="button"
+                isIconOnly
+                className="size-8"
+                variant={feedbackVerdict === 'dismissed' ? 'danger' : 'ghost'}
+                aria-label="Écarter cette boucle"
+                onPress={() => onFeedback('dismissed')}
+              >
+                <ThumbsDown className="size-3.5" aria-hidden />
+              </Button>
+              <Tooltip.Content>Écarter cette boucle</Tooltip.Content>
+            </Tooltip>
           </div>
         </div>
-      </CardContent>
+      </Card.Content>
     </Card>
   );
 }

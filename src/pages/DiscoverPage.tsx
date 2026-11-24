@@ -1,3 +1,4 @@
+import { Button, Card, Chip, Skeleton, Tabs, toast } from '@heroui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Bookmark,
@@ -10,7 +11,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { AddEscapadeToTripDialog } from '@/components/AddEscapadeToTripDialog';
 import {
   DiscoverFilters,
@@ -23,11 +23,6 @@ import {
   type EscapadeDraft,
 } from '@/components/EscapadePreparePanel';
 import { SuggestionCard } from '@/components/SuggestionCard';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { api } from '@/lib/api';
 import { useEscapades, useSettings } from '@/lib/hooks';
 import { formatDuration, formatMeters } from '../../shared/format';
@@ -144,7 +139,7 @@ export function DiscoverPage() {
       setActiveTrailId(data.suggestions[0]?.trailId ?? null);
     },
     onError: (error) => {
-      toast.error(`Découverte impossible : ${error.message}`);
+      toast.danger(`Découverte impossible : ${error.message}`);
     },
   });
 
@@ -178,7 +173,7 @@ export function DiscoverPage() {
       toast.success(`Idée surprise : ${pick.name}`);
     },
     onError: (error) => {
-      toast.error(`Surprends-moi indisponible : ${error.message}`);
+      toast.danger(`Surprends-moi indisponible : ${error.message}`);
     },
   });
 
@@ -200,7 +195,7 @@ export function DiscoverPage() {
       );
     },
     onError: (error) => {
-      toast.error(`Avis non enregistré : ${error.message}`);
+      toast.danger(`Avis non enregistré : ${error.message}`);
     },
   });
 
@@ -215,7 +210,7 @@ export function DiscoverPage() {
       toast.success(`Escapade « ${saved.title} » enregistrée`);
     },
     onError: (error) => {
-      toast.error(`Enregistrement impossible : ${error.message}`);
+      toast.danger(`Enregistrement impossible : ${error.message}`);
     },
   });
 
@@ -227,7 +222,7 @@ export function DiscoverPage() {
       toast.success('Escapade supprimée');
     },
     onError: (error) => {
-      toast.error(`Suppression impossible : ${error.message}`);
+      toast.danger(`Suppression impossible : ${error.message}`);
     },
   });
 
@@ -302,33 +297,37 @@ export function DiscoverPage() {
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h1 className="text-xl font-semibold tracking-tight">Découvrir & Préparer</h1>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted">
                 Boucles autour de vous, étape bonus &lt; 15 min et passerelle vers vos voyages.
               </p>
             </div>
           </div>
 
           <Tabs
-            value={activeTab}
-            onValueChange={(next) => setActiveTab(next === 'saved' ? 'saved' : 'discover')}
+            selectedKey={activeTab}
+            onSelectionChange={(next) => setActiveTab(next === 'saved' ? 'saved' : 'discover')}
           >
-            <TabsList className="mb-4 grid w-full grid-cols-2">
-              <TabsTrigger value="discover" className="gap-1.5">
-                <Compass className="size-4" aria-hidden />
-                Découvrir
-              </TabsTrigger>
-              <TabsTrigger value="saved" className="gap-1.5">
-                <Bookmark className="size-4" aria-hidden />
-                Mes escapades
-                {Boolean(escapades.data?.length) && (
-                  <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-[11px]">
-                    {escapades.data?.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            </TabsList>
+            <Tabs.ListContainer className="mb-2">
+              <Tabs.List aria-label="Découverte et escapades" className="grid w-full grid-cols-2">
+                <Tabs.Tab id="discover" className="gap-1.5">
+                  <Compass className="size-4" aria-hidden />
+                  Découvrir
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+                <Tabs.Tab id="saved" className="gap-1.5">
+                  <Bookmark className="size-4" aria-hidden />
+                  Mes escapades
+                  {Boolean(escapades.data?.length) && (
+                    <Chip variant="secondary" className="ml-1 px-1.5 py-0 text-[11px]">
+                      {escapades.data?.length}
+                    </Chip>
+                  )}
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              </Tabs.List>
+            </Tabs.ListContainer>
 
-            <TabsContent value="discover" className="grid gap-4">
+            <Tabs.Panel id="discover" className="grid gap-4">
               {draft ? (
                 <EscapadePreparePanel
                   draft={draft}
@@ -375,7 +374,7 @@ export function DiscoverPage() {
                   {searchMutation.isError && (
                     <div
                       role="alert"
-                      className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+                      className="rounded-lg border border-danger/40 bg-danger/10 p-4 text-sm text-danger"
                     >
                       {searchMutation.error.message}
                     </div>
@@ -383,7 +382,7 @@ export function DiscoverPage() {
 
                   {result && !searchMutation.isPending && (
                     <div className="grid gap-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                         <span>
                           <strong className="text-foreground">{result.suggestions.length}</strong>{' '}
                           suggestion{result.suggestions.length > 1 ? 's' : ''} diversifiée
@@ -399,7 +398,7 @@ export function DiscoverPage() {
                       </div>
 
                       {result.suggestions.length === 0 ? (
-                        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted">
                           Aucune boucle ne correspond à ces critères. Essayez d’élargir la durée de
                           route ou la fourchette de distance.
                         </div>
@@ -422,15 +421,15 @@ export function DiscoverPage() {
                   )}
                 </>
               )}
-            </TabsContent>
+            </Tabs.Panel>
 
-            <TabsContent value="saved" className="grid gap-3">
+            <Tabs.Panel id="saved" className="grid gap-3">
               {escapades.isPending && <Skeleton className="h-32 w-full" />}
 
               {escapades.data?.length === 0 && (
                 <div className="rounded-lg border border-dashed p-8 text-center text-sm">
                   <p className="font-medium">Aucune escapade enregistrée</p>
-                  <p className="mt-1 text-muted-foreground">
+                  <p className="mt-1 text-muted">
                     Ouvrez une suggestion dans « Découvrir », assemblez votre chronologie et
                     enregistrez-la ici.
                   </p>
@@ -439,19 +438,19 @@ export function DiscoverPage() {
 
               {escapades.data?.map((item) => (
                 <Card key={item.id}>
-                  <CardHeader className="pb-2">
+                  <Card.Header className="pb-2">
                     <div className="flex items-start justify-between gap-2">
-                      <CardTitle className="text-base">{item.title}</CardTitle>
-                      <Badge variant="outline" className="shrink-0 tabular-nums">
+                      <Card.Title className="text-base">{item.title}</Card.Title>
+                      <Chip variant="tertiary" className="shrink-0 tabular-nums">
                         Départ {item.startTime}
-                      </Badge>
+                      </Chip>
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted">
                       Depuis {item.origin.name} · {item.suggestion.name}
                     </p>
-                  </CardHeader>
-                  <CardContent className="grid gap-3 pt-0 text-xs">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                  </Card.Header>
+                  <Card.Content className="grid gap-3 pt-0 text-xs">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
                       <span className="inline-flex items-center gap-1 font-medium text-foreground">
                         <Route className="size-3.5" aria-hidden />
                         {formatMeters(item.suggestion.distanceMeters)}
@@ -481,7 +480,7 @@ export function DiscoverPage() {
                         type="button"
                         size="sm"
                         variant="secondary"
-                        onClick={() => {
+                        onPress={() => {
                           setDraft(escapadeToDraft(item));
                           setActiveTrailId(item.suggestion.trailId);
                           setActiveTab('discover');
@@ -493,7 +492,7 @@ export function DiscoverPage() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() =>
+                        onPress={() =>
                           setAddDialogTarget({
                             title: item.title,
                             hasBonusStop: Boolean(item.bonusStop),
@@ -506,19 +505,19 @@ export function DiscoverPage() {
                       </Button>
                       <Button
                         type="button"
-                        size="icon"
-                        className="ml-auto size-8 text-muted-foreground hover:text-destructive"
+                        isIconOnly
+                        className="ml-auto size-8 text-muted hover:text-danger"
                         variant="ghost"
                         aria-label={`Supprimer ${item.title}`}
-                        onClick={() => deleteEscapadeMutation.mutate(item.id)}
+                        onPress={() => deleteEscapadeMutation.mutate(item.id)}
                       >
                         <Trash2 className="size-3.5" aria-hidden />
                       </Button>
                     </div>
-                  </CardContent>
+                  </Card.Content>
                 </Card>
               ))}
-            </TabsContent>
+            </Tabs.Panel>
           </Tabs>
         </div>
       </div>

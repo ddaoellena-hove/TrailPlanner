@@ -14,7 +14,7 @@ export function RatingStars({
   const star = (rating: number) => (
     <Star
       className={cn(
-        'size-4 text-muted-foreground',
+        'size-4 text-muted',
         rating <= (value ?? 0) && 'fill-yellow-500 text-yellow-500',
       )}
       aria-hidden

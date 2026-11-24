@@ -51,7 +51,7 @@ L'e2e écrit dans `.e2e-trips/` et neutralise `OBSIDIAN_VAULT_DIR`, `ORS_API_KEY
 - **Voyages :** création, duplication, corbeille dans `trips/.trash`. Nom, dates, chien, voiture électrique, départ et arrivée se modifient directement dans la page.
 - **Randos :** import de plusieurs GPX, fiche complète, remplacement du tracé sans perdre le planning. Le GPX original n'est jamais modifié.
 - **Mes randos :** bibliothèque commune aux voyages, alimentée par les imports : recherche, filtres, carte, notes, sorties réalisées, comparaison du prévu au réel et ajustement du rythme en un clic. Une rando s'ajoute à un voyage par copie.
-- **Mes sorties :** historique des sorties enregistrées avec AllTrails, distinct des randos prévues : import d'un GPX avec aperçu et confirmation, doublons refusés ou soumis à un choix, liste, carte, fiche avec trace complète et profil. Heures affichées à l'heure de Paris. Synchronisation depuis un dossier d'exports GPX : bouton « Synchroniser maintenant », synchronisation automatique toutes les 5 minutes (désactivée par défaut), compte rendu, choix sur les doublons probables. Lien manuel vers une rando de « Mes randos » (propositions d'après la trace, jamais de lien automatique), tableau prévu / réalisé et carte prévue en pointillé ; une rando liée compte comme faite et entre dans la comparaison du rythme. Export JSON versionné (`version: 1`, cible Obsidian) par sortie ou en lot, sans écriture directe dans le vault.
+- **Journal (`/journal`, alias `/sorties`) :** historique des sorties enregistrées (AllTrails ou GPX), distinct des randos prévues : import avec aperçu et confirmation, doublons refusés ou soumis à un choix, synchronisation depuis un dossier d'exports GPX, liste, carte, fiche avec trace complète et profil. Lien manuel vers une **escapade** enregistrée ou une rando de « Mes randos » (propositions par recouvrement ≥ 70 %, jamais de lien automatique), tableau **Prévu / Réalisé** et tracé prévu en pointillé ; note (1–5 ★) et commentaire par sortie, qui alimentent la nouveauté dans « Découvrir » et la comparaison/ajustement du rythme (`PaceCard`). Export Obsidian (`Sport/`) et contrat JSON versionné (`version: 1`) par sortie ou en lot.
 - **Planning :** étapes glissées dans un jour ou entre jours, trajets calculés dans la timeline, nuits, replis, notes, totaux et charge par jour. Annuler/rétablir sur 50 niveaux, `Ctrl/Cmd+S`.
 - **Étapes :** avec trail, ou de séjour avec autocomplétion d'adresse. Chacune a un départ, par défaut le séjour précédent, et un séjour avec lien.
 - **Carte :** fond Plan IGN, photos aériennes ou OpenStreetMap, atténuable, couches de terrain à superposer (relief, pentes, courbes, eau, routes, traces hivernales), éléments du voyage masquables, tracés colorés par jour, filtre par jour, trajet du trail à l'hôtel en violet, légende de ce qui est affiché, profil altimétrique synchronisé, ajout d'un lieu au clic droit.
@@ -69,7 +69,7 @@ L'e2e écrit dans `.e2e-trips/` et neutralise `OBSIDIAN_VAULT_DIR`, `ORS_API_KEY
 ## Structure
 
 ```
-src/        front React : pages/, components/ (ui/ = shadcn), lib/ (api, hooks, libellés)
+src/        front React : pages/, components/ (HeroUI v3), lib/ (api, hooks, libellés)
 server/     API Hono, seule couche qui touche le disque et les services externes
 shared/     schémas zod et fonctions de calcul pures, testées unitairement
 e2e/        parcours Playwright
@@ -79,6 +79,8 @@ trips/      données utilisateur
 
 | Sujet | Fichiers |
 | --- | --- |
+| Logo et favicon web | `public/itinera.svg` |
+| Icône du Dock macOS pour la future version Electron | `electron/resources/icon.png` |
 | Modèle de données | `shared/schema.ts` |
 | Stockage | `server/db.ts` (SQLite `better-sqlite3` + Kysely), `server/trip-store.ts`, `server/settings-store.ts` |
 | Routes | `server/app.ts` |
@@ -104,6 +106,9 @@ Les données utilisateur (voyages, caches trajets/POI, bibliothèque, sorties en
 | GET | `/api/activities/:id` | une activité |
 | PUT | `/api/activities/:id/link` | `{ routeId: uuid \| null }` : lie la sortie à une rando de la bibliothèque, ou retire le lien |
 | GET | `/api/activities/:id/route-suggestions` | randos prévues dont la trace recouvre celle de la sortie (≥ 70 % dans les deux sens) ; une proposition, jamais un lien |
+| PUT | `/api/activities/:id/escapade-link` | `{ escapadeId: uuid \| null }` : lie la sortie à une escapade enregistrée, ou retire le lien |
+| GET | `/api/activities/:id/escapade-suggestions` | escapades enregistrées dont la boucle recouvre la sortie (≥ 70 %) ; proposition uniquement |
+| PUT | `/api/activities/:id/journal` | `{ rating: 1..5 \| null, notes: string \| null }` : note et commentaire du Journal (alimentent nouveauté et suivi) |
 | GET | `/api/activities/:id/track` | trace complète en GeoJSON `MultiLineString`, un tracé par segment |
 | GET | `/api/activities/export` | lot JSON versionné (`version: 1`, cible Obsidian) de toutes les sorties (lecture seule) |
 | GET | `/api/activities/:id/export` | contrat JSON versionné (`version: 1`, cible Obsidian) d'une sortie (lecture seule) |

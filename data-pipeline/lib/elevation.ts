@@ -38,12 +38,20 @@ export class ElevationService {
     this.dirty = false;
   }
 
-  /** Altitude de chaque point, `null` hors couverture. */
+  /** Altitude de chaque point, `null` hors couverture. Batchs de 5000 en parallèle (concurrence limitée). */
   async altitudes(points: LatLng[]): Promise<(number | null)[]> {
     const missing = [...new Set(points.map(key).filter((k) => !this.cache.has(k)))];
-    for (let i = 0; i < missing.length; i += BATCH) {
-      await this.fetchBatch(missing.slice(i, i + BATCH));
-    }
+    const batches: string[][] = [];
+    for (let i = 0; i < missing.length; i += BATCH) batches.push(missing.slice(i, i + BATCH));
+    const CONCURRENCY = 6;
+    let next = 0;
+    const workers = Array.from({ length: Math.min(CONCURRENCY, batches.length) }, async () => {
+      while (next < batches.length) {
+        const batch = batches[next++]!;
+        await this.fetchBatch(batch);
+      }
+    });
+    await Promise.all(workers);
     return points.map((p) => this.cache.get(key(p)) ?? null);
   }
 
@@ -56,22 +64,28 @@ export class ElevationService {
       zonly: 'true',
       delimiter: '|',
     });
+    // Retry avec backoff sur HTTP non ok ET sur erreur réseau (ECONNRESET, timeout).
     for (let attempt = 1; ; attempt++) {
-      const response = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      });
-      this.requests++;
-      if (response.ok) {
-        const { elevations } = (await response.json()) as { elevations: number[] };
-        if (elevations.length !== keys.length) throw new Error('Altimétrie IGN : réponse incomplète');
-        keys.forEach((k, i) => this.cache.set(k, valid(elevations[i]!)));
-        this.dirty = true;
-        if (this.requests % 10 === 0) await this.save();
-        return;
+      try {
+        const response = await fetch(ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+          signal: AbortSignal.timeout(120_000),
+        });
+        this.requests++;
+        if (response.ok) {
+          const { elevations } = (await response.json()) as { elevations: number[] };
+          if (elevations.length !== keys.length) throw new Error('Altimétrie IGN : réponse incomplète');
+          keys.forEach((k, i) => this.cache.set(k, valid(elevations[i]!)));
+          this.dirty = true;
+          if (this.requests % 10 === 0) await this.save();
+          return;
+        }
+        if (attempt >= 6) throw new Error(`Altimétrie IGN : HTTP ${response.status}`);
+      } catch (error) {
+        if (attempt >= 6) throw error;
       }
-      if (attempt >= 4) throw new Error(`Altimétrie IGN : HTTP ${response.status}`);
       await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
     }
   }

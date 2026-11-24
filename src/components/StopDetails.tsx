@@ -44,7 +44,7 @@ function ExternalAnchor({
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1 text-primary hover:underline [&_svg]:size-3.5"
+      className="inline-flex items-center gap-1 text-accent hover:underline [&_svg]:size-3.5"
     >
       {icon}
       {children}
@@ -77,7 +77,7 @@ export function StopDetails({
 }) {
   return (
     <div className="flex min-w-0 gap-2.5">
-      <span className="mt-1 text-muted-foreground [&_svg]:size-4">{icon}</span>
+      <span className="mt-1 text-muted [&_svg]:size-4">{icon}</span>
       <div className="min-w-0">
         {onOpen ? (
           <button type="button" className="text-left font-medium hover:underline" onClick={onOpen}>
@@ -86,20 +86,20 @@ export function StopDetails({
         ) : (
           <p className="font-medium">{name}</p>
         )}
-        <div className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted-foreground">{summary}</div>
-        {departure && <p className="text-sm text-muted-foreground">Départ : {departure.name}</p>}
+        <div className="mt-1 flex flex-wrap gap-1.5 text-sm text-muted">{summary}</div>
+        {departure && <p className="text-sm text-muted">Départ : {departure.name}</p>}
         {stay && stay.name !== name && (
-          <p className="text-sm text-muted-foreground">Séjour : {stay.name}</p>
+          <p className="text-sm text-muted">Séjour : {stay.name}</p>
         )}
         {stay?.bookingStatus && (
-          <p className="text-sm text-muted-foreground">{BOOKING_LABELS[stay.bookingStatus]}</p>
+          <p className="text-sm text-muted">{BOOKING_LABELS[stay.bookingStatus]}</p>
         )}
         {extra}
         <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
           {onShowOnMap && (
             <button
               type="button"
-              className="inline-flex items-center gap-1 text-primary hover:underline"
+              className="inline-flex items-center gap-1 text-accent hover:underline"
               onClick={onShowOnMap}
             >
               Voir sur la carte

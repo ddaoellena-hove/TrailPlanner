@@ -1,10 +1,11 @@
+import { buttonVariants } from '@heroui/styles';
 import { Moon, Settings, Sun } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { SettingsDialog } from '@/components/SettingsDialog';
-import { Button } from '@/components/ui/button';
+import { Button } from '@heroui/react';
 import { useSettings } from '@/lib/hooks';
 
 export function AppHeader() {
@@ -17,32 +18,32 @@ export function AppHeader() {
     <header className="border-b">
       <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between px-6">
         <Link to="/" className="flex items-center gap-2 font-semibold">
-          <Logo className="h-4.5 w-6 text-primary" />
+          <Logo />
           Itinera
         </Link>
         <div className="flex items-center gap-1">
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/decouvrir">Découvrir</Link>
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/randos">Mes randos</Link>
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/sorties">Mes sorties</Link>
-          </Button>
+          <Link className={buttonVariants({ variant: 'ghost', size: 'sm' })} to="/decouvrir">
+            Découvrir
+          </Link>
+          <Link className={buttonVariants({ variant: 'ghost', size: 'sm' })} to="/randos">
+            Mes randos
+          </Link>
+          <Link className={buttonVariants({ variant: 'ghost', size: 'sm' })} to="/journal">
+            Journal
+          </Link>
           <Button
             variant="ghost"
-            size="icon"
+            isIconOnly
             aria-label="Réglages"
-            onClick={() => setSettingsOpen(true)}
+            onPress={() => setSettingsOpen(true)}
           >
             <Settings aria-hidden />
           </Button>
           <Button
             variant="ghost"
-            size="icon"
+            isIconOnly
             aria-label={isDark ? 'Passer en thème clair' : 'Passer en thème sombre'}
-            onClick={() => setTheme(isDark ? 'light' : 'dark')}
+            onPress={() => setTheme(isDark ? 'light' : 'dark')}
           >
             {isDark ? <Sun aria-hidden /> : <Moon aria-hidden />}
           </Button>

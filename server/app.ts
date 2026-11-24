@@ -5,6 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { stream } from 'hono/streaming';
 import { z } from 'zod';
 import {
+  ActivityJournalUpdateSchema,
   AddEscapadeToTripRequestSchema,
   DEFAULT_SETTINGS,
   DiscoveryQuerySchema,
@@ -23,7 +24,7 @@ import {
   TripSchema,
 } from '../shared/schema';
 import { computeAlerts } from '../shared/alerts';
-import { discoverTrails } from '../shared/discovery';
+import { discoverTrails, zoneAround } from '../shared/discovery';
 import {
   BONUS_CATEGORY_LABELS,
   findBonusStops,
@@ -43,7 +44,7 @@ import { geocode } from './geocode';
 import { ActivityNotFoundError, ActivityStore, DuplicateActivityError } from './activity-store';
 import { ConnectorError, FolderConnector } from './activity-connector';
 import { ActivitySync, SyncError } from './activity-sync';
-import { suggestRoutes } from '../shared/activity';
+import { suggestEscapades, suggestRoutes } from '../shared/activity';
 import {
   buildActivityExport,
   buildActivityExportBundle,
@@ -349,6 +350,33 @@ export function createApp({
     c.json(suggestRoutes(await activities.get(c.req.param('id')), await library.list())),
   );
 
+  /** Lien manuel vers une escapade enregistrée, ou `null` pour le retirer. */
+  app.put('/api/activities/:id/escapade-link', async (c) => {
+    const body = z
+      .object({ escapadeId: z.uuid().nullable() })
+      .safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'Lien escapade invalide' }, 400);
+    const { escapadeId } = body.data;
+    if (escapadeId !== null) {
+      await escapades.get(escapadeId);
+    }
+    return c.json(await activities.setEscapadeLink(c.req.param('id'), escapadeId));
+  });
+
+  /** Escapades enregistrées que la sortie semble avoir suivies (proposition uniquement). */
+  app.get('/api/activities/:id/escapade-suggestions', async (c) =>
+    c.json(suggestEscapades(await activities.get(c.req.param('id')), await escapades.list())),
+  );
+
+  /** Note (1–5) et commentaire du Journal pour une sortie (alimentent nouveauté et suivi). */
+  app.put('/api/activities/:id/journal', async (c) => {
+    const body = ActivityJournalUpdateSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) {
+      return c.json({ error: body.error.issues[0]?.message ?? 'Entrée de journal invalide' }, 400);
+    }
+    return c.json(await activities.setJournal(c.req.param('id'), body.data));
+  });
+
   /** Contrat JSON versionné (v1) d'une sortie pour le Life OS (lecture seule). */
   app.get('/api/activities/:id/export', async (c) => {
     const activity = await activities.get(c.req.param('id'));
@@ -585,22 +613,26 @@ export function createApp({
     if (!body.success) {
       return c.json({ error: body.error.issues[0]?.message ?? 'Requête de découverte invalide' }, 400);
     }
-    const loaded = await catalog.load();
+    // La zone (bbox) ne sert qu'aux sources externes (Overpass live, Geotrek).
+    const zone = zoneAround(body.data.origin, body.data.maxDriveMin);
+    const loaded = await catalog.load(zone);
     if (!loaded) {
       return c.json(
         { error: 'Catalogue absent : construisez-le d’abord avec `npm run catalog:build`' },
         503,
       );
     }
-    const [isochrone, doneActivities, pastFeedbacks] = await Promise.all([
+    const [isochrone, doneActivities, pastFeedbacks, savedEscapades] = await Promise.all([
       catalog.fetchIsochrone(body.data.origin, body.data.maxDriveMin),
       activities.list(),
       feedbacks.list(),
+      escapades.list(),
     ]);
     const result = discoverTrails(loaded.trails, body.data, {
       meta: loaded.meta,
       activities: doneActivities,
       feedbacks: pastFeedbacks,
+      escapades: savedEscapades,
       isochrone,
     });
     return c.json({

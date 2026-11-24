@@ -1,5 +1,5 @@
 /**
- * Calculs purs du catalogue Vagari (phase 0, VAGARI-PLAN.md) : assemblage des
+ * Calculs purs du catalogue Itinera (phase 0, PLAN.md) : assemblage des
  * tracés OSM, qualification des surfaces, scores des cellules H3 et classement
  * provisoire des boucles. Aucune donnée n'est inventée : ce qui manque reste
  * `unknown` et devient une incertitude.

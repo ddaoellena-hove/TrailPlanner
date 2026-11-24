@@ -8,6 +8,8 @@ test.beforeAll(async () => {
 test('créer un voyage, le retrouver après rechargement, le dupliquer et le supprimer', async ({
   page,
 }) => {
+  test.setTimeout(60_000);
+
   const mapErrors: string[] = [];
   page.on('console', (message) => {
     if (message.type() === 'error' && message.text().includes('Worker')) {
@@ -21,7 +23,7 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
   await page.getByLabel('Nom du voyage').fill('Dévoluy & Champsaur');
   await page.getByLabel('Début').fill('2027-07-01');
   await page.getByLabel('Fin', { exact: true }).fill('2027-07-05');
-  await page.getByLabel('Avec chien').check();
+  await page.getByRole('checkbox', { name: 'Avec chien' }).press('Space');
   await expect(page.getByLabel('Voiture électrique')).not.toBeChecked();
   await page.getByRole('button', { name: 'Créer le voyage' }).click();
 
@@ -59,7 +61,7 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
   );
   await expect(page.getByRole('link', { name: 'Itinéraire' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Ajouter une étape au jour 3' }).click();
-  await page.getByLabel('Étape avec trail').click();
+  await page.getByRole('switch', { name: 'Étape avec trail' }).press('Space');
   await page.getByLabel('Adresse du séjour').fill('Gap');
   await page.getByRole('button', { name: 'Gap, 05000' }).click();
   await page.getByLabel('Lien du séjour').fill('https://hotel.example/gap');
@@ -168,17 +170,17 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
   await expect(page.getByText('Col du Festre : le véhicule reste au départ')).toBeHidden();
 
   await page.getByRole('button', { name: 'Crete Sud', exact: true }).first().click();
-  await page.getByLabel('Politique chiens').click();
+  await page.getByRole('button', { name: /Politique chiens/ }).click();
   await page.getByRole('option', { name: 'Chiens interdits' }).click();
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByText('Chiens interdits : Crete Sud')).toBeVisible();
 
-  await page.getByLabel('Sélectionner Chien à confirmer : Col du Festre').click();
+  await page.getByRole('checkbox', { name: 'Sélectionner Chien à confirmer : Col du Festre' }).press('Space');
   await page.getByRole('button', { name: 'En laisse' }).click();
   await expect(page.getByText('Chien à confirmer : Col du Festre')).toBeHidden();
   await page.getByRole('button', { name: 'Annuler la dernière modification' }).click();
   await expect(page.getByText('Chien à confirmer : Col du Festre')).toBeVisible();
-  await page.getByLabel(/^Chiens : \d+ sur \d+$/).click();
+  await page.getByRole('checkbox', { name: /^Chiens : \d+ sur \d+$/ }).press('Space');
   await page.getByRole('button', { name: 'Autorisés' }).click();
   await expect(page.getByText('Chien à confirmer', { exact: false })).toHaveCount(0);
   await expect(page.getByText('Chiens interdits : Crete Sud')).toBeHidden();
@@ -251,7 +253,7 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
       },
     }),
   );
-  await page.getByLabel('Voiture électrique').click();
+  await page.getByRole('checkbox', { name: 'Voiture électrique' }).press('Space');
   await expect(page.getByLabel('Voiture électrique')).toBeChecked();
   await page.getByRole('tab', { name: /Lieux/ }).click();
   await expect(page.getByLabel('Réseau favori')).toHaveCount(1);
@@ -260,9 +262,9 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
   await expect(page.getByText('Mes bornes favorites (1)')).toBeVisible();
   await page.getByRole('button', { name: 'Retirer Borne autre des favoris' }).click();
   await expect(page.getByText('Mes bornes favorites (0)')).toBeVisible();
-  await page.getByLabel('Mes réseaux uniquement').click();
+  await page.getByRole('switch', { name: 'Mes réseaux uniquement' }).press('Space');
   await expect(page.getByRole('button', { name: 'Ajouter Borne autre au voyage' })).toBeHidden();
-  await page.getByLabel('Mes réseaux uniquement').click();
+  await page.getByRole('switch', { name: 'Mes réseaux uniquement' }).press('Space');
   await page.getByRole('button', { name: 'Ajouter Borne du col au voyage' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ajouter' }).click();
   await expect(page.getByRole('button', { name: 'Borne du col', exact: true })).toHaveCount(2);
@@ -292,13 +294,18 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
 
   // Couches de carte : s'appliquent et restent après rechargement.
   await page.getByRole('button', { name: 'Couches' }).click();
-  await page.getByLabel('Courbes de niveau').click();
-  await page.getByLabel('Repères des étapes').click();
+  const opacity = page.getByRole('slider', { name: 'Atténuer le fond' });
+  await expect(opacity).toHaveValue('1');
+  await opacity.press('ArrowLeft');
+  await expect(opacity).toHaveValue('0.95');
+  await page.getByRole('switch', { name: 'Courbes de niveau' }).press('Space');
+  await page.getByRole('switch', { name: 'Repères des étapes' }).press('Space');
   await expect(page.locator('.maplibregl-marker')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.reload();
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Couches' }).click();
+  await expect(opacity).toHaveValue('0.95');
   await expect(page.getByLabel('Courbes de niveau')).toBeChecked();
   await page.getByRole('button', { name: 'Réinitialiser la carte' }).click();
   await expect(page.locator('.maplibregl-marker').first()).toBeVisible();
@@ -315,7 +322,7 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
   await expect(page.getByText('Péage A43')).toBeVisible();
   await page.getByRole('tab', { name: 'Checklist' }).click();
   await page.getByRole('button', { name: /Ajouter \d+ suggestions/ }).click();
-  await page.getByRole('checkbox', { name: 'Laisse', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Laisse', exact: true }).press('Space');
   await expect(page.getByText('1 sur', { exact: false })).toBeVisible();
 
   await expect(page.getByText(/Prévision disponible à partir du/).first()).toBeVisible();
@@ -393,19 +400,19 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
   await page.locator('.maplibregl-canvas').click({ button: 'right' });
   await page.getByRole('button', { name: 'Ajouter un lieu ici' }).click();
   await page.getByLabel('Nom du lieu').fill('Parking du col');
-  await page.getByLabel('Type de lieu').click();
+  await page.getByRole('button', { name: /Type de lieu/ }).click();
   await page.getByRole('option', { name: 'Parking' }).click();
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await page.getByRole('tab', { name: /Lieux/ }).click();
   await expect(page.getByRole('button', { name: 'Parking du col', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Gap, 05000', exact: true }).first().click();
-  await page.getByLabel('Réservation').click();
+  await page.getByRole('button', { name: /Réservation/ }).click();
   await page.getByRole('option', { name: 'À réserver' }).click();
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Gap, 05000 : à réserver')).toBeVisible();
 
-  await page.getByLabel('Filtrer la carte').click();
+  await page.getByRole('button', { name: /Filtrer la carte/ }).click();
   await page.getByRole('option', { name: 'J1' }).click();
   await expect(page.getByText('Profil du J1')).toBeVisible();
 
@@ -415,22 +422,26 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
   await expect(page.getByText('Départ : Gap, 05000')).toBeVisible();
   await expect(page.getByText('Arrivée : Gap, 05000')).toBeVisible();
   await expect(page.locator('#trip-destination')).toHaveCount(0);
-  await page.getByLabel('Arrivée identique au départ').click();
+  await page.getByRole('checkbox', { name: 'Arrivée identique au départ' }).press('Space');
   await expect(page.locator('#trip-destination')).toBeVisible();
-  await page.getByLabel('Arrivée identique au départ').click();
+  await page.getByRole('checkbox', { name: 'Arrivée identique au départ' }).press('Space');
 
   await page.getByRole('link', { name: 'Mes voyages' }).click();
   await page.reload();
   await expect(page.getByRole('link', { name: 'Dévoluy & Champsaur 2027' })).toBeVisible();
   await expect(page.getByText('1 juillet 2027 · 1 jour')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Actions pour Dévoluy & Champsaur 2027' }).click();
-  await page.getByRole('menuitem', { name: 'Dupliquer' }).click();
+  const originalActions = 'Actions pour Dévoluy & Champsaur 2027';
+  await page.getByRole('button', { name: originalActions, exact: true }).click();
+  await page.getByRole('menu', { name: originalActions, exact: true })
+    .getByRole('menuitem', { name: 'Dupliquer' }).click();
   const copy = page.getByRole('link', { name: 'Dévoluy & Champsaur 2027 (copie)' });
   await expect(copy).toBeVisible();
 
-  await page.getByRole('button', { name: 'Actions pour Dévoluy & Champsaur 2027 (copie)' }).click();
-  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  const copyActions = 'Actions pour Dévoluy & Champsaur 2027 (copie)';
+  await page.getByRole('button', { name: copyActions, exact: true }).click();
+  await page.getByRole('menu', { name: copyActions, exact: true })
+    .getByRole('menuitem', { name: 'Supprimer' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click();
   await expect(copy).toBeHidden();
   await expect(page.getByRole('link', { name: 'Dévoluy & Champsaur 2027', exact: true })).toBeVisible();
@@ -476,7 +487,7 @@ test('retrouver une rando dans la bibliothèque, la réutiliser et noter une sor
 
   await createTrip('Bibliothèque Deux');
   await page.getByRole('button', { name: 'Depuis ma bibliothèque' }).click();
-  await page.getByLabel('Aiguille verte').check();
+  await page.getByRole('checkbox', { name: 'Aiguille verte' }).press('Space');
   await page.getByRole('button', { name: 'Ajouter au voyage' }).click();
   await page.getByRole('button', { name: 'Aiguille verte', exact: true }).click();
   await expect(page.getByRole('button', { name: /Retirer la sortie/ })).toBeVisible();

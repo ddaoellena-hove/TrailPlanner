@@ -44,9 +44,9 @@ const fakeTrails: CatalogTrail[] = [
     ],
   },
   {
-    trailId: 'gen-001',
-    osmRelationId: null,
-    sourceType: 'generated_loop',
+    trailId: 'osm-live-rel-20',
+    osmRelationId: 20,
+    sourceType: 'osm_live',
     name: 'Boucle de la Vallée',
     kind: 'loop',
     distanceMeters: 9200,
@@ -146,7 +146,7 @@ describe('API découverte (POST /api/discover & suggestion_feedback)', () => {
       ).json(),
     );
     expect(initial.isochroneSource).toBe('radius-fallback');
-    expect(initial.suggestions.map((s) => s.trailId)).toEqual(['osm-rel-10', 'gen-001']);
+    expect(initial.suggestions.map((s) => s.trailId)).toEqual(['osm-rel-10', 'osm-live-rel-20']);
     expect(initial.suggestions[0]!.noveltyStatus).toBe('new');
 
     // 2. Import d'une sortie dans « Mes sorties » au même départ (~6,8 km) → pénalise osm-rel-10.
@@ -167,13 +167,13 @@ describe('API découverte (POST /api/discover & suggestion_feedback)', () => {
         })
       ).json(),
     );
-    expect(afterDone.suggestions[0]!.trailId).toBe('gen-001');
+    expect(afterDone.suggestions[0]!.trailId).toBe('osm-live-rel-20');
     const doneItem = afterDone.suggestions.find((s) => s.trailId === 'osm-rel-10')!;
     expect(doneItem.noveltyStatus).toBe('done_before');
 
     // 3. Feedback « dismissed » sur gen-001 persisté dans SQLite.
     const fbRes = await post('/api/discover/feedback', {
-      trailId: 'gen-001',
+      trailId: 'osm-live-rel-20',
       origin: { lat: 45.0, lng: 6.0 },
       verdict: 'dismissed',
       reason: 'Déjà vue',
@@ -197,7 +197,7 @@ describe('API découverte (POST /api/discover & suggestion_feedback)', () => {
         })
       ).json(),
     );
-    expect(afterDismiss.suggestions.find((s) => s.trailId === 'gen-001')!.noveltyStatus).toBe(
+    expect(afterDismiss.suggestions.find((s) => s.trailId === 'osm-live-rel-20')!.noveltyStatus).toBe(
       'rejected_before',
     );
   });
@@ -222,7 +222,8 @@ describe('API découverte (POST /api/discover & suggestion_feedback)', () => {
       const payload = DiscoveryResponseSchema.parse(await response.json());
       expect(payload.totalMatching).toBeGreaterThanOrEqual(30);
       expect(payload.suggestions).toHaveLength(10);
-      expect(payload.snapshotId).toContain('haute-normandie');
+      // Catalogue régional (haute-normandie) ou France entière selon le build local.
+      expect(payload.snapshotId).toMatch(/^(france|haute-normandie)-\d{4}-\d{2}-\d{2}$/);
       for (const s of payload.suggestions) {
         expect(s.explanation.positives.length + s.explanation.tradeoffs.length).toBeGreaterThan(0);
         expect(s.provenance.sources).toContain('© OpenStreetMap contributors (ODbL)');

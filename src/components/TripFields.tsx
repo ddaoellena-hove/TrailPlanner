@@ -1,20 +1,9 @@
+import { Button, Input, Label } from '@heroui/react';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { AddressField } from '@/components/AddressField';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { ConfirmationDialog } from '@/components/ConfirmationDialog';
+import { CheckControl } from '@/components/ToggleControls';
 import { VehicleFields } from '@/components/VehicleFields';
 import { formatDayCount } from '../../shared/format';
 import type { Place, Trip } from '../../shared/schema';
@@ -58,9 +47,9 @@ function TripEndField({
       {place && (
         <Button
           variant="ghost"
-          size="icon"
+          isIconOnly
           aria-label={`Retirer ${label.toLowerCase()}`}
-          onClick={() => onChange(undefined)}
+          onPress={() => onChange(undefined)}
         >
           <X aria-hidden />
         </Button>
@@ -132,7 +121,7 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
         <Input
           id="trip-name"
           value={name}
-          className="h-11 border-transparent bg-transparent px-2 -ml-2 text-2xl font-semibold tracking-tight shadow-none hover:border-input md:text-2xl"
+          className="h-11 border-transparent bg-transparent px-2 -ml-2 text-2xl font-semibold tracking-tight shadow-none hover:border-field-border md:text-2xl"
           onChange={(event) => setName(event.target.value)}
           onBlur={commitName}
         />
@@ -146,7 +135,7 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
           }}
         >
           <div className="grid gap-1">
-            <Label htmlFor="trip-start" className="text-xs text-muted-foreground">
+            <Label htmlFor="trip-start" className="text-xs text-muted">
               Début
             </Label>
             <Input
@@ -158,7 +147,7 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
             />
           </div>
           <div className="grid gap-1">
-            <Label htmlFor="trip-end" className="text-xs text-muted-foreground">
+            <Label htmlFor="trip-end" className="text-xs text-muted">
               Fin
             </Label>
             <Input
@@ -170,25 +159,25 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
             />
           </div>
         </div>
-        <span className="pb-2 text-sm text-muted-foreground">{formatDayCount(dayCount)}</span>
+        <span className="pb-2 text-sm text-muted">{formatDayCount(dayCount)}</span>
         <div className="flex items-center gap-2 pb-2">
-          <Checkbox
+          <CheckControl
             id="trip-dog"
-            checked={trip.travelers.withDog}
-            onCheckedChange={(checked) =>
-              onSave({ ...trip, travelers: { ...trip.travelers, withDog: checked === true } })
+            isSelected={trip.travelers.withDog}
+            onChange={(checked) =>
+              onSave({ ...trip, travelers: { ...trip.travelers, withDog: checked } })
             }
           />
           <Label htmlFor="trip-dog">Avec chien</Label>
         </div>
         <div className="flex items-center gap-2 pb-2">
-          <Checkbox
+          <CheckControl
             id="trip-ev"
-            checked={Boolean(trip.travelers.electricVehicle)}
-            onCheckedChange={(checked) =>
+            isSelected={Boolean(trip.travelers.electricVehicle)}
+            onChange={(checked) =>
               onSave({
                 ...trip,
-                travelers: { ...trip.travelers, electricVehicle: checked === true },
+                travelers: { ...trip.travelers, electricVehicle: checked },
               })
             }
           />
@@ -197,7 +186,7 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -214,12 +203,12 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
           onChange={(place) => onSave(setOrigin(trip, place))}
         />
         <div className="flex items-center gap-2">
-          <Checkbox
+          <CheckControl
             id="trip-same-arrival"
-            checked={!separateArrival}
-            onCheckedChange={(checked) => {
-              setSeparateArrival(checked !== true);
-              if (checked === true) onSave(setDestination(trip, trip.origin));
+            isSelected={!separateArrival}
+            onChange={(checked) => {
+              setSeparateArrival(!checked);
+              if (checked) onSave(setDestination(trip, trip.origin));
             }}
           />
           <Label htmlFor="trip-same-arrival">Arrivée identique au départ</Label>
@@ -234,32 +223,17 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
         )}
       </div>
 
-      <AlertDialog open={droppedDays > 0} onOpenChange={(open) => !open && cancelDates()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Retirer {droppedDays > 1 ? `${droppedDays} jours avec des étapes` : 'un jour avec des étapes'} ?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Leurs étapes passeront dans « Non planifiées », d'où vous pourrez les replacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: 'destructive' })}
-              onClick={(event) => {
-                // Sans cela, la fermeture du dialog passe par onOpenChange et annule les dates.
-                event.preventDefault();
-                setDroppedDays(0);
-                onSave(changeDates(trip, startDate, endDate));
-              }}
-            >
-              Retirer
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmationDialog
+        isOpen={droppedDays > 0}
+        onOpenChange={(open) => !open && cancelDates()}
+        title={`Retirer ${droppedDays > 1 ? `${droppedDays} jours avec des étapes` : 'un jour avec des étapes'} ?`}
+        description="Leurs étapes passeront dans « Non planifiées », d'où vous pourrez les replacer."
+        confirmLabel="Retirer"
+        onConfirm={() => {
+          setDroppedDays(0);
+          onSave(changeDates(trip, startDate, endDate));
+        }}
+      />
     </section>
   );
 }

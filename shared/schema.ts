@@ -157,6 +157,10 @@ export const ActivitySchema = ActivityDraftSchema.extend({
   originalFile: z.string().min(1),
   /** Rando prévue de la bibliothèque (`LibraryHike.id`), liée à la main. */
   linkedRouteId: z.uuid().nullable(),
+  /** Escapade enregistrée (`Escapade.id`), liée à la main dans le Journal. */
+  linkedEscapadeId: z.uuid().nullable().optional(),
+  /** Note personnelle sur 5 (alimente aussi la nouveauté en découverte). */
+  rating: z.number().int().min(1).max(5).nullable().optional(),
   importedAt: IsoDateTimeSchema,
   notes: z.string().optional(),
   /** Lien vers la note exportée dans `Sport/` du vault Obsidian. */
@@ -169,6 +173,13 @@ export const ActivitySchema = ActivityDraftSchema.extend({
     .optional(),
 });
 export type Activity = z.infer<typeof ActivitySchema>;
+
+/** Corps de PUT /api/activities/:id/journal : note (1–5) et commentaire de la sortie. */
+export const ActivityJournalUpdateSchema = z.object({
+  rating: z.number().int().min(1).max(5).nullable(),
+  notes: z.string().trim().max(4000).nullable(),
+});
+export type ActivityJournalUpdate = z.infer<typeof ActivityJournalUpdateSchema>;
 
 export const ActivityStoreSchema = z.object({
   schemaVersion: z.literal(1),
@@ -546,6 +557,8 @@ export const SettingsSchema = z.object({
   activityAutoSync: z.boolean().optional(),
   /** Chemin absolu du vault Obsidian (remplace OBSIDIAN_VAULT_DIR si renseigné). */
   obsidianVaultDir: z.string().min(1).optional(),
+  /** Instances Geotrek supplémentaires (URLs de base d'API v2) pour la découverte. */
+  geotrekInstances: z.array(z.string().url()).optional(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -672,10 +685,23 @@ export const UncertaintyCodeSchema = z.enum([
   'ELEVATION_MISSING',
 ]);
 
+/** Origine d'un itinéraire proposé par la découverte (TRAILS-API-PLAN.md). */
+export const TrailSourceTypeSchema = z.enum([
+  'osm_relation',
+  'osm_live',
+  'geotrek',
+  'pdipr',
+  'ignrando',
+  'outdooractive',
+]);
+export type TrailSourceType = z.infer<typeof TrailSourceTypeSchema>;
+
 export const SuggestionResultSchema = z.object({
   trailId: z.string().min(1),
   osmRelationId: z.number().int().nullable(),
-  sourceType: z.enum(['osm_relation', 'generated_loop']),
+  sourceType: TrailSourceTypeSchema,
+  /** Vrai pour les itinéraires officiels balisés (PDIPR, IGNrando'). */
+  official: z.boolean().optional(),
   name: z.string().min(1),
   kind: z.enum(['loop', 'out-and-back', 'point-to-point']),
   distanceMeters: z.number().int().nonnegative(),
@@ -711,8 +737,10 @@ export const SuggestionResultSchema = z.object({
     snapshotId: z.string(),
     regionName: z.string(),
     sources: z.array(z.string()),
-    sourceType: z.enum(['osm_relation', 'generated_loop']),
+    sourceType: TrailSourceTypeSchema,
     osmRelationId: z.number().int().nullable(),
+    /** Nom lisible de la source externe, ex. « Geotrek — Parc national des Écrins ». */
+    sourceName: z.string().optional(),
   }),
 });
 export type SuggestionResult = z.infer<typeof SuggestionResultSchema>;

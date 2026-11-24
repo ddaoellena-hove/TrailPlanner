@@ -1,9 +1,8 @@
+import { Button, toast } from '@heroui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link2, Link2Off, Route } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { LabeledSelect } from '@/components/HikeSelects';
-import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { useRouteSuggestions } from '@/lib/hooks';
 import {
@@ -37,7 +36,7 @@ function Comparison({ activity, route }: { activity: Activity; route: LibraryHik
   return (
     <table className="w-full text-sm tabular-nums">
       <thead>
-        <tr className="text-left text-xs text-muted-foreground">
+        <tr className="text-left text-xs text-muted">
           <th className="py-1 font-normal" />
           <th className="py-1 font-normal">Prévu</th>
           <th className="py-1 font-normal">Réalisé</th>
@@ -46,7 +45,7 @@ function Comparison({ activity, route }: { activity: Activity; route: LibraryHik
       <tbody>
         {rows.map(([label, planned, done]) => (
           <tr key={label} className="border-t">
-            <td className="py-1 text-muted-foreground">{label}</td>
+            <td className="py-1 text-muted">{label}</td>
             <td className="py-1">{planned}</td>
             <td className="py-1">{done}</td>
           </tr>
@@ -77,7 +76,7 @@ export function RouteLinkSection({
       await queryClient.invalidateQueries({ queryKey: ['activities'] });
       toast.success(updated.linkedRouteId ? 'Sortie liée à la rando prévue' : 'Lien retiré');
     },
-    onError: (error) => toast.error(`Lien non enregistré : ${error.message}`),
+    onError: (error) => toast.danger(`Lien non enregistré : ${error.message}`),
   });
 
   const linked = activity.linkedRouteId
@@ -89,14 +88,14 @@ export function RouteLinkSection({
       <section aria-label="Rando prévue" className="grid gap-3 rounded-lg border p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-medium">
-            <Route className="size-4 text-muted-foreground" aria-hidden />
+            <Route className="size-4 text-muted" aria-hidden />
             {linked ? `Rando prévue : ${linked.name}` : 'Rando prévue retirée de la bibliothèque'}
           </h3>
           <Button
             size="sm"
             variant="ghost"
-            disabled={link.isPending}
-            onClick={() => link.mutate(null)}
+            isDisabled={link.isPending}
+            onPress={() => link.mutate(null)}
           >
             <Link2Off aria-hidden />
             Retirer le lien
@@ -104,7 +103,7 @@ export function RouteLinkSection({
         </div>
         {linked && <Comparison activity={activity} route={linked} />}
         {linked && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted">
             Sur la carte : trace enregistrée en trait plein, rando prévue en pointillé.
           </p>
         )}
@@ -124,10 +123,10 @@ export function RouteLinkSection({
   return (
     <section aria-label="Rando prévue" className="grid gap-3 rounded-lg border p-3">
       <h3 className="flex items-center gap-2 text-sm font-medium">
-        <Route className="size-4 text-muted-foreground" aria-hidden />
+        <Route className="size-4 text-muted" aria-hidden />
         Rando prévue
       </h3>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted">
         Facultatif : liez la sortie à la rando de « Mes randos » que vous avez suivie pour comparer
         le prévu et le réalisé. La sortie compte alors comme faite.
       </p>
@@ -138,15 +137,15 @@ export function RouteLinkSection({
             <li key={route.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span>
                 Correspond probablement à <span className="font-medium">« {route.name} »</span>{' '}
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted">
                   ({Math.round(share * 100)} % de trace commune)
                 </span>
               </span>
               <Button
                 size="sm"
                 variant="outline"
-                disabled={link.isPending}
-                onClick={() => link.mutate(route.id)}
+                isDisabled={link.isPending}
+                onPress={() => link.mutate(route.id)}
               >
                 <Link2 aria-hidden />
                 Lier
@@ -169,8 +168,8 @@ export function RouteLinkSection({
           </div>
           <Button
             variant="outline"
-            disabled={choice === NONE || link.isPending}
-            onClick={() => link.mutate(choice)}
+            isDisabled={choice === NONE || link.isPending}
+            onPress={() => link.mutate(choice)}
           >
             Lier
           </Button>

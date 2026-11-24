@@ -1,17 +1,8 @@
+import { Button, Input, Label, Modal } from '@heroui/react';
 import { type FormEvent, useState } from 'react';
 import { LabeledSelect } from '@/components/HikeSelects';
 import { MapLinkField } from '@/components/MapLinkField';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { ModalFrame } from '@/components/ModalFrame';
 import { useRankedStations, useSettings } from '@/lib/hooks';
 import { formatStation, stationNotes } from '@/lib/stations';
 import { distanceKm } from '../../shared/charging';
@@ -166,92 +157,88 @@ export function ChargeDialog({
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <form onSubmit={submit} className="grid min-w-0 grid-cols-1 gap-4">
-          <DialogHeader>
-            <DialogTitle>Ajouter une recharge</DialogTitle>
-            <DialogDescription>
-              La borne devient une étape du planning, comptée avec sa pause.
-            </DialogDescription>
-          </DialogHeader>
+    <ModalFrame
+      isOpen
+      onOpenChange={(open) => !open && onClose()}
+      title="Ajouter une recharge"
+      description="La borne devient une étape du planning, comptée avec sa pause."
+    >
+      <form onSubmit={submit} className="grid min-w-0 grid-cols-1 gap-4">
+        <LabeledSelect
+          id="charge-slot"
+          label="Emplacement"
+          value={slotKey}
+          options={slotOptions}
+          onChange={setSlotKey}
+        />
 
-          <LabeledSelect
-            id="charge-slot"
-            label="Emplacement"
-            value={slotKey}
-            options={slotOptions}
-            onChange={setSlotKey}
-          />
+        {!linked &&
+          (options.length > 0 ? (
+            <LabeledSelect
+              id="charge-borne"
+              label="Borne"
+              value={selected?.key ?? ''}
+              options={borneOptions}
+              onChange={setBornePick}
+            />
+          ) : (
+            !stations.isError && (
+              <p className="text-sm text-muted">
+                {stations.isFetching
+                  ? 'Recherche des bornes…'
+                  : 'Aucune borne à cette puissance : baissez-la dans Lieux, ou collez un lien.'}
+              </p>
+            )
+          ))}
+        {stations.isError && (
+          <p role="alert" className="text-sm text-danger">
+            {stations.error.message}. Vous pouvez coller un lien Google Maps.
+          </p>
+        )}
 
-          {!linked &&
-            (options.length > 0 ? (
-              <LabeledSelect
-                id="charge-borne"
-                label="Borne"
-                value={selected?.key ?? ''}
-                options={borneOptions}
-                onChange={setBornePick}
-              />
-            ) : (
-              !stations.isError && (
-                <p className="text-sm text-muted-foreground">
-                  {stations.isFetching
-                    ? 'Recherche des bornes…'
-                    : 'Aucune borne à cette puissance : baissez-la dans Lieux, ou collez un lien.'}
-                </p>
-              )
-            ))}
-          {stations.isError && (
-            <p role="alert" className="text-sm text-destructive">
-              {stations.error.message}. Vous pouvez coller un lien Google Maps.
-            </p>
-          )}
+        <MapLinkField
+          onResolved={(result) => {
+            setLinked(result);
+            setLinkedName(result.name);
+          }}
+          onClear={() => setLinked(null)}
+        />
+        {linked && (
+          <div className="grid gap-1.5">
+            <Label htmlFor="charge-name">Nom de la borne</Label>
+            <Input
+              id="charge-name"
+              required
+              value={linkedName}
+              onChange={(event) => setLinkedName(event.target.value)}
+            />
+          </div>
+        )}
 
-          <MapLinkField
-            onResolved={(result) => {
-              setLinked(result);
-              setLinkedName(result.name);
-            }}
-            onClear={() => setLinked(null)}
-          />
-          {linked && (
-            <div className="grid gap-1.5">
-              <Label htmlFor="charge-name">Nom de la borne</Label>
-              <Input
-                id="charge-name"
-                required
-                value={linkedName}
-                onChange={(event) => setLinkedName(event.target.value)}
-              />
-            </div>
-          )}
+        {slot && (
+          <div className="grid gap-1.5">
+            <Label htmlFor="charge-pause">Pause (min)</Label>
+            <Input
+              id="charge-pause"
+              type="number"
+              min={0}
+              step={5}
+              className="w-28"
+              value={pause}
+              onChange={(event) => setPause(event.target.value)}
+            />
+          </div>
+        )}
 
-          {slot && (
-            <div className="grid gap-1.5">
-              <Label htmlFor="charge-pause">Pause (min)</Label>
-              <Input
-                id="charge-pause"
-                type="number"
-                min={0}
-                step={5}
-                className="w-28"
-                value={pause}
-                onChange={(event) => setPause(event.target.value)}
-              />
-            </div>
-          )}
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Annuler
-            </Button>
-            <Button type="submit" disabled={!canSubmit}>
-              Ajouter
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        <Modal.Footer>
+          <Button type="button" variant="outline" onPress={onClose}>
+            Annuler
+          </Button>
+          <Button type="submit" isDisabled={!canSubmit}>
+            Ajouter
+          </Button>
+        </Modal.Footer>
+      </form>
+    </ModalFrame>
   );
 }

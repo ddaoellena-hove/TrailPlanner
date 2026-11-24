@@ -1,13 +1,10 @@
-import { Area, AreaChart, CartesianGrid, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
-import { type ChartConfig, ChartContainer } from '@/components/ui/chart';
+import { Area, AreaChart, CartesianGrid, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatKm } from '../../shared/format';
 import type { ProfilePoint } from '../../shared/profile';
 
-const config: ChartConfig = { altM: { label: 'Altitude', color: 'var(--primary)' } };
-
 function PointDetails({ point }: { point: ProfilePoint }) {
   return (
-    <div className="rounded-md border bg-popover px-2 py-1 text-xs tabular-nums shadow-md">
+    <div className="rounded-md border bg-overlay px-2 py-1 font-mono text-xs shadow-md">
       <p>{formatKm(point.distKm)}</p>
       <p>{Math.round(point.altM ?? 0)} m</p>
       {point.slopePct !== null && <p>Pente {Math.round(point.slopePct)} %</p>}
@@ -27,18 +24,19 @@ export function ProfileChart({
   const cursor = cursorIndex === null ? undefined : points[cursorIndex];
 
   return (
-    <ChartContainer config={config} className="aspect-auto h-full w-full">
+    <ResponsiveContainer className="font-mono text-xs [&_.recharts-surface]:outline-none">
       <AreaChart
         data={points}
         margin={{ top: 6, right: 8, bottom: 0, left: 0 }}
         onMouseMove={(state) => onCursorChange(state.activeTooltipIndex ?? null)}
         onMouseLeave={() => onCursorChange(null)}
       >
-        <CartesianGrid vertical={false} />
+        <CartesianGrid vertical={false} stroke="var(--border)" />
         <XAxis
           dataKey="distKm"
           type="number"
           domain={[0, 'dataMax']}
+          tick={{ fill: 'var(--muted)' }}
           tickLine={false}
           axisLine={false}
           tickFormatter={(value: number) => `${Math.round(value * 10) / 10} km`}
@@ -47,12 +45,14 @@ export function ProfileChart({
           dataKey="altM"
           domain={['auto', 'auto']}
           width={60}
+          tick={{ fill: 'var(--muted)' }}
           tickLine={false}
           axisLine={false}
           tickFormatter={(value: number) => `${Math.round(value)} m`}
         />
         <Tooltip
           isAnimationActive={false}
+          cursor={{ stroke: 'var(--border)' }}
           content={({ active, payload }) => {
             const point = payload?.[0]?.payload as ProfilePoint | undefined;
             return active && point ? <PointDetails point={point} /> : null;
@@ -61,8 +61,8 @@ export function ProfileChart({
         <Area
           dataKey="altM"
           type="monotone"
-          stroke="var(--color-altM)"
-          fill="var(--color-altM)"
+          stroke="var(--accent)"
+          fill="var(--accent)"
           fillOpacity={0.25}
           strokeWidth={2}
           isAnimationActive={false}
@@ -73,6 +73,6 @@ export function ProfileChart({
           <ReferenceDot x={cursor.distKm} y={cursor.altM} r={4} fill="#f59e0b" stroke="#fff" />
         )}
       </AreaChart>
-    </ChartContainer>
+    </ResponsiveContainer>
   );
 }

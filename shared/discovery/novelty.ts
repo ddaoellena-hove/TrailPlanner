@@ -1,6 +1,6 @@
-import { fastDistanceKm } from '../loop-generator';
-import type { Activity, SuggestionFeedback, SuggestionResult } from '../schema';
-import type { CatalogTrail } from './types';
+import { fastDistanceKm } from '../gpx';
+import type { Escapade, SuggestionFeedback, SuggestionResult } from '../schema';
+import type { CatalogTrail, DiscoveryActivityRef } from './types';
 
 const DONE_START_MAX_KM = 0.6;
 const DONE_DISTANCE_TOLERANCE = 0.25;
@@ -14,7 +14,7 @@ export type NoveltyAssessment = {
 
 function matchesDoneActivity(
   trail: Pick<CatalogTrail, 'start' | 'distanceMeters' | 'coordinates'>,
-  activity: Pick<Activity, 'start' | 'distanceMeters' | 'profile'>,
+  activity: Pick<DiscoveryActivityRef, 'start' | 'distanceMeters' | 'profile'>,
 ): boolean {
   const longest = Math.max(trail.distanceMeters, activity.distanceMeters);
   if (longest === 0) return false;
@@ -37,21 +37,47 @@ function matchesDoneActivity(
 }
 
 /**
- * Déduit la nouveauté d'un sentier à partir de « Mes sorties » et des avis passés.
- * Une boucle déjà faite ou écartée est pénalisée mais jamais masquée silencieusement.
+ * Déduit la nouveauté d'un sentier à partir du Journal (lien explicite vers une escapade
+ * ou recouvrement géométrique, plus note sur 5) et des avis passés.
+ * Une boucle déjà faite ou mal notée est pénalisée mais jamais masquée silencieusement.
  */
 export function assessNovelty(
   trail: Pick<CatalogTrail, 'trailId' | 'start' | 'distanceMeters' | 'coordinates'>,
-  activities: Pick<Activity, 'start' | 'distanceMeters' | 'profile'>[],
+  activities: DiscoveryActivityRef[],
   feedbacks: Pick<SuggestionFeedback, 'trailId' | 'verdict'>[],
+  escapades: Pick<Escapade, 'id' | 'suggestion'>[] = [],
 ): NoveltyAssessment {
   const latestFeedback = feedbacks.filter((f) => f.trailId === trail.trailId).at(-1);
   if (latestFeedback?.verdict === 'dismissed') {
     return { score: 0.05, status: 'rejected_before' };
   }
-  if (activities.some((activity) => matchesDoneActivity(trail, activity))) {
+
+  const escapadeTrailById = new Map(escapades.map((e) => [e.id, e.suggestion.trailId]));
+  const matchingActivities = activities.filter((activity) => {
+    if (
+      activity.linkedEscapadeId &&
+      escapadeTrailById.get(activity.linkedEscapadeId) === trail.trailId
+    ) {
+      return true;
+    }
+    return matchesDoneActivity(trail, activity);
+  });
+
+  if (matchingActivities.length > 0) {
+    const ratings = matchingActivities
+      .map((a) => a.rating)
+      .filter((r): r is number => typeof r === 'number');
+    // Une sortie notée 1 ou 2 étoiles agit comme un rejet fort en découverte.
+    if (ratings.some((r) => r <= 2)) {
+      return { score: 0.05, status: 'rejected_before' };
+    }
+    // Une boucle très appréciée (4–5 ★) reste marquée « déjà parcourue » avec une pénalité plus douce.
+    if (ratings.some((r) => r >= 4)) {
+      return { score: 0.3, status: 'done_before' };
+    }
     return { score: 0.15, status: 'done_before' };
   }
+
   if (latestFeedback?.verdict === 'liked' || latestFeedback?.verdict === 'saved') {
     return { score: 0.85, status: 'new' };
   }

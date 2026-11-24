@@ -1,3 +1,4 @@
+import { Button, Card } from '@heroui/react';
 import {
   closestCenter,
   type CollisionDetection,
@@ -20,8 +21,6 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Plus } from 'lucide-react';
 import { Fragment, type ReactNode, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { libraryDragId, libraryPlaceDragId } from '@/components/LibraryPanel';
 import { dayColor } from '@/lib/labels';
 import { cn } from '@/lib/utils';
@@ -61,7 +60,7 @@ function SortableStop({
         ref={setActivatorNodeRef}
         type="button"
         aria-label={`Déplacer ${label}`}
-        className="-ml-2 mt-0.5 cursor-grab touch-none rounded p-1 text-muted-foreground hover:text-foreground active:cursor-grabbing"
+        className="-ml-2 mt-0.5 cursor-grab touch-none rounded p-1 text-muted hover:text-foreground active:cursor-grabbing"
         {...attributes}
         {...listeners}
       >
@@ -99,10 +98,10 @@ function DayCard({
     <Card
       ref={setNodeRef}
       id={`day-${day.index}`}
-      className={cn('scroll-mt-4', highlighted && 'ring-2 ring-primary')}
+      className={cn('scroll-mt-4', highlighted && 'ring-2 ring-accent')}
     >
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle className="flex min-w-0 flex-wrap items-center gap-2 text-base">
+      <Card.Header className="flex flex-row items-center justify-between gap-2">
+        <Card.Title className="flex min-w-0 flex-wrap items-center gap-2 text-base">
           <button type="button" className="flex items-center gap-2 hover:underline" onClick={onSelect}>
             <span
               className="rounded-md px-1.5 py-0.5 text-xs font-bold text-white"
@@ -113,21 +112,21 @@ function DayCard({
             <span className="inline-block first-letter:uppercase">{formatDay(day.date)}</span>
           </button>
           {badges}
-        </CardTitle>
+        </Card.Title>
         <div className="flex shrink-0 gap-2">
           {action}
           <Button
             variant="outline"
             size="sm"
             aria-label={`Ajouter une étape au jour ${day.index}`}
-            onClick={onAddStop}
+            onPress={onAddStop}
           >
             <Plus aria-hidden />
             Étape
           </Button>
         </div>
-      </CardHeader>
-      <CardContent className="grid gap-3">
+      </Card.Header>
+      <Card.Content className="grid gap-3">
         {summary}
         {day.stops.length > 0 && (
           <SortableContext items={day.stops} strategy={verticalListSortingStrategy}>
@@ -135,7 +134,7 @@ function DayCard({
           </SortableContext>
         )}
         {end}
-      </CardContent>
+      </Card.Content>
     </Card>
   );
 }
@@ -253,7 +252,7 @@ export function DayBoard({
       </div>
       <DragOverlay>
         {activeLabel && (
-          <div className="rounded-md border bg-popover px-3 py-2 text-sm font-medium shadow-lg">
+          <div className="rounded-md border bg-overlay px-3 py-2 text-sm font-medium shadow-lg">
             {activeLabel}
           </div>
         )}

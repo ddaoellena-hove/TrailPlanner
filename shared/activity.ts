@@ -7,7 +7,15 @@ import {
   smoothAltitudes,
   type TrackPoint,
 } from './gpx';
-import type { Activity, ActivityDraft, ActivitySource, LibraryHike, DuplicateCheck, HikeStats } from './schema';
+import type {
+  Activity,
+  ActivityDraft,
+  ActivitySource,
+  DuplicateCheck,
+  Escapade,
+  HikeStats,
+  LibraryHike,
+} from './schema';
 
 /** Point d'une trace enregistrée ; `time` est la chaîne du fichier, null si absente ou illisible. */
 export type RecordedPoint = TrackPoint & { time: string | null };
@@ -218,6 +226,7 @@ export const ROUTE_MATCH_MIN_SHARE = 0.7;
 const MAX_ROUTE_SUGGESTIONS = 3;
 
 export type RouteSuggestion = { routeId: string; share: number };
+export type EscapadeSuggestion = { escapadeId: string; share: number };
 
 /**
  * Itinéraires prévus que la sortie semble avoir suivis : chaque trace passe en grande partie
@@ -232,6 +241,35 @@ export function suggestRoutes(
     .map(({ id, stats }) => {
       const route = { profile: stats.profile };
       return { routeId: id, share: Math.min(closeShare(activity, route), closeShare(route, activity)) };
+    })
+    .filter(({ share }) => share >= ROUTE_MATCH_MIN_SHARE)
+    .toSorted((a, b) => b.share - a.share)
+    .slice(0, MAX_ROUTE_SUGGESTIONS);
+}
+
+/**
+ * Escapades enregistrées dont la boucle correspond probablement à la sortie enregistrée.
+ * Même règle que les randos prévues : proposition uniquement, jamais de lien automatique.
+ */
+export function suggestEscapades(
+  activity: Pick<Activity, 'profile' | 'linkedEscapadeId'>,
+  escapades: Pick<Escapade, 'id' | 'suggestion'>[],
+): EscapadeSuggestion[] {
+  return escapades
+    .filter(({ id }) => id !== activity.linkedEscapadeId)
+    .map(({ id, suggestion }) => {
+      const target = {
+        profile: suggestion.geometry.coordinates.map(([lng, lat]) => ({
+          distKm: 0,
+          altM: null,
+          lat,
+          lng,
+        })),
+      };
+      return {
+        escapadeId: id,
+        share: Math.min(closeShare(activity, target), closeShare(target, activity)),
+      };
     })
     .filter(({ share }) => share >= ROUTE_MATCH_MIN_SHARE)
     .toSorted((a, b) => b.share - a.share)

@@ -1,10 +1,9 @@
+import { Button, Card } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Gauge } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { useSaveSettings, useSettings } from '@/lib/hooks';
 import { MIN_OUTINGS_FOR_PACE, paceComparison, suggestPace } from '../../shared/library';
-import type { Activity, LibraryHike } from '../../shared/schema';
+import type { Activity, Escapade, LibraryHike } from '../../shared/schema';
 
 function comparisonText(ratio: number, outingCount: number): string {
   const gap = Math.round(Math.abs(ratio - 1) * 100);
@@ -14,24 +13,32 @@ function comparisonText(ratio: number, outingCount: number): string {
 }
 
 /** Prévu contre réel. Le rythme ne change que sur un clic. */
-export function PaceCard({ hikes, activities }: { hikes: LibraryHike[]; activities: Activity[] }) {
+export function PaceCard({
+  hikes,
+  activities,
+  escapades = [],
+}: {
+  hikes: LibraryHike[];
+  activities: Activity[];
+  escapades?: Escapade[];
+}) {
   const queryClient = useQueryClient();
   const settings = useSettings();
   const saveSettings = useSaveSettings();
-  const comparison = paceComparison(hikes, activities);
+  const comparison = paceComparison(hikes, activities, escapades);
   const pace = suggestPace(settings.pace, comparison);
   const count = comparison?.outingCount ?? 0;
 
   return (
     <Card>
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6 text-sm">
+      <Card.Content className="flex flex-wrap items-center justify-between gap-3 pt-6 text-sm">
         <p className="flex items-center gap-2">
-          <Gauge className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <Gauge className="size-4 shrink-0 text-muted" aria-hidden />
           {comparison
             ? comparisonText(comparison.ratio, count)
             : 'Enregistrez la durée de vos sorties pour comparer le prévu au réel.'}
           {count > 0 && count < MIN_OUTINGS_FOR_PACE && (
-            <span className="text-muted-foreground">
+            <span className="text-muted">
               Ajustement proposé dès {MIN_OUTINGS_FOR_PACE} sorties.
             </span>
           )}
@@ -40,8 +47,8 @@ export function PaceCard({ hikes, activities }: { hikes: LibraryHike[]; activiti
           <Button
             size="sm"
             variant="outline"
-            disabled={saveSettings.isPending}
-            onClick={() =>
+            isDisabled={saveSettings.isPending}
+            onPress={() =>
               saveSettings.mutate(
                 { ...settings, pace },
                 { onSuccess: () => queryClient.invalidateQueries() },
@@ -51,7 +58,7 @@ export function PaceCard({ hikes, activities }: { hikes: LibraryHike[]; activiti
             Ajuster mon rythme
           </Button>
         )}
-      </CardContent>
+      </Card.Content>
     </Card>
   );
 }

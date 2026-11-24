@@ -1,33 +1,39 @@
+import { Button, Chip, Skeleton, toast } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Download, Upload } from 'lucide-react';
+import { Compass, Download, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { toast } from 'sonner';
 import { ActivityBadges, SourceBadge } from '@/components/ActivityStats';
 import { ActivityImportDialog } from '@/components/ActivityImportDialog';
 import { ActivitySheet } from '@/components/ActivitySheet';
+import { PaceCard } from '@/components/PaceCard';
+import { RatingStars } from '@/components/RatingStars';
 import { SyncPanel } from '@/components/SyncPanel';
 import { TrackMap } from '@/components/TrackMap';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
-import { useActivities } from '@/lib/hooks';
+import { useActivities, useEscapades, useLibrary } from '@/lib/hooks';
 import { downloadJson } from '@/lib/utils';
 import { sortActivities } from '../../shared/activity';
 import { formatShortDate, formatTimeOfDay } from '../../shared/format';
 import { activityBundleExportFileName } from '../../shared/lifeos-export';
 import type { Activity } from '../../shared/schema';
 
-/** Historique des sorties enregistrées, distinct des randos prévues (« Mes randos »). */
+/** Journal des sorties enregistrées, reliées aux escapades ou randos prévues (« Mes randos »). */
 export function ActivitiesPage() {
   const queryClient = useQueryClient();
   const activities = useActivities();
+  const library = useLibrary();
+  const escapades = useEscapades();
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   // « ?sortie=<id> » ouvre une fiche : lien depuis la rando prévue liée.
   const [searchParams] = useSearchParams();
   const [openId, setOpenId] = useState<string | null>(searchParams.get('sortie'));
   const list = useMemo(() => sortActivities(activities.data ?? []), [activities.data]);
+  const escapadeById = useMemo(
+    () => new Map((escapades.data ?? []).map((e) => [e.id, e])),
+    [escapades.data],
+  );
   const tracks = useMemo(
     () => list.map(({ id, profile }) => ({ id, lines: [profile.map(({ lng, lat }) => [lng, lat])] })),
     [list],
@@ -45,7 +51,7 @@ export function ActivitiesPage() {
           : '1 sortie exportée en JSON',
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Export impossible');
+      toast.danger(error instanceof Error ? error.message : 'Export impossible');
     } finally {
       setExporting(false);
     }
@@ -62,15 +68,20 @@ export function ActivitiesPage() {
   return (
     <main className="mx-auto grid max-w-[1600px] gap-4 px-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Mes sorties</h1>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Journal</h1>
+          <p className="text-xs text-muted">
+            Sorties enregistrées, liens vers vos escapades, notes et suivi du rythme.
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {list.length > 0 && (
-            <Button type="button" variant="outline" disabled={exporting} onClick={exportBundle}>
+            <Button type="button" variant="outline" isDisabled={exporting} onPress={exportBundle}>
               <Download aria-hidden />
               Exporter JSON
             </Button>
           )}
-          <Button onClick={() => setImporting(true)}>
+          <Button onPress={() => setImporting(true)}>
             <Upload aria-hidden />
             Importer une sortie
           </Button>
@@ -79,19 +90,27 @@ export function ActivitiesPage() {
 
       <SyncPanel activities={list} onOpen={setOpenId} />
 
+      {list.length > 0 && (
+        <PaceCard
+          hikes={library.data ?? []}
+          activities={list}
+          escapades={escapades.data ?? []}
+        />
+      )}
+
       {activities.isPending && <Skeleton className="h-44" />}
       {activities.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           Impossible de charger les sorties : {activities.error.message}
         </p>
       )}
       {activities.data?.length === 0 && (
         <div className="grid justify-items-center gap-3 rounded-lg border border-dashed py-16 text-center">
-          <p className="max-w-md text-sm text-muted-foreground">
+          <p className="max-w-md text-sm text-muted">
             Aucune sortie pour l'instant. Exportez une sortie enregistrée depuis AllTrails au format
             GPX, puis importez-la ici.
           </p>
-          <Button variant="outline" onClick={() => setImporting(true)}>
+          <Button variant="outline" onPress={() => setImporting(true)}>
             Importer une sortie
           </Button>
         </div>
@@ -100,7 +119,7 @@ export function ActivitiesPage() {
       {list.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="grid min-w-0 content-start gap-2">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted">
               {list.length} {list.length > 1 ? 'sorties' : 'sortie'}
             </p>
             {/* minmax(0, 1fr) : un titre long se tronque au lieu d'élargir la colonne. */}
@@ -109,21 +128,37 @@ export function ActivitiesPage() {
                 <li key={activity.id}>
                   <button
                     type="button"
-                    className="grid w-full gap-1.5 rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary/50"
+                    className="grid w-full gap-1.5 rounded-lg border bg-surface p-3 text-left transition-colors hover:border-accent/50"
                     onClick={() => setOpenId(activity.id)}
                   >
                     <span className="flex min-w-0 items-center justify-between gap-2">
                       <span className="min-w-0 truncate font-medium">{activity.title}</span>
                       <SourceBadge source={activity.source} />
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-muted">
                       {activity.activityDate
                         ? `${formatShortDate(activity.activityDate)} à ${formatTimeOfDay(activity.activityDate)}`
                         : 'Date inconnue'}
                     </span>
                     <span className="flex flex-wrap items-center gap-1.5">
                       <ActivityBadges activity={activity} />
+                      {activity.linkedEscapadeId && escapadeById.has(activity.linkedEscapadeId) && (
+                        <Chip variant="secondary" className="gap-1 text-[11px]">
+                          <Compass className="size-3" aria-hidden />
+                          {escapadeById.get(activity.linkedEscapadeId)!.title}
+                        </Chip>
+                      )}
+                      {activity.rating != null && (
+                        <span className="ml-auto">
+                          <RatingStars value={activity.rating} />
+                        </span>
+                      )}
                     </span>
+                    {activity.notes && (
+                      <span className="line-clamp-1 text-xs text-muted">
+                        {activity.notes}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@heroui/react';
 import { formatDuration, formatKm } from '../../shared/format';
 import type { AssistantOp } from '../../shared/assistant-ops';
 import type { Proposal } from '../../shared/plan-impact';
@@ -19,7 +19,7 @@ export function ProposalCard({
   const { impact } = proposal;
 
   return (
-    <div className="grid gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+    <div className="grid gap-2 rounded-md border bg-surface-secondary/40 p-3 text-sm">
       <p className="font-medium">{proposal.summary}</p>
       <ul className="list-disc pl-5">
         {proposal.descriptions.map((description) => (
@@ -28,7 +28,7 @@ export function ProposalCard({
       </ul>
 
       {impact.days.length > 0 && (
-        <ul className="grid gap-1 text-xs text-muted-foreground tabular-nums">
+        <ul className="grid gap-1 text-xs text-muted tabular-nums">
           {impact.days.map(({ dayIndex, before, after }) => (
             <li key={dayIndex}>
               J{dayIndex} : {formatKm(before.hikingKm)} → {formatKm(after.hikingKm)} ·{' '}
@@ -40,12 +40,12 @@ export function ProposalCard({
         </ul>
       )}
       {impact.alertsResolved.map((alert) => (
-        <p key={alert} className="text-xs text-primary">
+        <p key={alert} className="text-xs text-accent">
           Résolue : {alert}
         </p>
       ))}
       {impact.alertsAdded.map((alert) => (
-        <p key={alert} className="text-xs text-destructive">
+        <p key={alert} className="text-xs text-danger">
           Nouvelle alerte : {alert}
         </p>
       ))}
@@ -53,19 +53,19 @@ export function ProposalCard({
       {state === 'open' ? (
         <>
           {stale && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted">
               Le voyage a changé depuis cette proposition : son effet peut différer.
             </p>
           )}
           {error && (
-            <p role="alert" className="text-xs text-destructive">
+            <p role="alert" className="text-xs text-danger">
               {error}
             </p>
           )}
           <div className="flex gap-2">
             <Button
               size="sm"
-              onClick={() => {
+              onPress={() => {
                 const failure = onApply(proposal.ops);
                 setError(failure);
                 if (!failure) setState('applied');
@@ -73,13 +73,13 @@ export function ProposalCard({
             >
               Appliquer
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setState('ignored')}>
+            <Button size="sm" variant="outline" onPress={() => setState('ignored')}>
               Ignorer
             </Button>
           </div>
         </>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted">
           {state === 'applied' ? 'Appliquée, annulable avec Ctrl/Cmd+Z.' : 'Ignorée.'}
         </p>
       )}

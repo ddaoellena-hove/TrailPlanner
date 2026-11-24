@@ -31,6 +31,10 @@ export const BASE_LAYERS: Record<Settings['mapBaseLayer'], Raster & { label: str
   },
 };
 
+export const BASE_LAYER_LABELS = Object.fromEntries(
+  Object.entries(BASE_LAYERS).map(([id, { label }]) => [id, label]),
+) as Record<Settings['mapBaseLayer'], string>;
+
 /** Couches IGN transparentes, de la plus basse à la plus haute. */
 export const OVERLAYS = [
   {

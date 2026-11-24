@@ -19,6 +19,10 @@ export const env = {
     rootDir,
     process.env.CATALOG_DB_PATH || './data-pipeline/data/catalog_v0.duckdb',
   ),
+  /** Cache disque des appels externes (Overpass live, Geotrek). */
+  cacheDir: path.resolve(rootDir, process.env.CACHE_DIR || './data-pipeline/data/cache'),
+  /** Instances Geotrek supplémentaires, URLs séparées par des virgules. */
+  geotrekInstances: process.env.GEOTREK_INSTANCES || undefined,
   tripsDir: path.resolve(rootDir, process.env.TRIPS_DIR || './trips'),
   settingsFile: path.resolve(rootDir, process.env.SETTINGS_FILE || './settings.json'),
 };

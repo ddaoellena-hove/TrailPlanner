@@ -200,7 +200,7 @@ export function DiscoverMap({
         <Marker longitude={origin.lng} latitude={origin.lat} anchor="center">
           <div
             title={`Départ : ${originName}`}
-            className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-primary text-primary-foreground shadow-md"
+            className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-accent text-accent-foreground shadow-md"
           >
             <Home className="size-3.5" aria-hidden />
           </div>

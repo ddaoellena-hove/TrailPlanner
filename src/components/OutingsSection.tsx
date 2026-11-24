@@ -1,10 +1,7 @@
+import { Button, Input, Label, toast } from '@heroui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { api } from '@/lib/api';
 import { formatDay, formatDuration } from '../../shared/format';
 import type { LibraryHike } from '../../shared/schema';
@@ -24,7 +21,7 @@ export function OutingsSection({
   const [hours, setHours] = useState('');
   const [minutes, setMinutes] = useState('');
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['library'] });
-  const onError = (error: Error) => toast.error(`Sortie non enregistrée : ${error.message}`);
+  const onError = (error: Error) => toast.danger(`Sortie non enregistrée : ${error.message}`);
 
   const add = useMutation({
     mutationFn: () => {
@@ -57,7 +54,7 @@ export function OutingsSection({
     <section className="grid gap-3 border-t pt-4">
       <div>
         <h3 className="text-sm font-medium">J'ai fait cette rando</h3>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted">
           Estimée à {formatDuration(hike.stats.estimatedDurationMin)}. La durée réelle sert à
           ajuster votre rythme.
         </p>
@@ -72,10 +69,10 @@ export function OutingsSection({
               </span>
               <Button
                 variant="ghost"
-                size="icon"
+                isIconOnly
                 className="size-8"
                 aria-label={`Retirer la sortie du ${formatDay(outing.date)}`}
-                onClick={() => remove.mutate(outing.id)}
+                onPress={() => remove.mutate(outing.id)}
               >
                 <Trash2 aria-hidden />
               </Button>
@@ -85,7 +82,7 @@ export function OutingsSection({
       )}
       <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
         <div className="grid gap-1">
-          <Label htmlFor="outing-date" className="text-xs text-muted-foreground">
+          <Label htmlFor="outing-date" className="text-xs text-muted">
             Date
           </Label>
           <Input
@@ -98,7 +95,7 @@ export function OutingsSection({
           />
         </div>
         <div className="grid gap-1">
-          <Label htmlFor="outing-hours" className="text-xs text-muted-foreground">
+          <Label htmlFor="outing-hours" className="text-xs text-muted">
             Heures
           </Label>
           <Input
@@ -111,7 +108,7 @@ export function OutingsSection({
           />
         </div>
         <div className="grid gap-1">
-          <Label htmlFor="outing-minutes" className="text-xs text-muted-foreground">
+          <Label htmlFor="outing-minutes" className="text-xs text-muted">
             Minutes
           </Label>
           <Input
@@ -124,7 +121,7 @@ export function OutingsSection({
             onChange={(event) => setMinutes(event.target.value)}
           />
         </div>
-        <Button type="submit" variant="outline" disabled={add.isPending}>
+        <Button type="submit" variant="outline" isDisabled={add.isPending}>
           Enregistrer la sortie
         </Button>
       </form>

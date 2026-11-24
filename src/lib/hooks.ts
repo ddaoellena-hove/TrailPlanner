@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@heroui/react';
 import { DEFAULT_FAVORITE_NETWORKS, rankStations } from '../../shared/charging-networks';
 import { DEFAULT_SETTINGS, type LatLng, type Poi, type Settings, type Trip } from '../../shared/schema';
 import { api } from './api';
@@ -72,6 +72,14 @@ export function useRouteSuggestions(id: string, linkedRouteId: string | null) {
   });
 }
 
+/** Propositions d'escapades enregistrées ; recalculées quand le lien change. */
+export function useEscapadeSuggestions(id: string, linkedEscapadeId: string | null) {
+  return useQuery({
+    queryKey: ['escapade-suggestions', id, linkedEscapadeId],
+    queryFn: () => api.escapadeSuggestions(id),
+  });
+}
+
 export function useSyncStatus() {
   return useQuery({
     queryKey: ['activity-sync'],
@@ -136,12 +144,13 @@ export function useSaveSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: api.saveSettings,
+    scope: { id: 'settings' },
     onMutate: (next: Settings) => {
       queryClient.setQueryData(['settings'], next);
     },
     onError: (error) => {
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
-      toast.error(`Réglage non enregistré : ${error.message}`);
+      toast.danger(`Réglage non enregistré : ${error.message}`);
     },
   });
 }

@@ -1,18 +1,9 @@
+import { Button, Input, Label, Modal } from '@heroui/react';
 import { AlertTriangle, FileUp, Loader2 } from 'lucide-react';
 import { type DragEvent, type FormEvent, useId, useRef, useState } from 'react';
 import { ActivityStats, SourceBadge } from '@/components/ActivityStats';
 import { TrackMap } from '@/components/TrackMap';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { ModalFrame } from '@/components/ModalFrame';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { formatActivityDate, formatTimeOfDay } from '../../shared/format';
@@ -60,12 +51,12 @@ function FilePicker({
       className={cn(
         'grid justify-items-center gap-3 rounded-lg border border-dashed text-center',
         compact ? 'p-3' : 'px-4 py-10',
-        dragging && 'border-primary bg-primary/5',
+        dragging && 'border-accent bg-accent/5',
       )}
     >
-      {!compact && <FileUp className="size-8 text-muted-foreground" aria-hidden />}
+      {!compact && <FileUp className="size-8 text-muted" aria-hidden />}
       {!compact && (
-        <p className="max-w-sm text-sm text-muted-foreground">
+        <p className="max-w-sm text-sm text-muted">
           Déposez le GPX d'une sortie enregistrée avec AllTrails (pas celui d'un itinéraire), ou
           choisissez-le. 10 Mo au plus.
         </p>
@@ -85,7 +76,7 @@ function FilePicker({
           if (file) onFile(file);
         }}
       />
-      <Button type="button" variant={compact ? 'outline' : 'default'} size="sm" onClick={() => input.current?.click()}>
+      <Button type="button" variant={compact ? 'outline' : 'primary'} size="sm" onPress={() => input.current?.click()}>
         {compact ? 'Choisir un autre fichier' : 'Choisir un fichier GPX'}
       </Button>
     </div>
@@ -156,135 +147,132 @@ export function ActivityImportDialog({
   const draft = state.step === 'ready' ? state.preview.draft : null;
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
-        <form className="grid gap-4" onSubmit={confirm}>
-          <DialogHeader>
-            <DialogTitle>Importer une sortie</DialogTitle>
-            <DialogDescription>
-              Vérifiez l'aperçu avant d'importer : rien n'est enregistré avant votre confirmation.
-            </DialogDescription>
-          </DialogHeader>
+    <ModalFrame
+      isOpen
+      onOpenChange={(open) => !open && onClose()}
+      className="sm:max-w-2xl"
+      title="Importer une sortie"
+      description="Vérifiez l'aperçu avant d'importer : rien n'est enregistré avant votre confirmation."
+    >
+      <form className="grid gap-4" onSubmit={confirm}>
+        {state.step === 'empty' && <FilePicker onFile={read} />}
 
-          {state.step === 'empty' && <FilePicker onFile={read} />}
+        {state.step === 'reading' && (
+          <p role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+            Lecture de {state.fileName}…
+          </p>
+        )}
 
-          {state.step === 'reading' && (
-            <p role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-              Lecture de {state.fileName}…
-            </p>
-          )}
-
-          {state.step === 'error' && (
-            <div className="grid gap-3">
-              <div role="alert" className="grid gap-1 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
-                <p className="font-medium text-destructive">Import impossible : {state.message}</p>
-                <p className="text-muted-foreground">
-                  {state.fileName}. Exportez la sortie depuis AllTrails au format GPX, puis
-                  réessayez avec ce fichier. Vos sorties existantes ne sont pas touchées.
-                </p>
-              </div>
-              <FilePicker onFile={read} compact />
-            </div>
-          )}
-
-          {state.step === 'ready' && draft && (
-            <div className="grid gap-4">
-              {duplicate?.status === 'exact' && (
-                <div role="alert" className="grid gap-2 rounded-lg border border-tone-warning/40 bg-tone-warning/5 p-3 text-sm">
-                  <p className="flex items-center gap-2 font-medium text-tone-warning">
-                    <AlertTriangle className="size-4" aria-hidden />
-                    Ce fichier a déjà été importé
-                  </p>
-                  <p className="text-muted-foreground">
-                    {existing ? describe(existing) : 'Une sortie'} vient exactement du même fichier.
-                    Il ne sera pas importé une seconde fois.
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="justify-self-start"
-                    onClick={() => onOpenExisting(duplicate.activityId)}
-                  >
-                    Voir la sortie existante
-                  </Button>
-                </div>
-              )}
-              {duplicate?.status === 'probable' && (
-                <div role="alert" className="grid gap-1 rounded-lg border border-tone-warning/40 bg-tone-warning/5 p-3 text-sm">
-                  <p className="flex items-center gap-2 font-medium text-tone-warning">
-                    <AlertTriangle className="size-4" aria-hidden />
-                    Cette sortie ressemble à une sortie déjà importée
-                  </p>
-                  <p className="text-muted-foreground">
-                    {existing ? describe(existing) : 'Une sortie'} a commencé à la même heure, sur
-                    la même trace et la même distance. S'il s'agit bien d'une autre sortie,
-                    importez-la quand même : l'existante ne sera pas modifiée.
-                  </p>
-                </div>
-              )}
-
-              <div className="grid gap-1.5">
-                <Label htmlFor="activity-title">Titre</Label>
-                <Input
-                  id="activity-title"
-                  required
-                  maxLength={200}
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <SourceBadge source={draft.source} />
-                <span>
-                  {draft.activityDate
-                    ? `${formatActivityDate(draft.activityDate)}, départ ${formatTimeOfDay(draft.activityDate)}`
-                    : 'Date inconnue : le fichier ne contient pas d’heures'}
-                </span>
-              </div>
-              {draft.source === 'gpx' && (
-                <p className="text-xs text-muted-foreground">
-                  Le fichier n'indique pas venir d'AllTrails : il sera marqué « GPX ».
-                </p>
-              )}
-
-              <ActivityStats activity={draft} />
-
-              <div className="h-56 overflow-hidden rounded-lg border">
-                <TrackMap
-                  tracks={[{ id: 'preview', lines: [draft.profile.map(({ lng, lat }) => [lng, lat])] }]}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {draft.originalFileName} · {draft.pointCount.toLocaleString('fr-FR')} points. Le
-                fichier original sera conservé tel quel.
+        {state.step === 'error' && (
+          <div className="grid gap-3">
+            <div role="alert" className="grid gap-1 rounded-lg border border-danger/40 bg-danger/5 p-3 text-sm">
+              <p className="font-medium text-danger">Import impossible : {state.message}</p>
+              <p className="text-muted">
+                {state.fileName}. Exportez la sortie depuis AllTrails au format GPX, puis
+                réessayez avec ce fichier. Vos sorties existantes ne sont pas touchées.
               </p>
-
-              {state.importError && (
-                <p role="alert" className="text-sm text-destructive">
-                  Import impossible : {state.importError}
-                </p>
-              )}
-
-              <FilePicker onFile={read} compact />
             </div>
-          )}
+            <FilePicker onFile={read} compact />
+          </div>
+        )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Annuler
-            </Button>
-            {state.step === 'ready' && duplicate?.status !== 'exact' && (
-              <Button type="submit" disabled={state.importing || title.trim() === ''}>
-                {state.importing && <Loader2 className="animate-spin" aria-hidden />}
-                {duplicate?.status === 'probable' ? 'Importer quand même' : 'Importer'}
-              </Button>
+        {state.step === 'ready' && draft && (
+          <div className="grid gap-4">
+            {duplicate?.status === 'exact' && (
+              <div role="alert" className="grid gap-2 rounded-lg border border-tone-warning/40 bg-tone-warning/5 p-3 text-sm">
+                <p className="flex items-center gap-2 font-medium text-tone-warning">
+                  <AlertTriangle className="size-4" aria-hidden />
+                  Ce fichier a déjà été importé
+                </p>
+                <p className="text-muted">
+                  {existing ? describe(existing) : 'Une sortie'} vient exactement du même fichier.
+                  Il ne sera pas importé une seconde fois.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="justify-self-start"
+                  onPress={() => onOpenExisting(duplicate.activityId)}
+                >
+                  Voir la sortie existante
+                </Button>
+              </div>
             )}
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            {duplicate?.status === 'probable' && (
+              <div role="alert" className="grid gap-1 rounded-lg border border-tone-warning/40 bg-tone-warning/5 p-3 text-sm">
+                <p className="flex items-center gap-2 font-medium text-tone-warning">
+                  <AlertTriangle className="size-4" aria-hidden />
+                  Cette sortie ressemble à une sortie déjà importée
+                </p>
+                <p className="text-muted">
+                  {existing ? describe(existing) : 'Une sortie'} a commencé à la même heure, sur
+                  la même trace et la même distance. S'il s'agit bien d'une autre sortie,
+                  importez-la quand même : l'existante ne sera pas modifiée.
+                </p>
+              </div>
+            )}
+
+            <div className="grid gap-1.5">
+              <Label htmlFor="activity-title">Titre</Label>
+              <Input
+                id="activity-title"
+                required
+                maxLength={200}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+              <SourceBadge source={draft.source} />
+              <span>
+                {draft.activityDate
+                  ? `${formatActivityDate(draft.activityDate)}, départ ${formatTimeOfDay(draft.activityDate)}`
+                  : 'Date inconnue : le fichier ne contient pas d’heures'}
+              </span>
+            </div>
+            {draft.source === 'gpx' && (
+              <p className="text-xs text-muted">
+                Le fichier n'indique pas venir d'AllTrails : il sera marqué « GPX ».
+              </p>
+            )}
+
+            <ActivityStats activity={draft} />
+
+            <div className="h-56 overflow-hidden rounded-lg border">
+              <TrackMap
+                tracks={[{ id: 'preview', lines: [draft.profile.map(({ lng, lat }) => [lng, lat])] }]}
+              />
+            </div>
+            <p className="text-xs text-muted">
+              {draft.originalFileName} · {draft.pointCount.toLocaleString('fr-FR')} points. Le
+              fichier original sera conservé tel quel.
+            </p>
+
+            {state.importError && (
+              <p role="alert" className="text-sm text-danger">
+                Import impossible : {state.importError}
+              </p>
+            )}
+
+            <FilePicker onFile={read} compact />
+          </div>
+        )}
+
+        <Modal.Footer>
+          <Button type="button" variant="outline" onPress={onClose}>
+            Annuler
+          </Button>
+          {state.step === 'ready' && duplicate?.status !== 'exact' && (
+            <Button type="submit" isDisabled={state.importing || title.trim() === ''}>
+              {state.importing && <Loader2 className="animate-spin" aria-hidden />}
+              {duplicate?.status === 'probable' ? 'Importer quand même' : 'Importer'}
+            </Button>
+          )}
+        </Modal.Footer>
+      </form>
+    </ModalFrame>
   );
 }
