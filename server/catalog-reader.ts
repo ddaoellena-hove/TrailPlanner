@@ -324,7 +324,7 @@ export class CompositeCatalogSource implements CatalogSource {
 
   async load(zone?: DiscoveryZone): Promise<LoadedCatalog | null> {
     // Timeout global par source : une source externe lente ne doit pas bloquer la réponse.
-    const SOURCE_TIMEOUT_MS = 12_000;
+    const SOURCE_TIMEOUT_MS = 20_000;
     const withTimeout = (p: Promise<LoadedCatalog | null>) =>
       Promise.race([p, new Promise<null>((resolve) => setTimeout(() => resolve(null), SOURCE_TIMEOUT_MS))]);
     const loaded = await Promise.all(this.sources.map((s) => withTimeout(s.load(zone))));
