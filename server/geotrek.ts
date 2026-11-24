@@ -8,7 +8,7 @@ import { geotrekListToTrails, type GeotrekInstance } from '../shared/geotrek';
 import { cacheKey, readCache, writeCache } from './http-cache';
 
 const USER_AGENT = 'Itinera/0.1 (outil local personnel)';
-const TIMEOUT_MS = 15_000;
+const TIMEOUT_MS = 30_000;
 /** 6 h : on recache aussi les réponses vides (instance hors zone) pour ne pas la re-frapper. */
 const FRESH_MS = 6 * 60 * 60 * 1000;
 const PAGE_SIZE = 100;
