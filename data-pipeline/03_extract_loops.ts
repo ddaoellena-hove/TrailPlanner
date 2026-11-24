@@ -84,101 +84,117 @@ type PreparedRelation = {
   withElevation: boolean;
 };
 
+/** Nombre de relations traitées par paquet : borne la mémoire (géométries + points densifiés). */
+const REL_BATCH = 500;
+
 export async function extractTrails(db: DuckDBConnection, elevation: ElevationService): Promise<void> {
-  const members = (
-    await rows<MemberRow>(
-      db,
-      `SELECT m.rel_id, r.tags AS rel_tags, ST_AsGeoJSON(m.geom) AS geojson, m.tags, m.length_km
-       FROM trail_members m JOIN trail_relations r ON r.id = m.rel_id
-       ORDER BY m.rel_id, m.seq`,
-    )
-  ).map((m) => ({ ...m, rel_tags: mapToRecord(m.rel_tags), tags: mapToRecord(m.tags) }));
-
-  const byRelation = new Map<number, MemberRow[]>();
-  for (const member of members) {
-    const list = byRelation.get(member.rel_id) ?? [];
-    list.push(member);
-    byRelation.set(member.rel_id, list);
-  }
-
-  // Passe 1 : assembler chaque relation et préparer ses points densifiés.
-  const prepared: PreparedRelation[] = [];
-  for (const [relId, relMembers] of byRelation) {
-    const segments = relMembers.map((m) =>
-      (JSON.parse(m.geojson) as { coordinates: [number, number][] }).coordinates.map(([lng, lat]) => ({ lat, lng })),
-    );
-    const chain = chainSegments(segments);
-    if (chain.points.length < 2) continue;
-    const lengthKm = relMembers.reduce((sum, m) => sum + m.length_km, 0);
-    prepared.push({
-      relId,
-      relTags: relMembers[0]!.rel_tags,
-      relMembers,
-      chain,
-      dense: densify(chain.points, TRAIL_ELEVATION_STEP_KM),
-      lengthKm,
-      altOffset: 0,
-      withElevation: lengthKm <= TRAIL_ELEVATION_MAX_KM,
-    });
-  }
-
-  // Passe 2 : UNE collecte d'altitudes globale (batchs parallèles), puis stats par relation.
-  const allPoints: LatLng[] = [];
-  for (const p of prepared) {
-    if (p.withElevation) {
-      p.altOffset = allPoints.length;
-      allPoints.push(...p.dense);
-    }
-  }
-  console.log(`  étape 03 : ${prepared.length} relations OSM, altitudes de ${allPoints.length} points…`);
-  const allAltitudes = await elevation.altitudes(allPoints);
+  const relIds = (
+    await rows<{ rel_id: number }>(db, `SELECT DISTINCT rel_id FROM trail_members ORDER BY rel_id`)
+  ).map((r) => Number(r.rel_id));
+  console.log(`  étape 03 : ${relIds.length} relations OSM en ${Math.ceil(relIds.length / REL_BATCH)} paquets…`);
 
   const staged: StagedTrail[] = [];
   const samples: string[] = [];
 
-  for (const p of prepared) {
-    const { relId, relTags, relMembers, chain, dense } = p;
-    const altitudes = p.withElevation ? allAltitudes.slice(p.altOffset, p.altOffset + dense.length) : dense.map(() => null);
-    const stats = computeHikeStats(
-      dense.map((pt, i) => ({ ...pt, altM: altitudes[i] ?? null })),
-      DEFAULT_SETTINGS.pace,
-      CATALOG_HYSTERESIS_M,
-    );
+  for (let start = 0; start < relIds.length; start += REL_BATCH) {
+    const ids = relIds.slice(start, start + REL_BATCH);
+    const members = (
+      await rows<MemberRow>(
+        db,
+        `SELECT m.rel_id, r.tags AS rel_tags, ST_AsGeoJSON(m.geom) AS geojson, m.tags, m.length_km
+         FROM trail_members m JOIN trail_relations r ON r.id = m.rel_id
+         WHERE m.rel_id IN (${ids.join(',')})
+         ORDER BY m.rel_id, m.seq`,
+      )
+    ).map((m) => ({ ...m, rel_tags: mapToRecord(m.rel_tags), tags: mapToRecord(m.tags) }));
 
-    const shares = surfaceShares(relMembers.map((m) => ({ lengthKm: m.length_km, surface: waySurface(m.tags) })));
-    const dogPolicy = trailDogPolicy(
-      dogAccess(relTags.dog),
-      relMembers.map((m) => dogAccess(m.tags.dog)),
-    );
-    const restricted = relMembers.filter((m) => ['private', 'no'].includes(m.tags.access ?? '')).length;
-    // Une relation `roundtrip=yes` reste une boucle même si son tracé assemblé ne se referme pas.
-    const detected = detectKind(chain.points.map((pt) => ({ ...pt, altM: null })));
-    const kind = relTags.roundtrip === 'yes' && detected === 'point-to-point' ? 'loop' : detected;
-    const distanceM = Math.round(Math.max(0, stats.distanceKm - chain.gapKm) * 1000);
+    const byRelation = new Map<number, MemberRow[]>();
+    for (const member of members) {
+      const list = byRelation.get(member.rel_id) ?? [];
+      list.push(member);
+      byRelation.set(member.rel_id, list);
+    }
 
-    const trailId = `osm-rel-${relId}`;
-    staged.push({
-      trail_id: trailId,
-      osm_relation_id: relId,
-      source_type: 'osm_relation',
-      name: relTags.name ?? relTags.ref ?? null,
-      network: relTags.network ?? null,
-      kind,
-      distance_m: distanceM,
-      elevation_gain_m: stats.elevationGainM,
-      elevation_loss_m: stats.elevationLossM,
-      estimated_duration_min: stats.estimatedDurationMin,
-      paved_ratio: shares.paved,
-      surface_unknown_ratio: shares.unknown,
-      gap_km: chain.gapKm,
-      dog_policy: dogPolicy,
-      restricted_ways: restricted,
-      start_lat: chain.points[0]!.lat,
-      start_lon: chain.points[0]!.lng,
-      geom_wkt: toWkt(decimate(dense, 5)),
-    });
-    for (const pt of densify(chain.points, SCORE_SAMPLE_KM)) {
-      samples.push(JSON.stringify({ trail_id: trailId, lat: pt.lat, lng: pt.lng }));
+    // Assemble chaque relation du paquet et densifie ses points.
+    const prepared: PreparedRelation[] = [];
+    for (const [relId, relMembers] of byRelation) {
+      const segments = relMembers.map((m) =>
+        (JSON.parse(m.geojson) as { coordinates: [number, number][] }).coordinates.map(([lng, lat]) => ({ lat, lng })),
+      );
+      const chain = chainSegments(segments);
+      if (chain.points.length < 2) continue;
+      const lengthKm = relMembers.reduce((sum, m) => sum + m.length_km, 0);
+      prepared.push({
+        relId,
+        relTags: relMembers[0]!.rel_tags,
+        relMembers,
+        chain,
+        dense: densify(chain.points, TRAIL_ELEVATION_STEP_KM),
+        lengthKm,
+        altOffset: 0,
+        withElevation: lengthKm <= TRAIL_ELEVATION_MAX_KM,
+      });
+    }
+
+    // Une collecte d'altitudes par paquet (batchs parallèles côté ElevationService).
+    const allPoints: LatLng[] = [];
+    for (const p of prepared) {
+      if (p.withElevation) {
+        p.altOffset = allPoints.length;
+        allPoints.push(...p.dense);
+      }
+    }
+    const allAltitudes = await elevation.altitudes(allPoints);
+
+    for (const p of prepared) {
+      const { relId, relTags, relMembers, chain, dense } = p;
+      const altitudes = p.withElevation
+        ? allAltitudes.slice(p.altOffset, p.altOffset + dense.length)
+        : dense.map(() => null);
+      const stats = computeHikeStats(
+        dense.map((pt, i) => ({ ...pt, altM: altitudes[i] ?? null })),
+        DEFAULT_SETTINGS.pace,
+        CATALOG_HYSTERESIS_M,
+      );
+
+      const shares = surfaceShares(relMembers.map((m) => ({ lengthKm: m.length_km, surface: waySurface(m.tags) })));
+      const dogPolicy = trailDogPolicy(
+        dogAccess(relTags.dog),
+        relMembers.map((m) => dogAccess(m.tags.dog)),
+      );
+      const restricted = relMembers.filter((m) => ['private', 'no'].includes(m.tags.access ?? '')).length;
+      // Une relation `roundtrip=yes` reste une boucle même si son tracé assemblé ne se referme pas.
+      const detected = detectKind(chain.points.map((pt) => ({ ...pt, altM: null })));
+      const kind = relTags.roundtrip === 'yes' && detected === 'point-to-point' ? 'loop' : detected;
+      const distanceM = Math.round(Math.max(0, stats.distanceKm - chain.gapKm) * 1000);
+
+      const trailId = `osm-rel-${relId}`;
+      staged.push({
+        trail_id: trailId,
+        osm_relation_id: relId,
+        source_type: 'osm_relation',
+        name: relTags.name ?? relTags.ref ?? null,
+        network: relTags.network ?? null,
+        kind,
+        distance_m: distanceM,
+        elevation_gain_m: stats.elevationGainM,
+        elevation_loss_m: stats.elevationLossM,
+        estimated_duration_min: stats.estimatedDurationMin,
+        paved_ratio: shares.paved,
+        surface_unknown_ratio: shares.unknown,
+        gap_km: chain.gapKm,
+        dog_policy: dogPolicy,
+        restricted_ways: restricted,
+        start_lat: chain.points[0]!.lat,
+        start_lon: chain.points[0]!.lng,
+        geom_wkt: toWkt(decimate(dense, 5)),
+      });
+      for (const pt of densify(chain.points, SCORE_SAMPLE_KM)) {
+        samples.push(JSON.stringify({ trail_id: trailId, lat: pt.lat, lng: pt.lng }));
+      }
+    }
+    if (start % (REL_BATCH * 10) === 0) {
+      console.log(`    paquet ${start / REL_BATCH + 1}/${Math.ceil(relIds.length / REL_BATCH)} — ${staged.length} itinéraires stageés`);
     }
   }
   console.log(`  étape 03 : ${staged.length} relations OSM retenues`);
