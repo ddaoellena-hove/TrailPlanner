@@ -53,11 +53,11 @@ async function ensurePbf(region: (typeof REGIONS)[number]): Promise<void> {
   );
 }
 
-// `--from 02` repart du catalogue existant pour itérer sur une étape.
+// `--from 02` reprend un build interrompu (le `.building` s'il existe, sinon le
+// catalogue existant) pour itérer sur une étape.
 const resume = only === '--from-02' || only === '--from-03';
 if (resume) {
-  await rm(tmpPath, { force: true });
-  await copyFile(CATALOG_PATH, tmpPath);
+  if (!existsSync(tmpPath)) await copyFile(CATALOG_PATH, tmpPath);
 } else {
   await rm(tmpPath, { force: true });
   for (const region of REGIONS) {

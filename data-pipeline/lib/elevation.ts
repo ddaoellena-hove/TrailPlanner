@@ -56,22 +56,28 @@ export class ElevationService {
       zonly: 'true',
       delimiter: '|',
     });
+    // Retry avec backoff sur HTTP non ok ET sur erreur réseau (ECONNRESET, timeout).
     for (let attempt = 1; ; attempt++) {
-      const response = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      });
-      this.requests++;
-      if (response.ok) {
-        const { elevations } = (await response.json()) as { elevations: number[] };
-        if (elevations.length !== keys.length) throw new Error('Altimétrie IGN : réponse incomplète');
-        keys.forEach((k, i) => this.cache.set(k, valid(elevations[i]!)));
-        this.dirty = true;
-        if (this.requests % 10 === 0) await this.save();
-        return;
+      try {
+        const response = await fetch(ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+          signal: AbortSignal.timeout(120_000),
+        });
+        this.requests++;
+        if (response.ok) {
+          const { elevations } = (await response.json()) as { elevations: number[] };
+          if (elevations.length !== keys.length) throw new Error('Altimétrie IGN : réponse incomplète');
+          keys.forEach((k, i) => this.cache.set(k, valid(elevations[i]!)));
+          this.dirty = true;
+          if (this.requests % 10 === 0) await this.save();
+          return;
+        }
+        if (attempt >= 6) throw new Error(`Altimétrie IGN : HTTP ${response.status}`);
+      } catch (error) {
+        if (attempt >= 6) throw error;
       }
-      if (attempt >= 4) throw new Error(`Altimétrie IGN : HTTP ${response.status}`);
       await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
     }
   }
