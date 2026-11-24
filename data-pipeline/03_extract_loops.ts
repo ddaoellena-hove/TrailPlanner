@@ -8,7 +8,7 @@
  * France entière + les sources externes (Overpass live, Geotrek — voir
  * TRAILS-API-PLAN.md), seuls les vrais itinéraires balisés sont proposés.
  */
-import { writeFile } from 'node:fs/promises';
+import { appendFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DuckDBConnection } from '@duckdb/node-api';
 import {
@@ -94,9 +94,15 @@ export async function extractTrails(db: DuckDBConnection, elevation: ElevationSe
   console.log(`  étape 03 : ${relIds.length} relations OSM en ${Math.ceil(relIds.length / REL_BATCH)} paquets…`);
 
   const staged: StagedTrail[] = [];
-  const samples: string[] = [];
+  // Les échantillons de scores sont écrits au fur et à mesure (append) : plusieurs
+  // dizaines de Mo en mémoire, un join() global dépasserait la taille max d'une string.
+  const stagedFile = path.join(DATA_DIR, 'trails_staged.ndjson');
+  const samplesFile = path.join(DATA_DIR, 'trail_samples.ndjson');
+  await rm(stagedFile, { force: true });
+  await rm(samplesFile, { force: true });
 
   for (let start = 0; start < relIds.length; start += REL_BATCH) {
+    const stagedBefore = staged.length;
     const ids = relIds.slice(start, start + REL_BATCH);
     const members = (
       await rows<MemberRow>(
@@ -190,9 +196,10 @@ export async function extractTrails(db: DuckDBConnection, elevation: ElevationSe
         geom_wkt: toWkt(decimate(dense, 5)),
       });
       for (const pt of densify(chain.points, SCORE_SAMPLE_KM)) {
-        samples.push(JSON.stringify({ trail_id: trailId, lat: pt.lat, lng: pt.lng }));
+        await appendFile(samplesFile, `${JSON.stringify({ trail_id: trailId, lat: pt.lat, lng: pt.lng })}\n`);
       }
     }
+    await appendFile(stagedFile, `${staged.slice(stagedBefore).map((t) => JSON.stringify(t)).join('\n')}\n`);
     if (start % (REL_BATCH * 10) === 0) {
       console.log(`    paquet ${start / REL_BATCH + 1}/${Math.ceil(relIds.length / REL_BATCH)} — ${staged.length} itinéraires stageés`);
     }
@@ -200,10 +207,6 @@ export async function extractTrails(db: DuckDBConnection, elevation: ElevationSe
   console.log(`  étape 03 : ${staged.length} relations OSM retenues`);
 
   // Moyennes des scores, réserves traversées et départ le plus proche, en SQL.
-  const stagedFile = path.join(DATA_DIR, 'trails_staged.ndjson');
-  const samplesFile = path.join(DATA_DIR, 'trail_samples.ndjson');
-  await writeFile(stagedFile, staged.map((t) => JSON.stringify(t)).join('\n'));
-  await writeFile(samplesFile, samples.join('\n'));
   await db.run(`
     CREATE OR REPLACE TEMP TABLE staged AS
     SELECT *, ST_GeomFromText(geom_wkt) AS geom FROM read_json_auto(${sqlString(stagedFile)});
