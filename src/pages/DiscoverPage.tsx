@@ -42,6 +42,7 @@ const DEFAULT_FILTERS: DiscoverFilterState = {
   maxElevationGainM: null,
   maxPavedPercent: null,
   withDog: false,
+  loopsOnly: true,
   intent: {
     scenic: 0.6,
     isolation: 0.5,
@@ -63,7 +64,7 @@ function toDiscoveryQuery(
     maxPavedRatio:
       filters.maxPavedPercent !== null ? filters.maxPavedPercent / 100 : undefined,
     withDog: filters.withDog,
-    loopsOnly: true,
+    loopsOnly: filters.loopsOnly,
     intent: filters.intent,
     limit: 12,
     ...overrides,

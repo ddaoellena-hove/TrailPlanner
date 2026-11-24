@@ -14,6 +14,7 @@ export type DiscoverFilterState = {
   maxElevationGainM: number | null;
   maxPavedPercent: number | null;
   withDog: boolean;
+  loopsOnly: boolean;
   intent: DiscoveryIntent;
 };
 
@@ -159,6 +160,13 @@ export function DiscoverFilters({
           onChange={(checked) => onChange({ ...value, withDog: checked })}
         >
           Avec chien
+        </SwitchControl>
+
+        <SwitchControl
+          isSelected={value.loopsOnly}
+          onChange={(checked) => onChange({ ...value, loopsOnly: checked })}
+        >
+          Boucles uniquement
         </SwitchControl>
 
         <Button
