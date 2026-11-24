@@ -1,18 +1,9 @@
+import { Button, Input, Label, TextArea } from '@heroui/react';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
 import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { HikeSelects } from '@/components/HikeSelects';
 import { ProfileChart } from '@/components/ProfileChart';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
-import { Textarea } from '@/components/ui/textarea';
+import { DetailDrawer } from '@/components/DetailDrawer';
 import { KIND_LABELS } from '@/lib/labels';
 import { formatDuration, formatKm } from '../../shared/format';
 import { buildProfile } from '../../shared/profile';
@@ -75,127 +66,124 @@ export function HikeSheet({
   };
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>{hike.name}</SheetTitle>
-          <SheetDescription>{KIND_LABELS[hike.kind]}</SheetDescription>
-        </SheetHeader>
+    <DetailDrawer
+      onClose={onClose}
+      title={hike.name}
+      description={KIND_LABELS[hike.kind]}
+    >
+      <form onSubmit={submit} className="mt-4 grid gap-4">
+        {!hasAltitude && (
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <TriangleAlert className="size-4 shrink-0" aria-hidden />
+            Ce GPX n'a pas d'altitude : dénivelé inconnu, durée calculée sur la distance seule.
+          </p>
+        )}
 
-        <form onSubmit={submit} className="mt-4 grid gap-4">
-          {!hasAltitude && (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <TriangleAlert className="size-4 shrink-0" aria-hidden />
-              Ce GPX n'a pas d'altitude : dénivelé inconnu, durée calculée sur la distance seule.
-            </p>
-          )}
-
-          <dl className="grid grid-cols-3 gap-3 text-sm tabular-nums">
-            {[
-              ['Distance', formatKm(stats.distanceKm)],
-              ['Durée estimée', formatDuration(stats.estimatedDurationMin)],
-              ['D+', altitude(stats.elevationGainM)],
-              ['D−', altitude(stats.elevationLossM)],
-              ['Altitude max', altitude(stats.maxAltitudeM)],
-              ['Altitude min', altitude(stats.minAltitudeM)],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {hasAltitude && (
-            <div className="h-36">
-              <ProfileChart points={points} cursorIndex={cursor} onCursorChange={setCursor} />
+        <dl className="grid grid-cols-3 gap-3 text-sm tabular-nums">
+          {[
+            ['Distance', formatKm(stats.distanceKm)],
+            ['Durée estimée', formatDuration(stats.estimatedDurationMin)],
+            ['D+', altitude(stats.elevationGainM)],
+            ['D−', altitude(stats.elevationLossM)],
+            ['Altitude max', altitude(stats.maxAltitudeM)],
+            ['Altitude min', altitude(stats.minAltitudeM)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-muted">{label}</dt>
+              <dd>{value}</dd>
             </div>
+          ))}
+        </dl>
+
+        {hasAltitude && (
+          <div className="h-36">
+            <ProfileChart points={points} cursorIndex={cursor} onCursorChange={setCursor} />
+          </div>
+        )}
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="hike-name">Nom</Label>
+          <Input id="hike-name" value={name} onChange={(event) => setName(event.target.value)} />
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="hike-url">Lien AllTrails</Label>
+          <Input
+            id="hike-url"
+            type="url"
+            value={alltrailsUrl}
+            onChange={(event) => setAlltrailsUrl(event.target.value)}
+          />
+          {hike.alltrailsUrl && (
+            <a
+              href={hike.alltrailsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-sm text-accent hover:underline"
+            >
+              <ExternalLink className="size-3.5" aria-hidden />
+              Ouvrir sur AllTrails
+            </a>
           )}
+        </div>
 
-          <div className="grid gap-1.5">
-            <Label htmlFor="hike-name">Nom</Label>
-            <Input id="hike-name" value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
+        <HikeSelects
+          idPrefix="hike"
+          kind={kind}
+          dogPolicy={dogPolicy}
+          onChange={(changes) => {
+            if (changes.kind) setKind(changes.kind);
+            if (changes.dogPolicy) setDogPolicy(changes.dogPolicy);
+          }}
+        />
 
-          <div className="grid gap-1.5">
-            <Label htmlFor="hike-url">Lien AllTrails</Label>
-            <Input
-              id="hike-url"
-              type="url"
-              value={alltrailsUrl}
-              onChange={(event) => setAlltrailsUrl(event.target.value)}
-            />
-            {hike.alltrailsUrl && (
-              <a
-                href={hike.alltrailsUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-              >
-                <ExternalLink className="size-3.5" aria-hidden />
-                Ouvrir sur AllTrails
-              </a>
-            )}
-          </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="hike-notes">Notes</Label>
+          <TextArea
+            id="hike-notes"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </div>
 
-          <HikeSelects
-            idPrefix="hike"
-            kind={kind}
-            dogPolicy={dogPolicy}
-            onChange={(changes) => {
-              if (changes.kind) setKind(changes.kind);
-              if (changes.dogPolicy) setDogPolicy(changes.dogPolicy);
+        <div className="grid gap-1.5">
+          <Label htmlFor="hike-tags">Tags</Label>
+          <Input
+            id="hike-tags"
+            placeholder="hiver, panoramique"
+            value={tags}
+            onChange={(event) => setTags(event.target.value)}
+          />
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="hike-replace">Remplacer le GPX</Label>
+          <Input
+            id="hike-replace"
+            type="file"
+            accept=".gpx"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void run(() => onReplaceGpx(file));
             }}
           />
+        </div>
 
-          <div className="grid gap-1.5">
-            <Label htmlFor="hike-notes">Notes</Label>
-            <Textarea
-              id="hike-notes"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-          </div>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
 
-          <div className="grid gap-1.5">
-            <Label htmlFor="hike-tags">Tags</Label>
-            <Input
-              id="hike-tags"
-              placeholder="hiver, panoramique"
-              value={tags}
-              onChange={(event) => setTags(event.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="hike-replace">Remplacer le GPX</Label>
-            <Input
-              id="hike-replace"
-              type="file"
-              accept=".gpx"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file) void run(() => onReplaceGpx(file));
-              }}
-            />
-          </div>
-
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-
-          <div className="flex justify-between gap-2">
-            <Button type="button" variant="destructive" onClick={onDelete}>
-              Supprimer
-            </Button>
-            <Button type="submit">Enregistrer</Button>
-          </div>
-        </form>
-        {outings && <div className="mt-4">{outings}</div>}
-      </SheetContent>
-    </Sheet>
+        <div className="flex justify-between gap-2">
+          <Button type="button" variant="danger" onPress={onDelete}>
+            Supprimer
+          </Button>
+          <Button type="submit">Enregistrer</Button>
+        </div>
+      </form>
+      {outings && <div className="mt-4">{outings}</div>}
+    </DetailDrawer>
   );
 }

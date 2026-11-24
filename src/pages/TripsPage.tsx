@@ -1,9 +1,8 @@
+import { Button, Skeleton } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { NewTripDialog } from '@/components/NewTripDialog';
 import { TripCard } from '@/components/TripCard';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 
 export function TripsPage() {
@@ -32,7 +31,7 @@ export function TripsPage() {
       )}
 
       {trips.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           Impossible de charger les voyages : {trips.error.message}. Le serveur local est-il lancé ?
         </p>
       )}
@@ -41,7 +40,7 @@ export function TripsPage() {
         <div className="grid justify-items-center gap-4 rounded-lg border border-dashed py-16 text-center">
           <div>
             <p className="font-medium">Aucun voyage pour l'instant</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted">
               Créez un voyage, puis importez vos GPX AllTrails.
             </p>
           </div>

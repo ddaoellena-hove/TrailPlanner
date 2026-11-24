@@ -10,7 +10,7 @@ import {
   TrendingDown,
 } from 'lucide-react';
 import { type StatTone, TONE_ICON_CLASSES } from '@/components/StatBadge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@heroui/react';
 import { cn } from '@/lib/utils';
 import { formatDuration, formatElevationGain, formatKm } from '../../shared/format';
 import type { ItineraryLeg, Trip } from '../../shared/schema';
@@ -38,10 +38,10 @@ export function TripStatsCard({ trip, legs }: { trip: Trip; legs: ItineraryLeg[]
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Résumé du voyage</CardTitle>
-      </CardHeader>
-      <CardContent>
+      <Card.Header>
+        <Card.Title className="text-base">Résumé du voyage</Card.Title>
+      </Card.Header>
+      <Card.Content>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
           {items.map(([label, value, Icon, tone]) => (
             <div key={label} data-testid={`stat-${label}`} className="flex items-start gap-2">
@@ -49,13 +49,13 @@ export function TripStatsCard({ trip, legs }: { trip: Trip; legs: ItineraryLeg[]
                 <Icon className="size-4" aria-hidden />
               </span>
               <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="text-base leading-tight font-semibold tabular-nums">{value}</dd>
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="font-mono text-base leading-tight font-semibold">{value}</dd>
               </div>
             </div>
           ))}
         </dl>
-      </CardContent>
+      </Card.Content>
     </Card>
   );
 }

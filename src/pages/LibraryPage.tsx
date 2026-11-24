@@ -1,3 +1,4 @@
+import { Chip, Input, Label, Skeleton } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { LabeledSelect } from '@/components/HikeSelects';
 import { LibraryHikeSheet } from '@/components/LibraryHikeSheet';
@@ -5,11 +6,7 @@ import { LibraryMap } from '@/components/LibraryMap';
 import { PaceCard } from '@/components/PaceCard';
 import { RatingStars } from '@/components/RatingStars';
 import { HikeBadges } from '@/components/StopDetails';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
+import { CheckControl } from '@/components/ToggleControls';
 import { useActivities, useEscapades, useLibrary } from '@/lib/hooks';
 import {
   filterLibraryHikes,
@@ -50,12 +47,12 @@ export function LibraryPage() {
 
       {library.isPending && <Skeleton className="h-44" />}
       {library.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           Impossible de charger la bibliothèque : {library.error.message}
         </p>
       )}
       {library.data?.length === 0 && (
-        <p className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed py-16 text-center text-sm text-muted">
           Les GPX importés dans vos voyages apparaîtront ici.
         </p>
       )}
@@ -112,10 +109,10 @@ export function LibraryPage() {
               />
             </div>
             <div className="flex items-center gap-2 pb-2">
-              <Checkbox
+              <CheckControl
                 id="library-dog"
-                checked={filters.withDog}
-                onCheckedChange={(checked) => update({ withDog: checked === true })}
+                isSelected={filters.withDog}
+                onChange={(checked) => update({ withDog: checked })}
               />
               <Label htmlFor="library-dog">Avec chien</Label>
             </div>
@@ -123,7 +120,7 @@ export function LibraryPage() {
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <div className="grid content-start gap-2">
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted">
                 {shown.length} {shown.length > 1 ? 'randos' : 'rando'} sur {hikes.length}
               </p>
               <ul className="grid gap-2">
@@ -131,7 +128,7 @@ export function LibraryPage() {
                   <li key={hike.id}>
                     <button
                       type="button"
-                      className="grid w-full gap-1.5 rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary/50"
+                      className="grid w-full gap-1.5 rounded-lg border bg-surface p-3 text-left transition-colors hover:border-accent/50"
                       onClick={() => setOpenId(hike.id)}
                     >
                       <span className="flex items-center justify-between gap-2">
@@ -140,11 +137,11 @@ export function LibraryPage() {
                       </span>
                       <span className="flex flex-wrap items-center gap-1.5">
                         <HikeBadges hike={hike} />
-                        <Badge variant={timesDone(hike, activities) > 0 ? 'secondary' : 'outline'}>
+                        <Chip variant={timesDone(hike, activities) > 0 ? 'secondary' : 'tertiary'}>
                           {timesDone(hike, activities) > 0
                             ? `Faite ${timesDone(hike, activities)} fois`
                             : 'Jamais faite'}
-                        </Badge>
+                        </Chip>
                       </span>
                     </button>
                   </li>

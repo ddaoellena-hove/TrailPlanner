@@ -1,3 +1,4 @@
+import { Button, Disclosure, Dropdown, Input, TextArea } from '@heroui/react';
 import {
   Car,
   ChevronDown,
@@ -13,16 +14,6 @@ import {
 } from 'lucide-react';
 import { LabeledSelect } from '@/components/HikeSelects';
 import { StatBadge } from '@/components/StatBadge';
-import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { BOOKING_LABELS } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { formatClock, formatDuration, formatElevationGain, formatKm } from '../../shared/format';
@@ -58,7 +49,7 @@ function LoadBar({
   const ratio = loadRatio(minutes, maxHours);
   if (ratio === null) return null;
   return (
-    <div className="grid grid-cols-[4rem_1fr_auto] items-center gap-2 text-xs text-muted-foreground tabular-nums">
+    <div className="grid grid-cols-[4rem_1fr_auto] items-center gap-2 text-xs text-muted tabular-nums">
       <span>{label}</span>
       <div
         role="meter"
@@ -66,10 +57,10 @@ function LoadBar({
         aria-valuenow={Math.round(ratio * 100)}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-1.5 overflow-hidden rounded-full bg-muted"
+        className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"
       >
         <div
-          className={cn('h-full rounded-full', ratio > 1 ? 'bg-destructive' : 'bg-primary')}
+          className={cn('h-full rounded-full', ratio > 1 ? 'bg-danger' : 'bg-accent')}
           style={{ width: `${Math.min(ratio, 1) * 100}%` }}
         />
       </div>
@@ -119,7 +110,7 @@ export function DaySummary({
         aria-label={`Titre du jour ${day.index}`}
         placeholder="Titre du jour"
         defaultValue={day.title}
-        className="h-8 border-transparent bg-transparent px-2 -ml-2 shadow-none hover:border-input"
+        className="h-8 border-transparent bg-transparent px-2 -ml-2 shadow-none hover:border-field-border"
         onBlur={(event) => {
           const title = event.target.value.trim() || undefined;
           if (title !== day.title) onChange({ title });
@@ -128,13 +119,13 @@ export function DaySummary({
 
       {day.index === 1 && trip.origin && (
         <p className="flex items-center gap-1.5 text-sm font-medium">
-          <Flag className="size-3.5 text-primary" aria-hidden />
+          <Flag className="size-3.5 text-accent" aria-hidden />
           Départ : {trip.origin.name}
         </p>
       )}
       {isLastDay && trip.destination && (
         <p className="flex items-center gap-1.5 text-sm font-medium">
-          <Flag className="size-3.5 text-primary" aria-hidden />
+          <Flag className="size-3.5 text-accent" aria-hidden />
           Arrivée : {trip.destination.name}
         </p>
       )}
@@ -164,7 +155,7 @@ export function DaySummary({
           </StatBadge>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Pas d'activité prévue ce jour.</p>
+        <p className="text-sm text-muted">Pas d'activité prévue ce jour.</p>
       )}
 
       {(sun || weather) && (
@@ -185,7 +176,7 @@ export function DaySummary({
             </StatBadge>
           ) : (
             weather && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1 text-xs text-muted">
                 <CloudSun className="size-3" aria-hidden />
                 {weatherText(weather)}
               </span>
@@ -206,7 +197,7 @@ export function DaySummary({
             }
           />
           {(!night || night.bookingStatus) && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted">
               {night?.bookingStatus ? BOOKING_LABELS[night.bookingStatus] : 'Aucune nuit définie'}
             </p>
           )}
@@ -224,77 +215,80 @@ export function DaySummary({
         maxHours={thresholds.maxDrivingHoursPerDay}
       />
 
-      <Collapsible>
-        <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="sm" className="group -ml-3 h-7 text-muted-foreground">
+      <Disclosure>
+        <Disclosure.Heading>
+          <Button slot="trigger" variant="ghost" size="sm" className="group -ml-3 h-7 text-muted">
             <ChevronDown
-              className="transition-transform group-data-[state=open]:rotate-180"
+              className="transition-transform group-aria-expanded:rotate-180"
               aria-hidden
             />
             Replis{backups.length > 0 && ` (${backups.length})`} et notes
           </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="grid gap-2 pt-1">
-          {backups.length > 0 && (
-            <ul className="grid gap-1 text-sm">
-              {backups.map((hike) => (
-                <li key={hike.id} className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2 truncate">
-                    <Footprints className="size-3.5 shrink-0" aria-hidden />
-                    {hike.name}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    aria-label={`Retirer le repli ${hike.name}`}
-                    onClick={() =>
-                      onChange({
-                        backupHikeIds: day.backupHikeIds.filter((id) => id !== hike.id),
-                      })
-                    }
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+        </Disclosure.Heading>
+        <Disclosure.Content>
+          <Disclosure.Body className="grid gap-2 p-0 pt-1">
+            {backups.length > 0 && (
+              <ul className="grid gap-1 text-sm">
+                {backups.map((hike) => (
+                  <li key={hike.id} className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2 truncate">
+                      <Footprints className="size-3.5 shrink-0" aria-hidden />
+                      {hike.name}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      isIconOnly
+                      className="size-7"
+                      aria-label={`Retirer le repli ${hike.name}`}
+                      onPress={() =>
+                        onChange({
+                          backupHikeIds: day.backupHikeIds.filter((id) => id !== hike.id),
+                        })
+                      }
+                    >
+                      <X aria-hidden />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Dropdown>
               <Button
                 variant="outline"
                 size="sm"
                 className="w-fit"
-                disabled={candidates.length === 0}
+                isDisabled={candidates.length === 0}
               >
                 <Plus aria-hidden />
                 Ajouter un repli
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
-              {candidates.map((hike) => (
-                <DropdownMenuItem
-                  key={hike.id}
-                  onSelect={() => onChange({ backupHikeIds: [...day.backupHikeIds, hike.id] })}
-                >
-                  {hike.name}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Textarea
-            key={day.notes}
-            aria-label={`Notes du jour ${day.index}`}
-            placeholder="Notes"
-            defaultValue={day.notes}
-            onBlur={(event) => {
-              const notes = event.target.value.trim() || undefined;
-              if (notes !== day.notes) onChange({ notes });
-            }}
-          />
-        </CollapsibleContent>
-      </Collapsible>
+              <Dropdown.Popover placement="bottom start">
+                <Dropdown.Menu className="max-h-72 overflow-y-auto">
+                  {candidates.map((hike) => (
+                    <Dropdown.Item
+                      key={hike.id}
+                      id={hike.id}
+                      onAction={() => onChange({ backupHikeIds: [...day.backupHikeIds, hike.id] })}
+                    >
+                      {hike.name}
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+            <TextArea
+              key={day.notes}
+              aria-label={`Notes du jour ${day.index}`}
+              placeholder="Notes"
+              defaultValue={day.notes}
+              onBlur={(event) => {
+                const notes = event.target.value.trim() || undefined;
+                if (notes !== day.notes) onChange({ notes });
+              }}
+            />
+          </Disclosure.Body>
+        </Disclosure.Content>
+      </Disclosure>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 # SUIVI — Itinera
 
 > État au **21 novembre 2026**, branche `feat/v5-journal`.
-> Sources : `SPEC.md` (§11 jalons, §12 questions), `VAGARI-PLAN.md`, `ALLTRAILS-AUDIT.md`, historique git, et vérification du code.
+> Sources : `SPEC.md` (§11 jalons, §12 questions), `PLAN.md`, `ALLTRAILS-AUDIT.md`, historique git, et vérification du code.
 > Santé du dépôt au moment de la rédaction : **lint ✅ · typecheck ✅ · tests ✅ (34 fichiers, 431 tests)** ; e2e non relancés.
 
 Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait · 🟡 en cours / partiel · ⬜ à faire. Les décisions attendues de David sont des cases à cocher une fois tranchées.
@@ -15,15 +15,15 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 | Socle road trip (M0 → M5) | ✅ | `main` (commit `c7d3a34` + évolutions) |
 | Intégration AllTrails, phases 1 → 5 | ✅ | PR #1 à #8, `feat/activities-lifeos-export` |
 | Remplacement Notion → Obsidian | ✅ | `feat/activities-lifeos-export` |
-| Renommage TrailPlanner → Itinera | ✅ | `rename-itinera` |
-| Vagari V0 — Test des données (verdict GO) | ✅ | `feat/v0-data-pipeline` |
-| Vagari V1 — SQLite + coffre GPX | ✅ | `feat/v1-sqlite` |
-| Vagari V2 — Routage local GraphHopper | ⬜ | — |
-| Vagari V3 — Moteur de découverte | ✅ | `feat/v3-discovery-engine` |
-| Vagari V4 — Escapades, Découvrir & Préparer | ✅ | `feat/v4-escapades-ui` |
-| Vagari V5 — Journal | 🟡 livré, **non fusionné dans `main`** | `feat/v5-journal` |
-| Vagari V6 — Mode terrain hors-ligne | ⬜ | — |
-| Vagari V7 — Adaptateur d'intention IA | ⬜ | — |
+| Renommage en Itinera | ✅ | `rename-itinera` |
+| Itinera V0 — Test des données (verdict GO) | ✅ | `feat/v0-data-pipeline` |
+| Itinera V1 — SQLite + coffre GPX | ✅ | `feat/v1-sqlite` |
+| Itinera V2 — Routage local GraphHopper | ⬜ | — |
+| Itinera V3 — Moteur de découverte | ✅ | `feat/v3-discovery-engine` |
+| Itinera V4 — Escapades, Découvrir & Préparer | ✅ | `feat/v4-escapades-ui` |
+| Itinera V5 — Journal | 🟡 livré, **non fusionné dans `main`** | `feat/v5-journal` |
+| Itinera V6 — Mode terrain hors-ligne | ⬜ | — |
+| Itinera V7 — Adaptateur d'intention IA | ⬜ | — |
 
 ---
 
@@ -55,7 +55,7 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [x] Phase 5 : contrat JSON v1 + export Obsidian `Sport/`.
 - [x] Fixtures réelles : Voltaire, Vallée du Crevon (PR #7).
 
-### 2.4 Vagari (`VAGARI-PLAN.md`)
+### 2.4 Plan Itinera (`PLAN.md`)
 - [x] **V0** : `data-pipeline/` DuckDB, scores H3, boucles OSM ; B1–B5 tous OK, B2 = 60/60. Verdict GO.
 - [x] **V1** : migration vers SQLite (`trips/itinera.db`, WAL), migration idempotente, coffre GPX par SHA-256.
 - [x] **V3** : `shared/discovery/` pur (filtre, nouveauté, score, MMR, explications), `POST /api/discover`, avis.
@@ -70,9 +70,9 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [ ] **Fusionner `feat/v5-journal` dans `main`** (ouvrir la PR ; lint, typecheck et tests déjà verts, relancer `npm run e2e` avant).
 - [ ] **Mettre `SPEC.md` à jour** : §1, §2, §3 (stack, variables `.env`), E1, E5, E6, US9 et M5 parlent encore de Notion alors que §8 et le code sont passés à Obsidian.
 - [ ] **Cocher les critères d'acceptation de SPEC §10** : tous sont encore `[ ]` alors que la plupart sont implémentés et testés (A3/A4, A5, US8, US4…). À revoir critère par critère.
-- [ ] Mettre à jour le tableau « Jalons » de `VAGARI-PLAN.md` (statut de V0, V1, V3, V4, V5).
+- [ ] Mettre à jour le tableau « Jalons » de `PLAN.md` (statut de V0, V1, V3, V4, V5).
 
-### 3.2 Vagari — phases restantes
+### 3.2 Plan Itinera — phases restantes
 - [ ] **V2 — GraphHopper local** (1–2 sem.) : Docker, profils voiture / rando, isochrones, branché derrière `server/routing.ts` avec ORS puis IGN en repli. Démo : isochrone 45 min + trajets d'un voyage recalculés en local.
 - [ ] **V6 — Hors-ligne** (2–3 sem.) : fond OSM en PMTiles, PWA (service worker, pack d'escapade dans l'OPFS), export GPX en un clic, espace **Go** (position, trace, profil). Démo : iPhone en mode avion.
 - [ ] **V7 — Intention IA** (< 1 sem.) : phrase libre → `DiscoveryQuery` validée par zod + résumé ; aucune coordonnée, route, durée ou règle d'accès générée par le LLM.
@@ -116,7 +116,7 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [ ] **Q33** · Synchroniser bibliothèque ↔ voyage — provisoire : Non
 - [ ] **Q34** · Affiner le rythme réel (vitesse, D+ séparés) — provisoire : Non
 
-### VAGARI-PLAN — questions
+### PLAN — questions
 - [ ] **Q1** · Région pilote — provisoire : Haute-Normandie (utilisée en V0–V5)
 - [ ] **Q2** · Hono ou Fastify — provisoire : Hono
 - [ ] **Q3** · Monorepo `apps/` + `packages/` — provisoire : Plus tard

@@ -1,7 +1,7 @@
 import { Footprints, Mountain, Timer, TrendingDown } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { StatBadge, type StatTone, TONE_ICON_CLASSES } from '@/components/StatBadge';
-import { Badge } from '@/components/ui/badge';
+import { Chip } from '@heroui/react';
 import { cn } from '@/lib/utils';
 import {
   formatElevationGain,
@@ -17,9 +17,9 @@ export const SOURCE_LABELS: Record<ActivitySource, string> = {
 
 export function SourceBadge({ source }: { source: ActivitySource }) {
   return (
-    <Badge variant="outline" title={source === 'gpx' ? "Le fichier n'indique pas AllTrails" : undefined}>
+    <Chip variant="tertiary" title={source === 'gpx' ? "Le fichier n'indique pas AllTrails" : undefined}>
       {SOURCE_LABELS[source]}
-    </Badge>
+    </Chip>
   );
 }
 
@@ -57,16 +57,16 @@ function Stat({
 }) {
   return (
     <div className="grid gap-0.5 rounded-lg border p-3">
-      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <dt className="flex items-center gap-1.5 text-xs text-muted">
         <span className={cn('flex size-5 items-center justify-center rounded', TONE_ICON_CLASSES[tone])}>
           <Icon className="size-3" aria-hidden />
         </span>
         {label}
       </dt>
-      <dd className={cn('text-lg font-semibold tabular-nums', value === null && 'text-muted-foreground')}>
+      <dd className={cn('font-mono text-lg font-semibold', value === null && 'text-muted')}>
         {value ?? 'Inconnu'}
       </dd>
-      <dd className="text-xs text-muted-foreground">{note}</dd>
+      <dd className="text-xs text-muted">{note}</dd>
     </div>
   );
 }

@@ -1,12 +1,11 @@
+import { Button, toast } from '@heroui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { ProfileChart } from '@/components/ProfileChart';
 import { type MapFocus, TripMap } from '@/components/TripMap';
 import { LabeledSelect } from '@/components/HikeSelects';
 import { LayersMenu } from '@/components/LayersMenu';
-import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import {
   itineraryKey,
@@ -63,7 +62,7 @@ export function ItineraryPanel({
   const refresh = useMutation({
     mutationFn: () => api.computeItinerary(trip.slug, true),
     onSuccess: (result) => queryClient.setQueryData(itineraryKey(trip), result),
-    onError: (error) => toast.error(`Actualisation impossible : ${error.message}`),
+    onError: (error) => toast.danger(`Actualisation impossible : ${error.message}`),
   });
 
   const selectedIds = useMemo(() => focus?.hikeIds ?? [], [focus]);
@@ -101,7 +100,7 @@ export function ItineraryPanel({
   const busy = itinerary.isFetching || refresh.isPending;
 
   return (
-    <aside className="flex h-[40rem] flex-col gap-3 rounded-xl border bg-card p-4 lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]">
+    <aside className="flex h-[40rem] flex-col gap-3 rounded-xl border bg-surface p-4 lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 text-sm font-medium tabular-nums">
           {legs.length === 0
@@ -119,7 +118,7 @@ export function ItineraryPanel({
             />
           </div>
           <LayersMenu settings={settings} />
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => refresh.mutate()}>
+          <Button size="sm" variant="outline" isDisabled={busy} onPress={() => refresh.mutate()}>
             <RefreshCw className={cn(busy && 'animate-spin')} aria-hidden />
             Actualiser
           </Button>
@@ -127,12 +126,12 @@ export function ItineraryPanel({
       </div>
 
       {itinerary.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           Calcul impossible : {itinerary.error.message}
         </p>
       )}
       {totals.estimated && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted">
           Routage indisponible pour certains trajets : ils sont estimés à vol d'oiseau et tracés
           en ligne droite.
         </p>
@@ -178,13 +177,13 @@ export function ItineraryPanel({
                 />
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted">
                 Pas de profil : ce GPX n'a pas d'altitude, ou ce jour n'a pas de rando.
               </p>
             )}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted">
             Survolez une rando sur la carte, ou choisissez une rando ou un jour, pour voir le
             profil.
           </p>
@@ -207,7 +206,7 @@ export function ItineraryPanel({
                   {leg.fromName} → {leg.toName}
                 </span>
               </span>
-              <span className="shrink-0 text-muted-foreground tabular-nums">
+              <span className="shrink-0 text-muted tabular-nums">
                 {formatKm(leg.distanceKm)} · {formatDuration(leg.durationMin)}
               </span>
             </li>

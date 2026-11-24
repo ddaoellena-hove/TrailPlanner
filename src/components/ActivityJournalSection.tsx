@@ -1,11 +1,8 @@
+import { Button, Label, TextArea, toast } from '@heroui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageSquareText } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { RatingStars } from '@/components/RatingStars';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import type { Activity } from '../../shared/schema';
 
@@ -23,7 +20,7 @@ export function ActivityJournalSection({ activity }: { activity: Activity }) {
       await queryClient.invalidateQueries({ queryKey: ['activities'] });
       toast.success('Journal mis à jour');
     },
-    onError: (error) => toast.error(`Journal non enregistré : ${error.message}`),
+    onError: (error) => toast.danger(`Journal non enregistré : ${error.message}`),
   });
 
   const handleRating = (nextRating: number | undefined) => {
@@ -45,17 +42,17 @@ export function ActivityJournalSection({ activity }: { activity: Activity }) {
     <section aria-label="Note et commentaire" className="grid gap-3 rounded-lg border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-medium">
-          <MessageSquareText className="size-4 text-muted-foreground" aria-hidden />
+          <MessageSquareText className="size-4 text-muted" aria-hidden />
           Note & commentaire
         </h3>
         <RatingStars value={activity.rating ?? undefined} onChange={handleRating} />
       </div>
 
       <div className="grid gap-1.5">
-        <Label htmlFor={`journal-notes-${activity.id}`} className="text-xs text-muted-foreground">
+        <Label htmlFor={`journal-notes-${activity.id}`} className="text-xs text-muted">
           Ressenti, état des chemins, météo sur place…
         </Label>
-        <Textarea
+        <TextArea
           id={`journal-notes-${activity.id}`}
           rows={3}
           placeholder="Ex. sentier agréable en sous-bois, point de vue superbe, chien à l’aise…"
@@ -66,7 +63,7 @@ export function ActivityJournalSection({ activity }: { activity: Activity }) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[11px] text-muted">
           Une note de 1–2 ★ écarte la boucle dans « Découvrir » ; 4–5 ★ la garde en coup de cœur.
         </p>
         {dirty && (
@@ -74,8 +71,8 @@ export function ActivityJournalSection({ activity }: { activity: Activity }) {
             type="button"
             size="sm"
             variant="outline"
-            disabled={save.isPending}
-            onClick={handleSaveNotes}
+            isDisabled={save.isPending}
+            onPress={handleSaveNotes}
           >
             Enregistrer
           </Button>

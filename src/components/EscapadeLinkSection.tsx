@@ -1,9 +1,8 @@
+import { Button, toast } from '@heroui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Compass, Landmark, Link2, Link2Off } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { LabeledSelect } from '@/components/HikeSelects';
-import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { useEscapadeSuggestions } from '@/lib/hooks';
 import {
@@ -40,7 +39,7 @@ function EscapadeComparison({ activity, escapade }: { activity: Activity; escapa
   return (
     <table className="w-full text-sm tabular-nums">
       <thead>
-        <tr className="text-left text-xs text-muted-foreground">
+        <tr className="text-left text-xs text-muted">
           <th className="py-1 font-normal" />
           <th className="py-1 font-normal">Prévu</th>
           <th className="py-1 font-normal">Réalisé</th>
@@ -49,7 +48,7 @@ function EscapadeComparison({ activity, escapade }: { activity: Activity; escapa
       <tbody>
         {rows.map(([label, planned, done]) => (
           <tr key={label} className="border-t">
-            <td className="py-1 text-muted-foreground">{label}</td>
+            <td className="py-1 text-muted">{label}</td>
             <td className="py-1">{planned}</td>
             <td className="py-1">{done}</td>
           </tr>
@@ -81,7 +80,7 @@ export function EscapadeLinkSection({
       await queryClient.invalidateQueries({ queryKey: ['activities'] });
       toast.success(updated.linkedEscapadeId ? 'Sortie liée à l’escapade' : 'Lien escapade retiré');
     },
-    onError: (error) => toast.error(`Lien escapade non enregistré : ${error.message}`),
+    onError: (error) => toast.danger(`Lien escapade non enregistré : ${error.message}`),
   });
 
   const linked = activity.linkedEscapadeId
@@ -93,14 +92,14 @@ export function EscapadeLinkSection({
       <section aria-label="Escapade prévue" className="grid gap-3 rounded-lg border p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-medium">
-            <Compass className="size-4 text-muted-foreground" aria-hidden />
+            <Compass className="size-4 text-muted" aria-hidden />
             {linked ? `Escapade : ${linked.title}` : 'Escapade supprimée'}
           </h3>
           <Button
             size="sm"
             variant="ghost"
-            disabled={link.isPending}
-            onClick={() => link.mutate(null)}
+            isDisabled={link.isPending}
+            onPress={() => link.mutate(null)}
           >
             <Link2Off aria-hidden />
             Retirer le lien
@@ -110,14 +109,14 @@ export function EscapadeLinkSection({
         {linked && <EscapadeComparison activity={activity} escapade={linked} />}
 
         {linked?.bonusStop && (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-xs text-muted">
             <Landmark className="size-3.5 shrink-0 text-amber-600" aria-hidden />
             Étape bonus prévue : <span className="font-medium text-foreground">{linked.bonusStop.name}</span>
           </p>
         )}
 
         {linked && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted">
             Cette sortie alimente votre suivi de rythme et la nouveauté dans « Découvrir ».
           </p>
         )}
@@ -138,10 +137,10 @@ export function EscapadeLinkSection({
   return (
     <section aria-label="Escapade prévue" className="grid gap-3 rounded-lg border p-3">
       <h3 className="flex items-center gap-2 text-sm font-medium">
-        <Compass className="size-4 text-muted-foreground" aria-hidden />
+        <Compass className="size-4 text-muted" aria-hidden />
         Escapade prévue
       </h3>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted">
         Facultatif : liez la sortie à une escapade enregistrée pour comparer le prévu et le
         réalisé, ajuster votre rythme et marquer la boucle comme parcourue.
       </p>
@@ -155,15 +154,15 @@ export function EscapadeLinkSection({
             >
               <span>
                 Correspond probablement à <span className="font-medium">« {escapade.title} »</span>{' '}
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted">
                   ({Math.round(share * 100)} % de trace commune)
                 </span>
               </span>
               <Button
                 size="sm"
                 variant="outline"
-                disabled={link.isPending}
-                onClick={() => link.mutate(escapade.id)}
+                isDisabled={link.isPending}
+                onPress={() => link.mutate(escapade.id)}
               >
                 <Link2 aria-hidden />
                 Lier
@@ -186,8 +185,8 @@ export function EscapadeLinkSection({
           </div>
           <Button
             variant="outline"
-            disabled={choice === NONE || link.isPending}
-            onClick={() => link.mutate(choice)}
+            isDisabled={choice === NONE || link.isPending}
+            onPress={() => link.mutate(choice)}
           >
             Lier
           </Button>

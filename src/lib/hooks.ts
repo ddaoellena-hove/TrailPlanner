@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@heroui/react';
 import { DEFAULT_FAVORITE_NETWORKS, rankStations } from '../../shared/charging-networks';
 import { DEFAULT_SETTINGS, type LatLng, type Poi, type Settings, type Trip } from '../../shared/schema';
 import { api } from './api';
@@ -144,12 +144,13 @@ export function useSaveSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: api.saveSettings,
+    scope: { id: 'settings' },
     onMutate: (next: Settings) => {
       queryClient.setQueryData(['settings'], next);
     },
     onError: (error) => {
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
-      toast.error(`Réglage non enregistré : ${error.message}`);
+      toast.danger(`Réglage non enregistré : ${error.message}`);
     },
   });
 }

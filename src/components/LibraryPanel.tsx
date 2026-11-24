@@ -1,3 +1,4 @@
+import { Button, Card, Chip, Dropdown, Tabs } from '@heroui/react';
 import { useDraggable } from '@dnd-kit/core';
 import { CalendarPlus, Dog, GripVertical, Library, Plus, Trash2, Upload } from 'lucide-react';
 import { type DragEvent, useState } from 'react';
@@ -6,16 +7,6 @@ import { FavoriteStations } from '@/components/FavoriteStations';
 import { PlaceIcon } from '@/components/PlaceIcon';
 import { PoiList } from '@/components/PoiList';
 import { HikeBadges } from '@/components/StopDetails';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BOOKING_LABELS, DOG_LABELS, PLACE_TYPE_LABELS } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import { formatDay } from '../../shared/format';
@@ -42,21 +33,21 @@ function PlanInDayMenu({
   onPick: (dayIndex: number) => void;
 }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={`Planifier ${name}`}>
-          <CalendarPlus aria-hidden />
-          Planifier
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto">
-        {trip.days.map((day) => (
-          <DropdownMenuItem key={day.date} onSelect={() => onPick(day.index)}>
-            J{day.index} · {formatDay(day.date)}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Dropdown>
+      <Button variant="outline" size="sm" aria-label={`Planifier ${name}`}>
+        <CalendarPlus aria-hidden />
+        Planifier
+      </Button>
+      <Dropdown.Popover placement="bottom end">
+        <Dropdown.Menu className="max-h-72 overflow-y-auto">
+          {trip.days.map((day) => (
+            <Dropdown.Item key={day.date} id={day.date} onAction={() => onPick(day.index)}>
+              J{day.index} · {formatDay(day.date)}
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
   );
 }
 
@@ -84,7 +75,7 @@ function LibraryHike({
           ref={setNodeRef}
           type="button"
           aria-label={`Glisser ${hike.name} vers un jour`}
-          className="-ml-2 mt-0.5 cursor-grab touch-none rounded p-1 text-muted-foreground hover:text-foreground active:cursor-grabbing"
+          className="-ml-2 mt-0.5 cursor-grab touch-none rounded p-1 text-muted hover:text-foreground active:cursor-grabbing"
           {...attributes}
           {...listeners}
         >
@@ -102,10 +93,10 @@ function LibraryHike({
             <HikeBadges hike={hike} />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {isUnplanned && <Badge variant="outline">Non planifiée</Badge>}
-            {hike.stats.elevationGainM === null && <Badge variant="outline">Sans altitude</Badge>}
+            {isUnplanned && <Chip variant="tertiary">Non planifiée</Chip>}
+            {hike.stats.elevationGainM === null && <Chip variant="tertiary">Sans altitude</Chip>}
             {hike.dogPolicy !== 'unknown' && (
-              <span title={DOG_LABELS[hike.dogPolicy]} className="text-muted-foreground">
+              <span title={DOG_LABELS[hike.dogPolicy]} className="text-muted">
                 <Dog className="size-4" aria-label={DOG_LABELS[hike.dogPolicy]} />
               </span>
             )}
@@ -143,7 +134,7 @@ function LibraryPlace({
           ref={setNodeRef}
           type="button"
           aria-label={`Glisser ${place.name} vers un jour`}
-          className="-ml-2 mt-0.5 cursor-grab touch-none rounded p-1 text-muted-foreground hover:text-foreground active:cursor-grabbing"
+          className="-ml-2 mt-0.5 cursor-grab touch-none rounded p-1 text-muted hover:text-foreground active:cursor-grabbing"
           {...attributes}
           {...listeners}
         >
@@ -154,9 +145,9 @@ function LibraryPlace({
             {place.name}
           </button>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {isUnplanned && <Badge variant="outline">Non planifiée</Badge>}
+            {isUnplanned && <Chip variant="tertiary">Non planifiée</Chip>}
             {place.bookingStatus && (
-              <Badge variant="secondary">{BOOKING_LABELS[place.bookingStatus]}</Badge>
+              <Chip variant="secondary">{BOOKING_LABELS[place.bookingStatus]}</Chip>
             )}
           </div>
         </div>
@@ -165,10 +156,10 @@ function LibraryPlace({
         {isUnplanned && <PlanInDayMenu trip={trip} name={place.name} onPick={onPlan} />}
         <Button
           variant="ghost"
-          size="icon"
+          isIconOnly
           className="size-8"
           aria-label={`Supprimer ${place.name}`}
-          onClick={onDelete}
+          onPress={onDelete}
         >
           <Trash2 aria-hidden />
         </Button>
@@ -223,17 +214,25 @@ export function LibraryPanel({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Bibliothèque</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Tabs defaultValue="hikes">
-          <TabsList>
-            <TabsTrigger value="hikes">Randos ({trip.hikes.length})</TabsTrigger>
-            <TabsTrigger value="places">Lieux ({trip.places.length})</TabsTrigger>
-          </TabsList>
+      <Card.Header>
+        <Card.Title className="text-base">Bibliothèque</Card.Title>
+      </Card.Header>
+      <Card.Content>
+        <Tabs defaultSelectedKey="hikes">
+          <Tabs.ListContainer>
+            <Tabs.List aria-label="Bibliothèque du voyage">
+              <Tabs.Tab id="hikes">
+                Randos ({trip.hikes.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
+              <Tabs.Tab id="places">
+                Lieux ({trip.places.length})
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            </Tabs.List>
+          </Tabs.ListContainer>
 
-          <TabsContent value="hikes" className="grid gap-3">
+          <Tabs.Panel id="hikes" className="grid gap-3">
             <label
               onDragOver={(event) => {
                 event.preventDefault();
@@ -242,8 +241,8 @@ export function LibraryPanel({
               onDragLeave={() => setDragOver(false)}
               onDrop={onDrop}
               className={cn(
-                'flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm text-muted-foreground transition-colors hover:border-primary',
-                dragOver && 'border-primary bg-accent',
+                'flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm text-muted transition-colors hover:border-accent',
+                dragOver && 'border-accent bg-default',
               )}
             >
               <Upload className="size-4" aria-hidden />
@@ -260,7 +259,7 @@ export function LibraryPanel({
                 }}
               />
             </label>
-            <Button variant="outline" size="sm" className="w-fit" onClick={onPickFromLibrary}>
+            <Button variant="outline" size="sm" className="w-fit" onPress={onPickFromLibrary}>
               <Library aria-hidden />
               Depuis ma bibliothèque
             </Button>
@@ -278,10 +277,10 @@ export function LibraryPanel({
                 ))}
               </ul>
             )}
-          </TabsContent>
+          </Tabs.Panel>
 
-          <TabsContent value="places" className="grid gap-3">
-            <Button variant="outline" size="sm" className="w-fit" onClick={onAddPlace}>
+          <Tabs.Panel id="places" className="grid gap-3">
+            <Button variant="outline" size="sm" className="w-fit" onPress={onAddPlace}>
               <Plus aria-hidden />
               Lieu
             </Button>
@@ -290,7 +289,7 @@ export function LibraryPanel({
               if (places.length === 0) return null;
               return (
                 <section key={type} className="grid gap-2">
-                  <h3 className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <h3 className="flex items-center gap-1.5 text-sm text-muted">
                     <PlaceIcon type={type} className="size-4" />
                     {PLACE_TYPE_LABELS[type]}
                   </h3>
@@ -325,9 +324,9 @@ export function LibraryPanel({
                 onAdd={onAddStation}
               />
             )}
-          </TabsContent>
+          </Tabs.Panel>
         </Tabs>
-      </CardContent>
+      </Card.Content>
     </Card>
   );
 }

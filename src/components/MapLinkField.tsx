@@ -1,8 +1,6 @@
+import { Button, Input, Label } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { api } from '@/lib/api';
 import type { MapLinkResult } from '../../shared/schema';
 
@@ -34,19 +32,19 @@ export function MapLinkField({
         <Button
           type="button"
           variant="outline"
-          disabled={!link.trim() || resolve.isPending}
-          onClick={() => resolve.mutate(link)}
+          isDisabled={!link.trim() || resolve.isPending}
+          onPress={() => resolve.mutate(link)}
         >
           Lire le lien
         </Button>
       </div>
       {resolve.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           {resolve.error.message}
         </p>
       )}
       {resolve.data && (
-        <p className="text-sm text-muted-foreground tabular-nums">
+        <p className="text-sm text-muted tabular-nums">
           {resolve.data.approximate
             ? 'Pas de coordonnées dans ce lien : position estimée d’après le lieu recherché, à vérifier.'
             : `Position : ${resolve.data.location.lat.toFixed(5)}, ${resolve.data.location.lng.toFixed(5)}`}

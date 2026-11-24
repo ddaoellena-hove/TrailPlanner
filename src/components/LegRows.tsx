@@ -18,7 +18,7 @@ export function LegRows({
     return (
       <li
         key={`${leg.fromName}-${leg.toName}`}
-        className="flex items-center gap-2 pl-5 text-xs text-muted-foreground tabular-nums"
+        className="flex items-center gap-2 pl-5 text-xs text-muted tabular-nums"
       >
         <Car
           className="size-3.5 shrink-0"

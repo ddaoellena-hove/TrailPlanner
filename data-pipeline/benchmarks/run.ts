@@ -1,5 +1,5 @@
 /**
- * Benchmarks B1–B5 de la phase 0 (VAGARI-PLAN.md) : `npm run catalog:bench`.
+ * Benchmarks B1–B5 de la phase 0 (PLAN.md) : `npm run catalog:bench`.
  * Écrit `data/benchmarks.json` et affiche le verdict go / no-go.
  */
 import { existsSync } from 'node:fs';
@@ -21,7 +21,7 @@ import { candidatesFor, type Verdict } from '../lib/candidates';
 import { openCatalog, rows, sqlString } from '../lib/duck';
 import { ElevationService } from '../lib/elevation';
 
-/** Seuils proposés dans VAGARI-PLAN.md, phase 0. */
+/** Seuils proposés dans PLAN.md, phase 0. */
 const THRESHOLDS = {
   b1MinCandidates: 30,
   b2MinYesShare: 0.6,

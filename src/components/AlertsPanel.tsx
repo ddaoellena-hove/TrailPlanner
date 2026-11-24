@@ -1,18 +1,16 @@
+import { Button, Card, Disclosure } from '@heroui/react';
 import { ChevronDown, CircleAlert, Info, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { LabeledSelect } from '@/components/HikeSelects';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { CheckControl } from '@/components/ToggleControls';
 import { cn } from '@/lib/utils';
 import type { Alert, AlertLevel } from '../../shared/alerts';
 import type { Hike } from '../../shared/schema';
 
 const LEVELS: Record<AlertLevel, { icon: typeof Info; className: string; label: string }> = {
-  error: { icon: CircleAlert, className: 'text-destructive', label: 'Erreurs' },
+  error: { icon: CircleAlert, className: 'text-danger', label: 'Erreurs' },
   warning: { icon: TriangleAlert, className: 'text-amber-600 dark:text-amber-400', label: 'À vérifier' },
-  info: { icon: Info, className: 'text-muted-foreground', label: 'Infos' },
+  info: { icon: Info, className: 'text-muted', label: 'Infos' },
 };
 
 type DogPolicy = Exclude<Hike['dogPolicy'], 'unknown'>;
@@ -85,21 +83,23 @@ export function AlertsPanel({
 
   return (
     <Card>
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="group flex w-full items-center justify-between text-left">
-          <CardHeader className="flex-1">
-            <CardTitle className="flex items-center gap-3 text-base">
-              Alertes ({alerts.length})
-              <AlertBadges alerts={alerts} />
-            </CardTitle>
-          </CardHeader>
-          <ChevronDown
-            className="mr-6 size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
-            aria-hidden
-          />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <CardContent className="grid gap-3">
+      <Disclosure isExpanded={open} onExpandedChange={setOpen}>
+        <Disclosure.Heading>
+          <Button slot="trigger" variant="ghost" className="group h-auto w-full justify-between rounded-none px-0 text-left">
+            <Card.Header className="flex-1">
+              <Card.Title className="flex items-center gap-3 text-base">
+                Alertes ({alerts.length})
+                <AlertBadges alerts={alerts} />
+              </Card.Title>
+            </Card.Header>
+            <ChevronDown
+              className="mr-6 size-4 text-muted transition-transform group-aria-expanded:rotate-180"
+              aria-hidden
+            />
+          </Button>
+        </Disclosure.Heading>
+        <Disclosure.Content>
+          <Card.Content className="grid gap-3">
             <div className="w-40 [&_label]:sr-only">
               <LabeledSelect
                 id="alerts-filter"
@@ -110,12 +110,12 @@ export function AlertsPanel({
               />
             </div>
             {dogAlerts.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">
-                <Checkbox
+              <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface-secondary px-3 py-2 text-sm">
+                <CheckControl
                   id="dog-select-all"
-                  checked={allSelected}
-                  onCheckedChange={(checked) =>
-                    setSelectedIds(checked === true ? dogAlerts.map(({ id }) => id) : [])
+                  isSelected={allSelected}
+                  onChange={(checked) =>
+                    setSelectedIds(checked ? dogAlerts.map(({ id }) => id) : [])
                   }
                 />
                 <label htmlFor="dog-select-all" className="mr-auto">
@@ -126,8 +126,8 @@ export function AlertsPanel({
                     key={policy}
                     variant="outline"
                     size="sm"
-                    disabled={selected.length === 0}
-                    onClick={() => applyDogPolicy(policy)}
+                    isDisabled={selected.length === 0}
+                    onPress={() => applyDogPolicy(policy)}
                   >
                     {label}
                   </Button>
@@ -142,11 +142,11 @@ export function AlertsPanel({
                   <li key={alert.id} className="grid gap-1">
                     <div className="flex items-start gap-2">
                       {isDogAlert(alert) && (
-                        <Checkbox
+                        <CheckControl
                           className="mt-0.5"
                           aria-label={`Sélectionner ${alert.message}`}
-                          checked={selectedIds.includes(alert.id)}
-                          onCheckedChange={(checked) => toggle(alert.id, checked === true)}
+                          isSelected={selectedIds.includes(alert.id)}
+                          onChange={(checked) => toggle(alert.id, checked)}
                         />
                       )}
                       <button
@@ -164,11 +164,11 @@ export function AlertsPanel({
                           variant="outline"
                           size="sm"
                           aria-label={`Convertir ${alert.message.split(' : ')[0]} en aller-retour`}
-                          onClick={() => onConvert(hikeId)}
+                          onPress={() => onConvert(hikeId)}
                         >
                           Convertir en aller-retour
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => onAddRecovery(stopId)}>
+                        <Button variant="outline" size="sm" onPress={() => onAddRecovery(stopId)}>
                           Ajouter un trajet de récupération
                         </Button>
                       </div>
@@ -177,9 +177,9 @@ export function AlertsPanel({
                 );
               })}
             </ul>
-          </CardContent>
-        </CollapsibleContent>
-      </Collapsible>
+          </Card.Content>
+        </Disclosure.Content>
+      </Disclosure>
     </Card>
   );
 }

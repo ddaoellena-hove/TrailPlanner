@@ -1,3 +1,4 @@
+import { Button, Chip, Input, Label, Skeleton, TextArea } from '@heroui/react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -13,12 +14,6 @@ import {
   Route,
 } from 'lucide-react';
 import { useMemo } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 import { useBonusStops } from '@/lib/hooks';
 import {
   assembleEscapadeTimeline,
@@ -57,11 +52,11 @@ const BONUS_DURATION_CHOICES = [30, 45, 60, 90] as const;
 function TimelineIcon({ kind }: { kind: EscapadeTimelineItem['kind'] }) {
   switch (kind) {
     case 'origin':
-      return <Home className="size-3.5 text-primary" aria-hidden />;
+      return <Home className="size-3.5 text-accent" aria-hidden />;
     case 'approach':
     case 'bonus-drive':
     case 'return':
-      return <Car className="size-3.5 text-muted-foreground" aria-hidden />;
+      return <Car className="size-3.5 text-muted" aria-hidden />;
     case 'anchor':
       return <Footprints className="size-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden />;
     case 'bonus-visit':
@@ -117,13 +112,13 @@ export function EscapadePreparePanel({
   );
 
   return (
-    <div className="grid gap-5 rounded-lg border bg-card p-4">
+    <div className="grid gap-5 rounded-lg border bg-surface p-4">
       <div className="flex items-center justify-between gap-2 border-b pb-3">
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+        <Button type="button" variant="ghost" size="sm" onPress={onBack}>
           <ArrowLeft className="size-4" aria-hidden />
           Retour
         </Button>
-        <Badge variant="secondary">Préparer l’escapade</Badge>
+        <Chip variant="secondary">Préparer l’escapade</Chip>
       </div>
 
       {/* Titre & résumé de la boucle ancre */}
@@ -137,7 +132,7 @@ export function EscapadePreparePanel({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-muted/50 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-surface-secondary/50 px-3 py-2 text-xs">
           <span className="inline-flex items-center gap-1 font-medium">
             <Route className="size-3.5" aria-hidden />
             {formatMeters(draft.suggestion.distanceMeters)}
@@ -152,12 +147,12 @@ export function EscapadePreparePanel({
             <Clock className="size-3.5" aria-hidden />
             {formatDuration(draft.suggestion.estimatedDurationMin)}
           </span>
-          <Badge variant="outline" className="text-[11px]">
+          <Chip variant="tertiary" className="text-[11px]">
             {DIFFICULTY_LABELS[draft.suggestion.difficulty]}
-          </Badge>
-          <Badge variant="outline" className="text-[11px]">
+          </Chip>
+          <Chip variant="tertiary" className="text-[11px]">
             {DOG_POLICY_LABELS[draft.suggestion.dogPolicy]}
-          </Badge>
+          </Chip>
         </div>
       </div>
 
@@ -166,7 +161,7 @@ export function EscapadePreparePanel({
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold">Chronologie porte-à-porte</h2>
           <div className="flex items-center gap-2">
-            <Label htmlFor="escapade-start-time" className="text-xs text-muted-foreground">
+            <Label htmlFor="escapade-start-time" className="text-xs text-muted">
               Départ
             </Label>
             <Input
@@ -181,7 +176,7 @@ export function EscapadePreparePanel({
           </div>
         </div>
 
-        <ol className="grid gap-2 border-l-2 border-muted pl-3">
+        <ol className="grid gap-2 border-l-2 border-surface-secondary pl-3">
           {assembled.timeline.map((item, idx) => (
             <li key={`${item.kind}-${idx}`} className="flex items-start justify-between gap-2 text-xs">
               <div className="flex items-start gap-2">
@@ -190,13 +185,13 @@ export function EscapadePreparePanel({
                 </span>
                 <div>
                   <p className="font-medium leading-snug">{item.label}</p>
-                  <p className="text-muted-foreground">
+                  <p className="text-muted">
                     {item.durationMin > 0 ? formatDuration(item.durationMin) : 'Point de départ'}
                     {item.distanceKm !== undefined ? ` · ${formatKm(item.distanceKm)}` : ''}
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+              <span className="shrink-0 font-mono text-[11px] text-muted tabular-nums">
                 {item.durationMin > 0
                   ? `${formatClock(item.startMin)} → ${formatClock(item.endMin)}`
                   : formatClock(item.startMin)}
@@ -205,7 +200,7 @@ export function EscapadePreparePanel({
           ))}
         </ol>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-surface-secondary/30 px-3 py-2 text-xs">
           <span>
             Route totale :{' '}
             <strong className="font-medium">{formatDuration(assembled.totalDriveMin)}</strong>
@@ -230,7 +225,7 @@ export function EscapadePreparePanel({
                   size="sm"
                   className="h-6 px-2 text-[11px]"
                   variant={draft.bonusDurationMin === mins ? 'secondary' : 'ghost'}
-                  onClick={() => onChange({ ...draft, bonusDurationMin: mins })}
+                  onPress={() => onChange({ ...draft, bonusDurationMin: mins })}
                 >
                   {mins} min
                 </Button>
@@ -248,12 +243,12 @@ export function EscapadePreparePanel({
               onClick={() => onChange({ ...draft, bonusStop: null })}
               className={`flex items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition-colors ${
                 draft.bonusStop === null
-                  ? 'border-primary bg-primary/5 font-medium'
-                  : 'hover:bg-muted/50'
+                  ? 'border-accent bg-accent/5 font-medium'
+                  : 'hover:bg-surface-secondary/50'
               }`}
             >
               <span>Aucune étape bonus (retour direct)</span>
-              <span className="text-muted-foreground">+0 min</span>
+              <span className="text-muted">+0 min</span>
             </button>
 
             {bonusOptions.map((stop) => {
@@ -264,25 +259,25 @@ export function EscapadePreparePanel({
                   type="button"
                   onClick={() => onChange({ ...draft, bonusStop: stop })}
                   className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors ${
-                    selected ? 'border-amber-600 bg-amber-500/10' : 'hover:bg-muted/50'
+                    selected ? 'border-amber-600 bg-amber-500/10' : 'hover:bg-surface-secondary/50'
                   }`}
                 >
                   <div className="min-w-0">
                     <p className="truncate font-medium">{stop.name}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[11px] text-muted">
                       {BONUS_CATEGORY_LABELS[stop.category]} · à {formatKm(stop.distanceFromTrailKm)} du
                       départ
                     </p>
                   </div>
-                  <Badge variant="outline" className="shrink-0 tabular-nums text-[11px]">
+                  <Chip variant="tertiary" className="shrink-0 tabular-nums text-[11px]">
                     +{stop.detourMin} min
-                  </Badge>
+                  </Chip>
                 </button>
               );
             })}
 
             {bonusOptions.length === 0 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted">
                 Aucune étape bonus cataloguée à moins de 15 min de détour autour de ce départ.
               </p>
             )}
@@ -302,7 +297,7 @@ export function EscapadePreparePanel({
                 variant="outline"
                 size="sm"
                 className="h-auto py-1 text-xs"
-                onClick={() => onSelectVariant(variant)}
+                onPress={() => onSelectVariant(variant)}
               >
                 {variant.name} ({formatMeters(variant.distanceMeters)})
               </Button>
@@ -327,7 +322,7 @@ export function EscapadePreparePanel({
           </div>
         )}
 
-        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-[11px] text-muted">
           <Info className="size-3.5 shrink-0" aria-hidden />
           <span>
             Sources : {draft.suggestion.provenance.sources.join(' · ')} (catalogue{' '}
@@ -341,7 +336,7 @@ export function EscapadePreparePanel({
         <Label htmlFor="escapade-notes" className="text-xs">
           Notes personnelles (facultatif)
         </Label>
-        <Textarea
+        <TextArea
           id="escapade-notes"
           rows={2}
           placeholder="Ex. parking près de l’église, boulangerie sur le retour..."
@@ -352,7 +347,7 @@ export function EscapadePreparePanel({
 
       {/* Actions */}
       <div className="flex flex-wrap gap-2 border-t pt-3">
-        <Button type="button" className="flex-1" disabled={isSaving || !draft.title.trim()} onClick={onSave}>
+        <Button type="button" className="flex-1" isDisabled={isSaving || !draft.title.trim()} onPress={onSave}>
           <Bookmark className="size-4" aria-hidden />
           {isSaving
             ? 'Enregistrement...'
@@ -363,8 +358,8 @@ export function EscapadePreparePanel({
         <Button
           type="button"
           variant="outline"
-          disabled={isSaving || !draft.title.trim()}
-          onClick={onOpenAddToTrip}
+          isDisabled={isSaving || !draft.title.trim()}
+          onPress={onOpenAddToTrip}
         >
           <CalendarPlus className="size-4" aria-hidden />
           Ajouter à un voyage

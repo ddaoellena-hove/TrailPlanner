@@ -69,7 +69,7 @@ L'e2e écrit dans `.e2e-trips/` et neutralise `OBSIDIAN_VAULT_DIR`, `ORS_API_KEY
 ## Structure
 
 ```
-src/        front React : pages/, components/ (ui/ = shadcn), lib/ (api, hooks, libellés)
+src/        front React : pages/, components/ (HeroUI v3), lib/ (api, hooks, libellés)
 server/     API Hono, seule couche qui touche le disque et les services externes
 shared/     schémas zod et fonctions de calcul pures, testées unitairement
 e2e/        parcours Playwright
@@ -79,6 +79,8 @@ trips/      données utilisateur
 
 | Sujet | Fichiers |
 | --- | --- |
+| Logo et favicon web | `public/itinera.svg` |
+| Icône du Dock macOS pour la future version Electron | `electron/resources/icon.png` |
 | Modèle de données | `shared/schema.ts` |
 | Stockage | `server/db.ts` (SQLite `better-sqlite3` + Kysely), `server/trip-store.ts`, `server/settings-store.ts` |
 | Routes | `server/app.ts` |

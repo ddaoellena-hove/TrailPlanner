@@ -1,9 +1,8 @@
+import { Button, Input, Label } from '@heroui/react';
+import { buttonVariants } from '@heroui/styles';
 import { MessageSquareText, Plus, Star, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { MapLinkField } from '@/components/MapLinkField';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useSaveSettings, useSettings } from '@/lib/hooks';
 import {
   stationFromLink,
@@ -45,32 +44,31 @@ export function FavoriteStations({ onAdd }: { onAdd: (station: FavoriteStation) 
                 <span className="truncate">{station.name}</span>
               </span>
               <span className="flex shrink-0">
-                <Button asChild variant="ghost" size="icon" className="size-8">
-                  <a
-                    href={stationReviewsUrl(station)}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`Avis Google Maps de ${station.name}`}
-                    title="Avis Google Maps"
-                  >
-                    <MessageSquareText aria-hidden />
-                  </a>
-                </Button>
+                <a
+                  className={buttonVariants({ variant: 'ghost', isIconOnly: true, className: 'size-8' })}
+                  href={stationReviewsUrl(station)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Avis Google Maps de ${station.name}`}
+                  title="Avis Google Maps"
+                >
+                  <MessageSquareText aria-hidden />
+                </a>
                 <Button
                   variant="ghost"
-                  size="icon"
+                  isIconOnly
                   className="size-8"
                   aria-label={`Ajouter ${station.name} au voyage`}
-                  onClick={() => onAdd(station)}
+                  onPress={() => onAdd(station)}
                 >
                   <Plus aria-hidden />
                 </Button>
                 <Button
                   variant="ghost"
-                  size="icon"
+                  isIconOnly
                   className="size-8"
                   aria-label={`Retirer ${station.name} des favoris`}
-                  onClick={() => toggle(station)}
+                  onPress={() => toggle(station)}
                 >
                   <Trash2 aria-hidden />
                 </Button>

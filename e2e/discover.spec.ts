@@ -168,7 +168,7 @@ test('lier une sortie du Journal à l’escapade, comparer prévu / réalisé et
 
   // Proposition d'escapade correspondante -> clic sur Lier -> tableau Prévu / Réalisé.
   const escapadeSection = sheet.getByRole('region', { name: 'Escapade prévue' });
-  await expect(escapadeSection.getByText('Escapade Falaises & Château')).toBeVisible();
+  await expect(escapadeSection.getByText('« Escapade Falaises & Château »', { exact: true })).toBeVisible();
   await escapadeSection.getByRole('button', { name: 'Lier', exact: true }).first().click();
 
   await expect(escapadeSection.getByRole('columnheader', { name: 'Prévu' })).toBeVisible();

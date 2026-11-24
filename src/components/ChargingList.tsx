@@ -1,8 +1,8 @@
+import { Button, Label } from '@heroui/react';
+import { buttonVariants } from '@heroui/styles';
 import { MessageSquareText, Plus, Star } from 'lucide-react';
 import { LabeledSelect } from '@/components/HikeSelects';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { SwitchControl } from '@/components/ToggleControls';
 import { useRankedStations, useSaveSettings, useSettings } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { stationReviewsUrl, toggleFavoriteStation } from '../../shared/charging-networks';
@@ -43,43 +43,43 @@ export function ChargingList({
         <Label htmlFor="charging-favorites" className="font-normal">
           Mes réseaux uniquement
         </Label>
-        <Switch
+        <SwitchControl
           id="charging-favorites"
-          checked={settings.favoriteNetworksOnly ?? false}
-          onCheckedChange={(favoriteNetworksOnly) =>
+          isSelected={settings.favoriteNetworksOnly ?? false}
+          onChange={(favoriteNetworksOnly) =>
             save.mutate({ ...settings, favoriteNetworksOnly })
           }
         />
       </div>
       {stations.isFetching && !stations.data && (
-        <p className="text-sm text-muted-foreground">Recherche des bornes…</p>
+        <p className="text-sm text-muted">Recherche des bornes…</p>
       )}
       {stations.isError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           {stations.error.message}
         </p>
       )}
       {stations.data && stations.stations.length === 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted">
           Aucune borne trouvée. Ajoutez des étapes, baissez la puissance ou élargissez aux autres
           réseaux.
         </p>
       )}
       {stations.data?.incomplete && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted">
           Le service des bornes est lent : certaines zones n'ont pas répondu, la liste peut être
           partielle.
         </p>
       )}
       {shown.length > 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted">
           {stations.stations.length} bornes sur la carte : étoiles jaunes pour vos favorites, orange pour vos
           réseaux, vert pour les autres
           {stations.stations.length > LIST_LIMIT && ` · les ${LIST_LIMIT} premières ici`}
         </p>
       )}
       {stations.stations.some(({ id }) => id.startsWith('ocm-')) && (
-        <p className="text-xs text-muted-foreground">Bornes Electra : Open Charge Map.</p>
+        <p className="text-xs text-muted">Bornes Electra : Open Charge Map.</p>
       )}
       <ul className="grid gap-2">
         {shown.map((station) => (
@@ -95,27 +95,26 @@ export function ChargingList({
                 )}
                 <span className="truncate">{station.name}</span>
               </p>
-              <p className="text-xs text-muted-foreground">{formatStation(station)}</p>
+              <p className="text-xs text-muted">{formatStation(station)}</p>
             </div>
             <span className="flex shrink-0 gap-1">
-              <Button asChild variant="ghost" size="icon" className="size-8">
-                <a
-                  href={stationReviewsUrl(station)}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Avis Google Maps de ${station.name}`}
-                  title="Avis Google Maps"
-                >
-                  <MessageSquareText aria-hidden />
-                </a>
-              </Button>
+              <a
+                className={buttonVariants({ variant: 'ghost', isIconOnly: true, className: 'size-8' })}
+                href={stationReviewsUrl(station)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Avis Google Maps de ${station.name}`}
+                title="Avis Google Maps"
+              >
+                <MessageSquareText aria-hidden />
+              </a>
               <Button
                 variant="ghost"
-                size="icon"
+                isIconOnly
                 className="size-8"
                 aria-pressed={station.starred}
                 aria-label={`${station.name} en favori`}
-                onClick={() =>
+                onPress={() =>
                   save.mutate({
                     ...settings,
                     favoriteStations: toggleFavoriteStation(
@@ -132,10 +131,10 @@ export function ChargingList({
               </Button>
               <Button
                 variant="outline"
-                size="icon"
+                isIconOnly
                 className="size-8"
                 aria-label={`Ajouter ${station.name} au voyage`}
-                onClick={() => onAdd(station)}
+                onPress={() => onAdd(station)}
               >
                 <Plus aria-hidden />
               </Button>

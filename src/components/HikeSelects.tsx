@@ -1,11 +1,4 @@
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { SelectField } from '@/components/SelectField';
 import { DOG_LABELS, KIND_LABELS } from '@/lib/labels';
 import type { Hike } from '../../shared/schema';
 
@@ -23,21 +16,13 @@ export function LabeledSelect<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Select value={value} onValueChange={(next) => onChange(next as T)}>
-        <SelectTrigger id={id} className="[&>span]:min-w-0 [&>span]:truncate">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent className="max-w-[min(32rem,calc(100vw-2rem))]">
-          {(Object.keys(options) as T[]).map((option) => (
-            <SelectItem key={option} value={option}>
-              {options[option]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <SelectField
+      id={id}
+      label={label}
+      value={value}
+      options={(Object.keys(options) as T[]).map((id) => ({ id, label: options[id] }))}
+      onChange={onChange}
+    />
   );
 }
 

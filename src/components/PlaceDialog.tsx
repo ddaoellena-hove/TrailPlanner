@@ -1,20 +1,10 @@
+import { Button, Input, Label, Modal, TextArea } from '@heroui/react';
 import { type FormEvent, useState } from 'react';
 import { AddressField } from '@/components/AddressField';
 import { LabeledSelect } from '@/components/HikeSelects';
 import { MapLinkField } from '@/components/MapLinkField';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { CheckControl } from '@/components/ToggleControls';
+import { ModalFrame } from '@/components/ModalFrame';
 import { BOOKING_LABELS, PLACE_TYPE_LABELS } from '@/lib/labels';
 import type { LatLng, Place, PlaceType } from '../../shared/schema';
 
@@ -85,141 +75,137 @@ export function PlaceDialog({
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <form onSubmit={(event) => void submit(event)} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>{place ? 'Modifier le lieu' : 'Nouveau lieu'}</DialogTitle>
-            <DialogDescription>
-              {initialLocation ? 'Position choisie sur la carte.' : 'Hébergement, recharge, ravitaillement, parking ou point d’intérêt.'}
-            </DialogDescription>
-          </DialogHeader>
+    <ModalFrame
+      isOpen
+      onOpenChange={(open) => !open && onClose()}
+      title={place ? 'Modifier le lieu' : 'Nouveau lieu'}
+      description={initialLocation ? 'Position choisie sur la carte.' : 'Hébergement, recharge, ravitaillement, parking ou point d’intérêt.'}
+    >
+      <form onSubmit={(event) => void submit(event)} className="grid gap-4">
+        <LabeledSelect
+          id="place-type"
+          label="Type de lieu"
+          value={type}
+          options={PLACE_TYPE_LABELS}
+          onChange={setType}
+        />
 
-          <LabeledSelect
-            id="place-type"
-            label="Type de lieu"
-            value={type}
-            options={PLACE_TYPE_LABELS}
-            onChange={setType}
+        <div className="grid gap-1.5">
+          <Label htmlFor="place-name">Nom du lieu</Label>
+          <Input
+            id="place-name"
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
           />
+        </div>
 
-          <div className="grid gap-1.5">
-            <Label htmlFor="place-name">Nom du lieu</Label>
-            <Input
-              id="place-name"
-              required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </div>
+        <AddressField
+          id="place-address"
+          label="Adresse"
+          placeholder={location ? "Laisser vide pour garder la position" : 'Gap, 05000'}
+          onType={() => setLocation(place?.location ?? initialLocation ?? null)}
+          onSelect={(result) => {
+            setLocation(result.location);
+            setName((current) => current || result.label);
+          }}
+        />
 
-          <AddressField
-            id="place-address"
-            label="Adresse"
-            placeholder={location ? "Laisser vide pour garder la position" : 'Gap, 05000'}
-            onType={() => setLocation(place?.location ?? initialLocation ?? null)}
-            onSelect={(result) => {
-              setLocation(result.location);
-              setName((current) => current || result.label);
-            }}
+        <MapLinkField
+          onResolved={(result) => {
+            setLocation(result.location);
+            setName((current) => current || result.name);
+            setUrl((current) => current || result.url);
+          }}
+          onClear={() => setLocation(place?.location ?? initialLocation ?? null)}
+        />
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="place-url">Lien</Label>
+          <Input
+            id="place-url"
+            type="url"
+            placeholder="https://…"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
           />
+        </div>
 
-          <MapLinkField
-            onResolved={(result) => {
-              setLocation(result.location);
-              setName((current) => current || result.name);
-              setUrl((current) => current || result.url);
-            }}
-            onClear={() => setLocation(place?.location ?? initialLocation ?? null)}
-          />
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="place-url">Lien</Label>
-            <Input
-              id="place-url"
-              type="url"
-              placeholder="https://…"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-            />
-          </div>
-
-          {isLodging && (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="place-price">Prix par nuit (€)</Label>
-                  <Input
-                    id="place-price"
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={price}
-                    onChange={(event) => setPrice(event.target.value)}
-                  />
-                </div>
-                <LabeledSelect
-                  id="place-booking"
-                  label="Réservation"
-                  value={bookingStatus}
-                  options={BOOKING_OPTIONS}
-                  onChange={setBookingStatus}
+        {isLodging && (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label htmlFor="place-price">Prix par nuit (€)</Label>
+                <Input
+                  id="place-price"
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
                 />
               </div>
               <LabeledSelect
-                id="place-dog"
-                label="Politique chiens du lieu"
-                value={dogPolicy}
-                options={DOG_OPTIONS}
-                onChange={setDogPolicy}
+                id="place-booking"
+                label="Réservation"
+                value={bookingStatus}
+                options={BOOKING_OPTIONS}
+                onChange={setBookingStatus}
               />
-              {electricVehicle && (
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="place-charges"
-                    checked={chargesOvernight}
-                    onCheckedChange={(checked) => setChargesOvernight(checked === true)}
-                  />
-                  <Label htmlFor="place-charges">Recharge à 100 % pendant la nuit</Label>
-                </div>
-              )}
-            </>
-          )}
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="place-notes">Notes du lieu</Label>
-            <Textarea
-              id="place-notes"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-          </div>
-
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-
-          <DialogFooter className="sm:justify-between">
-            {place ? (
-              <Button type="button" variant="destructive" onClick={() => onDelete(place.id)}>
-                Supprimer
-              </Button>
-            ) : (
-              <span />
-            )}
-            <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={onClose}>
-                Annuler
-              </Button>
-              <Button type="submit" disabled={saving}>
-                Enregistrer
-              </Button>
             </div>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            <LabeledSelect
+              id="place-dog"
+              label="Politique chiens du lieu"
+              value={dogPolicy}
+              options={DOG_OPTIONS}
+              onChange={setDogPolicy}
+            />
+            {electricVehicle && (
+              <div className="flex items-center gap-2">
+                <CheckControl
+                  id="place-charges"
+                  isSelected={chargesOvernight}
+                  onChange={setChargesOvernight}
+                />
+                <Label htmlFor="place-charges">Recharge à 100 % pendant la nuit</Label>
+              </div>
+            )}
+          </>
+        )}
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="place-notes">Notes du lieu</Label>
+          <TextArea
+            id="place-notes"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </div>
+
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+
+        <Modal.Footer className="sm:justify-between">
+          {place ? (
+            <Button type="button" variant="danger" onPress={() => onDelete(place.id)}>
+              Supprimer
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" onPress={onClose}>
+              Annuler
+            </Button>
+            <Button type="submit" isDisabled={saving}>
+              Enregistrer
+            </Button>
+          </div>
+        </Modal.Footer>
+      </form>
+    </ModalFrame>
   );
 }

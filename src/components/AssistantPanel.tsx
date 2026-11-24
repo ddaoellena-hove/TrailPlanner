@@ -1,12 +1,9 @@
+import { Button, Card, Disclosure, TextArea } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Send } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { ProposalCard } from '@/components/ProposalCard';
 import { DEFAULT_ASSISTANT_BUDGET_USD } from '@/components/SettingsDialog';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Textarea } from '@/components/ui/textarea';
 import { api, type AssistantEvent, type Proposal } from '@/lib/api';
 import { useSettings } from '@/lib/hooks';
 import { ASSISTANT_LABELS } from '@/lib/labels';
@@ -86,27 +83,29 @@ export function AssistantPanel({
 
   return (
     <Card>
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="group flex w-full items-center justify-between text-left">
-          <CardHeader className="flex-1">
-            <CardTitle className="text-base">Assistant</CardTitle>
-          </CardHeader>
-          <ChevronDown
-            className="mr-6 size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
-            aria-hidden
-          />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <CardContent className="grid gap-3">
+      <Disclosure isExpanded={open} onExpandedChange={setOpen}>
+        <Disclosure.Heading>
+          <Button slot="trigger" variant="ghost" className="group h-auto w-full justify-between rounded-none px-0 text-left">
+            <Card.Header className="flex-1">
+              <Card.Title className="text-base">Assistant</Card.Title>
+            </Card.Header>
+            <ChevronDown
+              className="mr-6 size-4 text-muted transition-transform group-aria-expanded:rotate-180"
+              aria-hidden
+            />
+          </Button>
+        </Disclosure.Heading>
+        <Disclosure.Content>
+          <Card.Content className="grid gap-3">
             {health.data && !available && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted">
                 Assistant désactivé : renseignez ANTHROPIC_API_KEY, ou OPENAI_API_KEY et
                 OPENAI_MODEL, dans .env, puis relancez le serveur. Son usage est payant.
               </p>
             )}
             {available && (
               <>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted">
                   Modèle : {label?.name}. Le contenu du voyage est envoyé à {label?.company} à
                   chaque message. L'assistant propose, vous décidez : rien ne change sans votre
                   clic.
@@ -126,7 +125,7 @@ export function AssistantPanel({
                       }
                       if (entry.kind === 'error') {
                         return (
-                          <p key={index} role="alert" className="text-destructive">
+                          <p key={index} role="alert" className="text-danger">
                             {entry.text}
                           </p>
                         );
@@ -136,7 +135,7 @@ export function AssistantPanel({
                           key={index}
                           className={
                             entry.kind === 'user'
-                              ? 'justify-self-end rounded-md bg-accent px-3 py-1.5 whitespace-pre-wrap'
+                              ? 'justify-self-end rounded-md bg-default px-3 py-1.5 whitespace-pre-wrap'
                               : 'whitespace-pre-wrap'
                           }
                         >
@@ -147,19 +146,19 @@ export function AssistantPanel({
                   </div>
                 )}
                 {busy && (
-                  <p role="status" className="text-sm text-muted-foreground">
+                  <p role="status" className="text-sm text-muted">
                     {status ?? 'Réflexion…'}
                   </p>
                 )}
                 <form onSubmit={(event) => void send(event)} className="grid gap-2">
-                  <Textarea
+                  <TextArea
                     aria-label="Votre demande"
                     placeholder="J2 est trop chargé, rééquilibre le voyage"
                     value={message}
                     onChange={(event) => setMessage(event.target.value)}
                   />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground tabular-nums">
+                    <span className="text-xs text-muted tabular-nums">
                       {costUsd === null && 'Coût non calculé pour ce modèle'}
                       {costUsd !== null &&
                         costUsd > 0 &&
@@ -168,7 +167,7 @@ export function AssistantPanel({
                         costUsd >= budget &&
                         ` · au-delà de votre seuil de ${budget} $`}
                     </span>
-                    <Button type="submit" size="sm" disabled={busy || !message.trim()}>
+                    <Button type="submit" size="sm" isDisabled={busy || !message.trim()}>
                       <Send aria-hidden />
                       Envoyer
                     </Button>
@@ -176,9 +175,9 @@ export function AssistantPanel({
                 </form>
               </>
             )}
-          </CardContent>
-        </CollapsibleContent>
-      </Collapsible>
+          </Card.Content>
+        </Disclosure.Content>
+      </Disclosure>
     </Card>
   );
 }

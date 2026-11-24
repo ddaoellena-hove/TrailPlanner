@@ -1,11 +1,9 @@
+import { Button, Input, Label, Tooltip } from '@heroui/react';
 import { ChevronDown, ChevronUp, MapPin, Search, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { AddressField } from '@/components/AddressField';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Slider } from '@/components/ui/slider';
-import { Switch } from '@/components/ui/switch';
+import { RangeSlider } from '@/components/RangeSlider';
+import { SwitchControl } from '@/components/ToggleControls';
 import type { DiscoveryIntent, EscapadeOrigin } from '../../shared/schema';
 
 export type DiscoverFilterState = {
@@ -52,7 +50,7 @@ export function DiscoverFilters({
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   return (
-    <div className="grid gap-4 rounded-lg border bg-card p-4">
+    <div className="grid gap-4 rounded-lg border bg-surface p-4">
       <div className="grid gap-2">
         <div className="flex items-end gap-2">
           <div className="flex-1">
@@ -71,20 +69,22 @@ export function DiscoverFilters({
               }
             />
           </div>
-          <Button
-            type="button"
-            variant={pickOriginMode ? 'default' : 'outline'}
-            size="icon"
-            aria-label="Choisir le départ sur la carte"
-            title="Choisir le départ sur la carte"
-            onClick={onTogglePickOrigin}
-          >
-            <MapPin className="size-4" aria-hidden />
-          </Button>
+          <Tooltip>
+            <Button
+              type="button"
+              variant={pickOriginMode ? 'primary' : 'outline'}
+              isIconOnly
+              aria-label="Choisir le départ sur la carte"
+              onPress={onTogglePickOrigin}
+            >
+              <MapPin className="size-4" aria-hidden />
+            </Button>
+            <Tooltip.Content>Choisir le départ sur la carte</Tooltip.Content>
+          </Tooltip>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">Accès rapide :</span>
+          <span className="text-xs text-muted">Accès rapide :</span>
           {ORIGIN_PRESETS.map((preset) => (
             <Button
               key={preset.name}
@@ -92,7 +92,7 @@ export function DiscoverFilters({
               size="sm"
               className="h-7 px-2 text-xs"
               variant={value.origin.name === preset.name ? 'secondary' : 'ghost'}
-              onClick={() => onChange({ ...value, origin: preset })}
+              onPress={() => onChange({ ...value, origin: preset })}
             >
               {preset.name}
             </Button>
@@ -101,22 +101,15 @@ export function DiscoverFilters({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <Label htmlFor="discover-drive">Route max</Label>
-            <span className="font-medium tabular-nums">{value.maxDriveMin} min</span>
-          </div>
-          <Slider
-            id="discover-drive"
-            min={15}
-            max={120}
-            step={5}
-            value={[value.maxDriveMin]}
-            onValueChange={([next]) =>
-              next !== undefined && onChange({ ...value, maxDriveMin: next })
-            }
-          />
-        </div>
+        <RangeSlider
+          label="Route max"
+          output={`${value.maxDriveMin} min`}
+          minValue={15}
+          maxValue={120}
+          step={5}
+          value={value.maxDriveMin}
+          onChange={(maxDriveMin) => onChange({ ...value, maxDriveMin })}
+        />
 
         <div className="grid grid-cols-2 gap-2">
           <div className="grid gap-1">
@@ -161,20 +154,19 @@ export function DiscoverFilters({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <Switch
-            checked={value.withDog}
-            onCheckedChange={(checked) => onChange({ ...value, withDog: checked })}
-          />
+        <SwitchControl
+          isSelected={value.withDog}
+          onChange={(checked) => onChange({ ...value, withDog: checked })}
+        >
           Avec chien
-        </label>
+        </SwitchControl>
 
         <Button
           type="button"
           variant="ghost"
           size="sm"
           className="h-7 px-2 text-xs"
-          onClick={() => setAdvancedOpen((open) => !open)}
+          onPress={() => setAdvancedOpen((open) => !open)}
         >
           Envies & limites
           {advancedOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
@@ -185,27 +177,21 @@ export function DiscoverFilters({
         <div className="grid gap-3 border-t pt-3">
           <div className="grid gap-2.5 sm:grid-cols-2">
             {INTENT_ITEMS.map(({ key, label }) => (
-              <div key={key} className="grid gap-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">{label}</span>
-                  <span className="tabular-nums font-medium">
-                    {Math.round(value.intent[key] * 100)} %
-                  </span>
-                </div>
-                <Slider
-                  min={0}
-                  max={100}
-                  step={10}
-                  value={[Math.round(value.intent[key] * 100)]}
-                  onValueChange={([pct]) =>
-                    pct !== undefined &&
-                    onChange({
-                      ...value,
-                      intent: { ...value.intent, [key]: pct / 100 },
-                    })
-                  }
-                />
-              </div>
+              <RangeSlider
+                key={key}
+                label={label}
+                output={`${Math.round(value.intent[key] * 100)} %`}
+                minValue={0}
+                maxValue={100}
+                step={10}
+                value={Math.round(value.intent[key] * 100)}
+                onChange={(pct) =>
+                  onChange({
+                    ...value,
+                    intent: { ...value.intent, [key]: pct / 100 },
+                  })
+                }
+              />
             ))}
           </div>
 
@@ -258,15 +244,15 @@ export function DiscoverFilters({
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="button" className="flex-1" disabled={isSearching} onClick={onSearch}>
+        <Button type="button" className="flex-1" isDisabled={isSearching} onPress={onSearch}>
           <Search className="size-4" aria-hidden />
           {isSearching ? 'Recherche...' : 'Explorer'}
         </Button>
         <Button
           type="button"
           variant="outline"
-          disabled={isSearching}
-          onClick={onSurprise}
+          isDisabled={isSearching}
+          onPress={onSurprise}
         >
           <Sparkles className="size-4" aria-hidden />
           Surprends-moi

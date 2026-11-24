@@ -1,6 +1,5 @@
+import { Input, Label } from '@heroui/react';
 import { type ReactNode, useState } from 'react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { DEFAULT_CONSUMPTION_KWH_PER_100KM } from '../../shared/battery';
 import { VehicleSchema, type Trip } from '../../shared/schema';
 
@@ -17,7 +16,7 @@ function NumberField({
 }) {
   return (
     <div className="grid gap-1">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
+      <Label htmlFor={id} className="text-xs text-muted">
         {label}
       </Label>
       <Input
@@ -87,7 +86,7 @@ export function VehicleFields({ trip, onSave }: { trip: Trip; onSave: (trip: Tri
         />
       </div>
       {invalid && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           Le niveau va de 0 à 100 %, la batterie et la consommation doivent être positives.
         </p>
       )}

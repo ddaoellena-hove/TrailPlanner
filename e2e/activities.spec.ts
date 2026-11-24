@@ -219,7 +219,7 @@ test('exporter un voyage et une sortie vers un vault Obsidian', async ({ page })
   const sheet = page.getByRole('dialog', { name: 'Voltaire avec Rémi' });
   await sheet.getByRole('button', { name: 'Obsidian', exact: true }).click();
   const actDialog = page.getByRole('dialog', { name: 'Exporter la sortie vers Obsidian' });
-  await actDialog.getByRole('combobox', { name: 'Projet lié (optionnel)' }).click();
+  await actDialog.getByRole('button', { name: /Projet lié \(optionnel\)/ }).click();
   await page.getByRole('option', { name: /Road trip Normandie/ }).click();
   await expect(actDialog).toContainText('[[Projects/Road trip Normandie|Road trip Normandie]]');
   await actDialog.getByRole('button', { name: 'Exporter dans Sport/' }).click();

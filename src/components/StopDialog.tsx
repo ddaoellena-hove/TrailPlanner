@@ -1,17 +1,8 @@
+import { Button, Input, Label, Modal } from '@heroui/react';
 import { type FormEvent, useState } from 'react';
 import { AddressField } from '@/components/AddressField';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { ModalFrame } from '@/components/ModalFrame';
+import { SwitchControl } from '@/components/ToggleControls';
 import type { Hike, LatLng, Place, StopPlaces } from '../../shared/schema';
 
 export type StopValues = {
@@ -104,145 +95,140 @@ export function StopDialog({
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <form onSubmit={(event) => void submit(event)} className="grid gap-5">
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>
-              Le trajet part du lieu de séjour de l'étape précédente, sauf si vous indiquez un
-              autre départ.
-            </DialogDescription>
-          </DialogHeader>
+    <ModalFrame
+      isOpen
+      onOpenChange={(open) => !open && onClose()}
+      title={title}
+      description="Le trajet part du lieu de séjour de l'étape précédente, sauf si vous indiquez un autre départ."
+    >
+      <form onSubmit={(event) => void submit(event)} className="grid gap-5">
+        {!editing && (
+          <div className="flex items-center gap-2">
+            <SwitchControl id="stop-trail" isSelected={withTrail} onChange={setWithTrail} />
+            <Label htmlFor="stop-trail">Étape avec trail</Label>
+          </div>
+        )}
 
-          {!editing && (
+        <section className="grid gap-3">
+          <div className="flex items-center gap-2">
+            <SwitchControl
+              id="stop-from-previous"
+              isSelected={fromPreviousStay}
+              onChange={setFromPreviousStay}
+            />
+            <Label htmlFor="stop-from-previous">
+              Partir du lieu de séjour de l'étape précédente
+            </Label>
+          </div>
+          {!fromPreviousStay && (
+            <AddressField
+              id="stop-departure"
+              label="Lieu de départ"
+              initialValue={departure?.name}
+              placeholder="Lyon"
+              onType={() => setDepartureLocation(departure?.location ?? null)}
+              onSelect={(result) => {
+                setDepartureLocation(result.location);
+                setDepartureLabel(result.label);
+              }}
+            />
+          )}
+        </section>
+
+        {withTrail && (
+          <section className="grid gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor="stop-url">Lien AllTrails</Label>
+              <Input
+                id="stop-url"
+                type="url"
+                placeholder="https://www.alltrails.com/fr/randonnee/…"
+                value={alltrailsUrl}
+                onChange={(event) => setAlltrailsUrl(event.target.value)}
+              />
+            </div>
+            {!editing && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="stop-gpx">Fichier GPX</Label>
+                <Input
+                  id="stop-gpx"
+                  type="file"
+                  accept=".gpx"
+                  required
+                  onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                />
+              </div>
+            )}
+            <div className="grid gap-1.5">
+              <Label htmlFor="stop-name">Nom de la rando</Label>
+              <Input
+                id="stop-name"
+                required={editing}
+                placeholder="Repris du GPX si vide"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
+          </section>
+        )}
+
+        <section className="grid gap-3">
+          {withTrail && (
             <div className="flex items-center gap-2">
-              <Switch id="stop-trail" checked={withTrail} onCheckedChange={setWithTrail} />
-              <Label htmlFor="stop-trail">Étape avec trail</Label>
+              <SwitchControl id="stop-has-stay" isSelected={hasStay} onChange={setHasStay} />
+              <Label htmlFor="stop-has-stay">Lieu de séjour après cette étape</Label>
             </div>
           )}
-
-          <section className="grid gap-3">
-            <div className="flex items-center gap-2">
-              <Switch
-                id="stop-from-previous"
-                checked={fromPreviousStay}
-                onCheckedChange={setFromPreviousStay}
-              />
-              <Label htmlFor="stop-from-previous">
-                Partir du lieu de séjour de l'étape précédente
-              </Label>
-            </div>
-            {!fromPreviousStay && (
+          {stayVisible && (
+            <>
               <AddressField
-                id="stop-departure"
-                label="Lieu de départ"
-                initialValue={departure?.name}
-                placeholder="Lyon"
-                onType={() => setDepartureLocation(departure?.location ?? null)}
+                id="stop-stay"
+                label="Adresse du séjour"
+                placeholder={stay ? "Laisser vide pour garder l'adresse actuelle" : 'Gap, 05000'}
+                onType={() => setStayLocation(stay?.location ?? null)}
                 onSelect={(result) => {
-                  setDepartureLocation(result.location);
-                  setDepartureLabel(result.label);
+                  setStayLocation(result.location);
+                  setStayLabel(result.label);
                 }}
               />
-            )}
-          </section>
-
-          {withTrail && (
-            <section className="grid gap-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="stop-url">Lien AllTrails</Label>
+                <Label htmlFor="stop-stay-name">Nom du séjour</Label>
                 <Input
-                  id="stop-url"
+                  id="stop-stay-name"
+                  placeholder="Repris de l'adresse si vide"
+                  value={stayName}
+                  onChange={(event) => setStayName(event.target.value)}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="stop-stay-url">Lien du séjour</Label>
+                <Input
+                  id="stop-stay-url"
                   type="url"
-                  placeholder="https://www.alltrails.com/fr/randonnee/…"
-                  value={alltrailsUrl}
-                  onChange={(event) => setAlltrailsUrl(event.target.value)}
+                  placeholder="https://… (hôtel, réservation)"
+                  value={stayUrl}
+                  onChange={(event) => setStayUrl(event.target.value)}
                 />
               </div>
-              {!editing && (
-                <div className="grid gap-1.5">
-                  <Label htmlFor="stop-gpx">Fichier GPX</Label>
-                  <Input
-                    id="stop-gpx"
-                    type="file"
-                    accept=".gpx"
-                    required
-                    onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                  />
-                </div>
-              )}
-              <div className="grid gap-1.5">
-                <Label htmlFor="stop-name">Nom de la rando</Label>
-                <Input
-                  id="stop-name"
-                  required={editing}
-                  placeholder="Repris du GPX si vide"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                />
-              </div>
-            </section>
+            </>
           )}
+        </section>
 
-          <section className="grid gap-3">
-            {withTrail && (
-              <div className="flex items-center gap-2">
-                <Switch id="stop-has-stay" checked={hasStay} onCheckedChange={setHasStay} />
-                <Label htmlFor="stop-has-stay">Lieu de séjour après cette étape</Label>
-              </div>
-            )}
-            {stayVisible && (
-              <>
-                <AddressField
-                  id="stop-stay"
-                  label="Adresse du séjour"
-                  placeholder={stay ? "Laisser vide pour garder l'adresse actuelle" : 'Gap, 05000'}
-                  onType={() => setStayLocation(stay?.location ?? null)}
-                  onSelect={(result) => {
-                    setStayLocation(result.location);
-                    setStayLabel(result.label);
-                  }}
-                />
-                <div className="grid gap-1.5">
-                  <Label htmlFor="stop-stay-name">Nom du séjour</Label>
-                  <Input
-                    id="stop-stay-name"
-                    placeholder="Repris de l'adresse si vide"
-                    value={stayName}
-                    onChange={(event) => setStayName(event.target.value)}
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="stop-stay-url">Lien du séjour</Label>
-                  <Input
-                    id="stop-stay-url"
-                    type="url"
-                    placeholder="https://… (hôtel, réservation)"
-                    value={stayUrl}
-                    onChange={(event) => setStayUrl(event.target.value)}
-                  />
-                </div>
-              </>
-            )}
-          </section>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
 
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Annuler
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {editing ? 'Enregistrer' : 'Ajouter'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        <Modal.Footer>
+          <Button type="button" variant="outline" onPress={onClose}>
+            Annuler
+          </Button>
+          <Button type="submit" isDisabled={saving}>
+            {editing ? 'Enregistrer' : 'Ajouter'}
+          </Button>
+        </Modal.Footer>
+      </form>
+    </ModalFrame>
   );
 }

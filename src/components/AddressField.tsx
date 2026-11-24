@@ -1,7 +1,6 @@
+import { Input, Label } from '@heroui/react';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { api } from '@/lib/api';
 import type { GeocodeResult } from '../../shared/schema';
 
@@ -55,24 +54,24 @@ export function AddressField({
         }}
       />
       {results.isError && open && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-danger">
           {results.error.message}
         </p>
       )}
       {open && results.data?.length === 0 && (
-        <p className="text-sm text-muted-foreground">Aucun résultat en France.</p>
+        <p className="text-sm text-muted">Aucun résultat en France.</p>
       )}
       {open && Boolean(results.data?.length) && (
         <ul
           role="listbox"
           aria-label="Suggestions d'adresses"
-          className="absolute top-full z-20 mt-1 w-full overflow-hidden rounded-md border bg-popover py-1 text-sm shadow-md"
+          className="absolute top-full z-20 mt-1 w-full overflow-hidden rounded-md border bg-overlay py-1 text-sm shadow-md"
         >
           {results.data?.map((result) => (
             <li key={result.label} role="option" aria-selected={false}>
               <button
                 type="button"
-                className="w-full px-3 py-1.5 text-left hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none"
+                className="w-full px-3 py-1.5 text-left hover:bg-default hover:text-default-foreground focus-visible:bg-default focus-visible:outline-none"
                 onClick={() => {
                   setQuery(result.label);
                   setOpen(false);

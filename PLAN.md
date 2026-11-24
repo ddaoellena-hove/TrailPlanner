@@ -1,9 +1,9 @@
-# Vagari — Plan de réalisation par phases
+# Itinera — Plan de réalisation par phases
 
 Source : `Downloads/Specs/gemini-code-*.md` (architecture D) et ses annexes SQL/TS.
-Point de départ : TrailPlanner sur `main` (≈ 22 k lignes, Hono, stockage JSON dans `trips/`, routage ORS ou IGN, fonds IGN en ligne).
+Point de départ : Itinera sur `main` (≈ 22 k lignes, Hono, stockage JSON dans `trips/`, routage ORS ou IGN, fonds IGN en ligne).
 
-**Principe : valider les données avant de toucher l'application.** Le risque de Vagari n'est pas le code mais la qualité des boucles et des scores tirés d'OSM. La phase 0 est un test isolé avec un go / no-go ; tant qu'elle n'est pas concluante, TrailPlanner reste tel quel.
+**Principe : valider les données avant de toucher l'application.** Le risque du projet n'est pas le code mais la qualité des boucles et des scores tirés d'OSM. La phase 0 est un test isolé avec un go / no-go ; tant qu’elle n’est pas concluante, l’application reste telle quelle.
 
 Effort total estimé : **16 à 24 semaines** pour une personne à plein temps (moins avec agents, sauf la phase 0 qui dépend de l'évaluation humaine).
 
@@ -11,14 +11,14 @@ Effort total estimé : **16 à 24 semaines** pour une personne à plein temps (m
 
 ## Décisions provisoires (à confirmer, voir § Questions)
 
-| Sujet | Spec Vagari | Choix provisoire | Raison |
+| Sujet | Spec d'origine | Choix provisoire | Raison |
 | --- | --- | --- | --- |
 | Serveur | Fastify | **Garder Hono** | Réécriture sans gain fonctionnel, 1–2 semaines économisées |
 | Structure | `apps/` + `packages/` | **Garder `src/` `server/` `shared/`**, ajouter `data-pipeline/` | Le monorepo n'apporte rien tant qu'il n'y a qu'une app |
 | Région pilote | non précisée | **Haute-Normandie** (Seine-Maritime + Eure) | Fixtures réelles déjà là (Vallée du Crevon), connue de David pour juger |
 | MNT | SRTM / RGE ALTI | **IGN RGE ALTI 5 m** (ouvert), repli Copernicus GLO-30 | Précision et cohérence avec les fonds IGN |
 | Fonds de carte | PMTiles local | **IGN en ligne conservé**, PMTiles OSM ajouté pour le hors-ligne | Les fonds IGN restent les meilleurs en ligne |
-| Export Obsidian | absent | **Conservé** tel quel (remplace Notion depuis le 20 nov. 2026) | Rien dans Vagari ne le remplace |
+| Export Obsidian | absent | **Conservé** tel quel (remplace Notion depuis le 20 nov. 2026) | Rien dans la spec d'origine ne le remplace |
 | Règles CLAUDE.md | — | **Toutes conservées** (pas de scraping AllTrails, GPX immuables, calculs purs dans `shared/`, une phase = une branche + une PR) | Compatibles avec la spec |
 
 ---
@@ -62,7 +62,7 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 - Stockage JSON (`trips/`, `.library/`, `.activities/`, `settings.json`) migré vers **SQLite** (`better-sqlite3` + Kysely, `trips/itinera.db` en mode WAL, `server/db.ts`).
 - Migration unique, atomique et idempotente depuis les fichiers JSON hérités, qui restent intacts sur disque comme sauvegarde (`server/db.test.ts`).
 - Coffre GPX immuable (`trips/.gpx-vault/<sha256>.gpx` + table `gpx_vault`), alimenté par la migration et chaque import.
-- Le nom **Itinera** (déjà adopté le 20 novembre 2026) est conservé à la place de Vagari ; l'export Notion a été remplacé par Obsidian.
+- Le nom **Itinera** (adopté le 20 novembre 2026) est conservé ; l'export Notion a été remplacé par Obsidian.
 - **Démo de fin :** toutes les fonctions actuelles marchent sur SQLite ; tests unitaires et e2e verts.
 
 ## Phase 2 — Routage local GraphHopper (1–2 semaines)
@@ -113,7 +113,7 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 | # | Jalon | Durée | Démo de fin |
 | --- | --- | --- | --- |
 | V0 | Test des données | 2–3 sem | B1–B5 mesurés, décision go / no-go |
-| V1 | SQLite + renommage | 2–3 sem | Tout TrailPlanner marche sur SQLite, nommé Vagari |
+| V1 | SQLite | 2–3 sem | Tout Itinera marche sur SQLite |
 | V2 | GraphHopper | 1–2 sem | Isochrone 45 min, trajets en local |
 | V3 | Découverte | 2–3 sem | 10 suggestions expliquées pour une origine |
 | V4 | Escapades + UI | 3–4 sem | Escapade assemblée, enregistrée, ajoutée à un voyage |
@@ -130,7 +130,7 @@ Chaque jalon : une branche, une PR, lint + typecheck + tests verts, README à jo
 1. **Région pilote** : Haute-Normandie, ou une autre ?
 2. **Hono ou Fastify** : garder Hono (provisoire) ?
 3. **Monorepo** `apps/` + `packages/` maintenant, ou plus tard s'il y a une seconde app ?
-4. **Voyages et escapades** : Vagari vise la sortie d'une journée ; TrailPlanner planifie des road trips de plusieurs jours. Les deux coexistent-ils (provisoire : oui, une escapade peut entrer dans un voyage) ?
+4. **Voyages et escapades** : Les escapades visent la sortie d’une journée ; les voyages planifient des road trips de plusieurs jours. Les deux coexistent-ils (provisoire : oui, une escapade peut entrer dans un voyage) ?
 5. **Tellus** (`tellus_specifications_…md`, données immobilières et territoriales normandes) : projet séparé, ou à fusionner ? Il partage SQLite + DuckDB.
 6. **Hors France** : GraphHopper et OSM marchent partout, mais l'IGN (fonds, géocodage, MNT) non. La France suffit-elle ?
 7. **Benchmarks** : les seuils B1–B5 proposés ci-dessus conviennent-ils ?

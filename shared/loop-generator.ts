@@ -1,6 +1,6 @@
 /**
  * Génération pure de boucles pédestres à partir du graphe de chemins OSM
- * (étape 4b de VAGARI-PLAN.md). Complète les relations OSM balisées là où
+ * (étape 4b de PLAN.md). Complète les relations OSM balisées là où
  * elles manquent (ex. Eure, Pays de Caux) sans jamais masquer leur origine.
  */
 import type { DogAccess, Surface } from './catalog';

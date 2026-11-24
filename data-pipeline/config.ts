@@ -3,7 +3,7 @@ import path from 'node:path';
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 export const DATA_DIR = path.join(ROOT, 'data');
 
-/** Région pilote de la phase 0 (VAGARI-PLAN.md, question 1, choix provisoire). */
+/** Région pilote de la phase 0 (PLAN.md, question 1, choix provisoire). */
 export const REGION = {
   name: 'haute-normandie',
   pbfUrl: 'https://download.geofabrik.de/europe/france/haute-normandie-latest.osm.pbf',

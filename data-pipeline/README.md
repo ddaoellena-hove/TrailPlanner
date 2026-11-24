@@ -1,7 +1,7 @@
-# data-pipeline — Phase 0 de Vagari (test des données)
+# data-pipeline — Phase 0 d’Itinera (test des données)
 
 Construit un catalogue DuckDB à partir d'OpenStreetMap et de l'altimétrie IGN, puis mesure
-les benchmarks B1–B5 de `VAGARI-PLAN.md`. Indépendant de l'application : rien ici n'est
+les benchmarks B1–B5 de `PLAN.md`. Indépendant de l'application : rien ici n'est
 utilisé par `src/` ni `server/`.
 
 ## Commandes

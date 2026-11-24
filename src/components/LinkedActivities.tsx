@@ -19,10 +19,10 @@ export function LinkedActivities({ hike }: { hike: LibraryHike }) {
           <li key={activity.id}>
             <Link
               to={`/sorties?sortie=${activity.id}`}
-              className="flex flex-wrap gap-x-2 text-primary hover:underline"
+              className="flex flex-wrap gap-x-2 text-accent hover:underline"
             >
               <span>{activity.activityDate ? formatShortDate(activity.activityDate) : 'Date inconnue'}</span>
-              <span className="tabular-nums text-muted-foreground">
+              <span className="tabular-nums text-muted">
                 {formatMeters(activity.distanceMeters)}
                 {activity.durationSeconds !== null && ` · ${formatSeconds(activity.durationSeconds)}`}
               </span>
