@@ -33,7 +33,7 @@ export async function fetchGeotrekTrails(
 
   const trails: CatalogTrail[] = [];
   let url: string | null =
-    `${instance.base}/api/v2/trek?bbox=${bbox.west},${bbox.south},${bbox.east},${bbox.north}` +
+    `${instance.base}/api/v2/trek/?bbox=${bbox.west},${bbox.south},${bbox.east},${bbox.north}` +
     `&page_size=${PAGE_SIZE}`;
   try {
     for (let page = 0; url && page < MAX_PAGES; page++) {

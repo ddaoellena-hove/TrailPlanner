@@ -139,7 +139,7 @@ describe('sources de catalogue externes + composite', () => {
 
   it('GeotrekCatalogSource mappe la liste paginée de l’API v2', async () => {
     const fetchMock = vi.fn(async (url: string) => {
-      expect(url).toContain('/api/v2/trek?bbox=1,49,1.3,49.2');
+      expect(url).toContain('/api/v2/trek/?bbox=1,49,1.3,49.2');
       return new Response(JSON.stringify(GEOTREK_FIXTURE), { status: 200 });
     });
     vi.stubGlobal('fetch', fetchMock);

@@ -99,6 +99,29 @@ describe('geotrek (mapping API v2 → CatalogTrail)', () => {
     expect(t!.difficulty).toBe('moderate');
   });
 
+  it('API admin (geotrek-admin.*) : difficulty est un simple id numérique', () => {
+    const admin = {
+      id: 995106,
+      name: { fr: '10 - Vallon de la Buffe', en: '', it: '' },
+      route: 1,
+      length_2d: 14393.1,
+      ascent: 900,
+      difficulty: 4, // number, pas {id, label}
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [6.287666, 45.0528516, 1800],
+          [6.2875162, 45.0529538, 1800],
+        ],
+      },
+    };
+    const t = geotrekTrekToTrail(INSTANCE, admin);
+    expect(t).not.toBeNull();
+    expect(t!.difficulty).toBe('hard'); // id 4 > 3
+    expect(t!.kind).toBe('point-to-point'); // route = 1
+    expect(t!.distanceMeters).toBe(14393);
+  });
+
   it('liste paginée : parse results et ignore les entrées sans géométrie', () => {
     const trails = geotrekListToTrails(INSTANCE, {
       count: 2,

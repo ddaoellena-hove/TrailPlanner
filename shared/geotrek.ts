@@ -29,8 +29,13 @@ export const GeotrekTrekSchema = z
     distance: z.number().nonnegative().optional().nullable(), // mètres (ancien nom)
     ascent: z.number().optional().nullable(), // mètres
     descent: z.number().optional().nullable(), // mètres
+    /** API rando : objet {id, label localisé} ; API admin (geotrek-admin.*) : simple id numérique. */
     difficulty: z
-      .object({ id: z.number().optional(), label: LocalizedSchema.optional() })
+      .union([
+        z.number(),
+        z.string(),
+        z.object({ id: z.number().optional(), label: LocalizedSchema.optional() }),
+      ])
       .optional()
       .nullable(),
     geometry: GeoJSONLineStringSchema.optional().nullable(),
@@ -65,16 +70,23 @@ export function instanceSlug(base: string): string {
 }
 
 function mapDifficulty(trek: GeotrekTrek): Difficulty {
-  const id = trek.difficulty?.id;
+  const d = trek.difficulty;
+  const id = typeof d === 'number' ? d : typeof d === 'object' && d !== null ? d.id : undefined;
   if (id !== undefined) {
     if (id <= 2) return 'easy';
     if (id === 3) return 'moderate';
     return 'hard';
   }
-  const label = (localized(trek.difficulty?.label) ?? '').toLowerCase();
-  if (/très facile|facile|very easy|easy/.test(label)) return 'easy';
-  if (/très difficile|very hard/.test(label)) return 'hard';
-  if (/difficile|hard/.test(label)) return 'hard';
+  const label =
+    typeof d === 'string'
+      ? d
+      : typeof d === 'object' && d !== null
+        ? (localized(d.label) ?? '')
+        : '';
+  const labelLower = label.toLowerCase();
+  if (/très facile|facile|very easy|easy/.test(labelLower)) return 'easy';
+  if (/très difficile|very hard/.test(labelLower)) return 'hard';
+  if (/difficile|hard/.test(labelLower)) return 'hard';
   return 'moderate';
 }
 
