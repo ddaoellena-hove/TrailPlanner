@@ -14,18 +14,23 @@ const GeoJSONLineStringSchema = z.object({
   coordinates: z.array(z.array(z.number()).min(2)),
 });
 
-/** Entrée d'un trek Geotrek v2 (liste ou détail) : champstolérés, le reste est ignoré. */
+/** Champ localisé Geotrek v2 : string OU { fr: '…', en: '…' }. */
+const LocalizedSchema = z.union([z.string(), z.record(z.string(), z.string())]);
+
+/** Entrée d'un trek Geotrek v2 (liste ou détail) : champs tolérés, le reste est ignoré. */
 export const GeotrekTrekSchema = z
   .object({
     id: z.number().int(),
-    name: z.string().optional().nullable(),
-    route: z.string().optional().nullable(),
+    name: LocalizedSchema.optional().nullable(),
+    /** 1 = aller simple, 2 = boucle, 3 = traversée (id) ou libellé string selon versions. */
+    route: z.union([z.number(), z.string()]).optional().nullable(),
     duration: z.number().nonnegative().optional().nullable(), // heures
-    distance: z.number().nonnegative().optional().nullable(), // mètres
+    length_2d: z.number().nonnegative().optional().nullable(), // mètres (nom actuel)
+    distance: z.number().nonnegative().optional().nullable(), // mètres (ancien nom)
     ascent: z.number().optional().nullable(), // mètres
     descent: z.number().optional().nullable(), // mètres
     difficulty: z
-      .object({ id: z.number().optional(), label: z.string().optional() })
+      .object({ id: z.number().optional(), label: LocalizedSchema.optional() })
       .optional()
       .nullable(),
     geometry: GeoJSONLineStringSchema.optional().nullable(),
@@ -33,6 +38,13 @@ export const GeotrekTrekSchema = z
   })
   .passthrough();
 export type GeotrekTrek = z.infer<typeof GeotrekTrekSchema>;
+
+/** Extrait le texte d'un champ localisé ({fr, en, …} → fr, sinon en, sinon 1re valeur). */
+export function localized(value: string | Record<string, string> | null | undefined): string | null {
+  if (!value) return null;
+  if (typeof value === 'string') return value.trim() || null;
+  return value.fr?.trim() || value.en?.trim() || Object.values(value).find((v) => v.trim())?.trim() || null;
+}
 
 export const GeotrekListResponseSchema = z.object({
   count: z.number().optional(),
@@ -59,16 +71,17 @@ function mapDifficulty(trek: GeotrekTrek): Difficulty {
     if (id === 3) return 'moderate';
     return 'hard';
   }
-  const label = (trek.difficulty?.label ?? '').toLowerCase();
+  const label = (localized(trek.difficulty?.label) ?? '').toLowerCase();
   if (/très facile|facile|very easy|easy/.test(label)) return 'easy';
-  if (/difficile|hard/.test(label) && !/très/.test(label)) return 'hard';
   if (/très difficile|very hard/.test(label)) return 'hard';
+  if (/difficile|hard/.test(label)) return 'hard';
   return 'moderate';
 }
 
-function mapKind(route: string | null | undefined, points: TrackPoint[]): CatalogTrail['kind'] {
-  if (route === 'loop' || route === 'boucle') return 'loop';
-  if (route === 'one_way' || route === 'aller' || route === 'traverse') return 'point-to-point';
+function mapKind(route: number | string | null | undefined, points: TrackPoint[]): CatalogTrail['kind'] {
+  const r = typeof route === 'string' ? route.toLowerCase() : route;
+  if (r === 2 || r === 'loop' || r === 'boucle') return 'loop';
+  if (r === 1 || r === 3 || r === 'one_way' || r === 'aller' || r === 'traverse') return 'point-to-point';
   return detectKind(points);
 }
 
@@ -87,7 +100,7 @@ export function geotrekTrekToTrail(instance: GeotrekInstance, raw: unknown): Cat
     altM: c[2] ?? null,
   }));
 
-  let distanceM = trek.distance ?? 0;
+  let distanceM = trek.length_2d ?? trek.distance ?? 0;
   if (!distanceM) {
     let km = 0;
     for (let i = 1; i < points.length; i++) {
@@ -118,7 +131,7 @@ export function geotrekTrekToTrail(instance: GeotrekInstance, raw: unknown): Cat
     osmRelationId: null,
     sourceType: 'geotrek',
     sourceName: `Geotrek — ${instance.label}`,
-    name: trek.name ?? `Trek Geotrek #${trek.id}`,
+    name: localized(trek.name) ?? `Trek Geotrek #${trek.id}`,
     kind: mapKind(trek.route, points),
     distanceMeters: Math.round(distanceM),
     elevationGainMeters: gainM === null ? null : Math.round(gainM),

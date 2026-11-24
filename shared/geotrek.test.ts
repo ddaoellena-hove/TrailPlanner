@@ -71,6 +71,34 @@ describe('geotrek (mapping API v2 → CatalogTrail)', () => {
     expect(t!.elevationGainMeters).toBeNull();
   });
 
+  it('accepte le format réel de l’API v2 (name localisé {fr}, route=2, length_2d)', () => {
+    const real = {
+      id: 995106,
+      name: { fr: '10 - Vallon de la Buffe', en: '', it: '' },
+      route: 2,
+      duration: 2,
+      length_2d: 6600,
+      ascent: 433,
+      descent: 433,
+      difficulty: { id: 3, label: { fr: 'Moyen' } },
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [6.287666, 45.0528516, 1800],
+          [6.2875162, 45.0529538, 1800],
+        ],
+      },
+    };
+    const t = geotrekTrekToTrail(INSTANCE, real);
+    expect(t).not.toBeNull();
+    expect(t!.name).toBe('10 - Vallon de la Buffe');
+    expect(t!.kind).toBe('loop'); // route = 2
+    expect(t!.distanceMeters).toBe(6600); // length_2d
+    expect(t!.elevationGainMeters).toBe(433);
+    expect(t!.estimatedDurationMin).toBe(120);
+    expect(t!.difficulty).toBe('moderate');
+  });
+
   it('liste paginée : parse results et ignore les entrées sans géométrie', () => {
     const trails = geotrekListToTrails(INSTANCE, {
       count: 2,
