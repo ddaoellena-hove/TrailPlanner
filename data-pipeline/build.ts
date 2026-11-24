@@ -98,6 +98,23 @@ const counts = await rows(
   `SELECT (SELECT count(*) FROM places) AS places, (SELECT count(*) FROM h3_cells) AS cells,
           (SELECT count(*) FROM reference_trails) AS trails`,
 );
+
+// Compactage final : seules les tables lues au runtime sont conservées dans le
+// catalogue livré (reference_trails, places, catalog_meta ≈ 0,5 Go après checkpoint).
+// Les tables intermédiaires du build (géométries OSM brutes, membres de relations,
+// grille H3) alourdissaient le fichier à ~4,5 Go. Conséquence : un `--from-03`
+// ultérieur repart du catalogue final compact et doit repartir d'un build complet.
+await db.run(`
+  DROP TABLE IF EXISTS ways;
+  DROP TABLE IF EXISTS trail_members;
+  DROP TABLE IF EXISTS trail_relations;
+  DROP TABLE IF EXISTS landcover;
+  DROP TABLE IF EXISTS lines;
+  DROP TABLE IF EXISTS cells;
+  DROP TABLE IF EXISTS cell_features;
+  DROP TABLE IF EXISTS h3_cells;
+`);
+await db.run('CHECKPOINT');
 db.closeSync();
 
 await rename(tmpPath, CATALOG_PATH);
