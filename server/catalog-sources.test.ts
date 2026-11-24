@@ -7,6 +7,7 @@ import {
   CompositeCatalogSource,
   GeotrekCatalogSource,
   OsmLiveCatalogSource,
+  PdiprCatalogSource,
   type CatalogSource,
 } from './catalog-reader';
 
@@ -154,6 +155,55 @@ describe('sources de catalogue externes + composite', () => {
     expect(t.sourceName).toBe('Geotrek — Exemple');
     expect(t.name).toBe('Boucle Geotrek');
     expect(t.estimatedDurationMin).toBe(120);
+  });
+
+  it('PdiprCatalogSource interroge data.gouv.fr et mappe les ressources GeoJSON intersectant la zone', async () => {
+    const searchPayload = [
+      {
+        title: 'PDIPR du département test',
+        slug: 'pdip-test',
+        spatial: { type: 'Polygon', coordinates: [[[0.9, 48.9], [1.4, 48.9], [1.4, 49.3], [0.9, 49.3], [0.9, 48.9]]] },
+        resources: [{ url: 'https://exemple.fr/pdipr.geojson', format: 'geojson' }],
+      },
+      {
+        title: 'PDIPR ailleurs',
+        slug: 'pdip-loin',
+        spatial: { type: 'Polygon', coordinates: [[[5, 44], [6, 44], [6, 45], [5, 45], [5, 44]]] },
+        resources: [{ url: 'https://exemple.fr/loin.geojson', format: 'geojson' }],
+      },
+    ];
+    const geojson = {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: {
+            type: 'LineString',
+            coordinates: [[1.0, 49.0], [1.02, 49.01], [1.04, 49.0]],
+          },
+          properties: { id: 'P1', nom: 'Sentier officiel' },
+        },
+      ],
+    };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes('data.gouv.fr/api')) return new Response(JSON.stringify(searchPayload), { status: 200 });
+      if (url.includes('pdipr.geojson')) return new Response(JSON.stringify(geojson), { status: 200 });
+      return new Response('not found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const source = new PdiprCatalogSource(cacheDir);
+    const loaded = await source.load(ZONE);
+    expect(loaded).not.toBeNull();
+    expect(loaded!.trails).toHaveLength(1);
+    const t = loaded!.trails[0]!;
+    expect(t.sourceType).toBe('pdipr');
+    expect(t.official).toBe(true);
+    expect(t.name).toBe('Sentier officiel');
+    expect(t.sourceName).toContain('PDIPR');
+    // le dataset « ailleurs » (spatial disjoint) n'est jamais téléchargé
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(urls.some((u) => u.includes('loin.geojson'))).toBe(false);
   });
 
   it('CompositeCatalogSource déduplique : le local (osm_relation) gagne sur le live', async () => {
