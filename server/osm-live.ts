@@ -12,8 +12,9 @@ const OVERPASS_URLS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 const USER_AGENT = 'Itinera/0.1 (outil local personnel)';
-const TIMEOUT_MS = 25_000;
-const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
+const TIMEOUT_MS = 12_000;
+/** 12 h : on recache aussi les réponses vides pour ne pas re-frapper Overpass à chaque requête. */
+const FRESH_MS = 12 * 60 * 60 * 1000;
 /** Garde-fou : on ne mappe pas plus de N relations par requête. */
 const MAX_RELATIONS = 150;
 

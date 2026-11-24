@@ -95,10 +95,12 @@ export class DuckDbCatalogSource implements CatalogSource {
 
   constructor(private readonly catalogPath: string) {}
 
-  async load(): Promise<LoadedCatalog | null> {
+  async load(zone?: DiscoveryZone): Promise<LoadedCatalog | null> {
     if (!existsSync(this.catalogPath)) return null;
     const info = await stat(this.catalogPath);
-    if (this.cached && this.cached.mtimeMs === info.mtimeMs) {
+    // Le cache mémoire ne vaut que pour un chargement complet (sans zone) :
+    // avec une zone, le résultat est filtré et ne doit pas être mis en cache.
+    if (!zone && this.cached && this.cached.mtimeMs === info.mtimeMs) {
       return this.cached.data;
     }
 
@@ -122,6 +124,12 @@ export class DuckDbCatalogSource implements CatalogSource {
             demSource: 'IGN RGE ALTI',
           };
 
+      // Avec une zone, ne lire que les itinéraires dont le bbox la chevauche :
+      // le catalogue France fait 46k itinéraires, tout charger à chaque requête est trop lent.
+      const where = zone
+        ? `WHERE bbox_max_lon >= ${zone.bbox.west} AND bbox_min_lon <= ${zone.bbox.east}
+             AND bbox_max_lat >= ${zone.bbox.south} AND bbox_min_lat <= ${zone.bbox.north}`
+        : '';
       const trailReader = await conn.runAndReadAll(`
         SELECT trail_id, osm_relation_id, source_type, name, kind, distance_m,
                elevation_gain_m, elevation_loss_m, estimated_duration_min, difficulty,
@@ -129,6 +137,7 @@ export class DuckDbCatalogSource implements CatalogSource {
                start_lat, start_lon, scenic_avg, isolation_avg, heritage_avg,
                uncertainties, ST_AsGeoJSON(geom) AS geojson
         FROM reference_trails
+        ${where}
       `);
       const rawRows = trailReader.getRowObjectsJS() as RawTrailRow[];
       const trails: CatalogTrail[] = rawRows.map((r) => {
@@ -193,7 +202,7 @@ export class DuckDbCatalogSource implements CatalogSource {
       }
 
       const data: LoadedCatalog = { meta, trails, places };
-      this.cached = { mtimeMs: info.mtimeMs, data };
+      if (!zone) this.cached = { mtimeMs: info.mtimeMs, data };
       return data;
     } finally {
       conn.closeSync();
@@ -314,7 +323,11 @@ export class CompositeCatalogSource implements CatalogSource {
   constructor(private readonly sources: CatalogSource[]) {}
 
   async load(zone?: DiscoveryZone): Promise<LoadedCatalog | null> {
-    const loaded = await Promise.all(this.sources.map((s) => s.load(zone)));
+    // Timeout global par source : une source externe lente ne doit pas bloquer la réponse.
+    const SOURCE_TIMEOUT_MS = 12_000;
+    const withTimeout = (p: Promise<LoadedCatalog | null>) =>
+      Promise.race([p, new Promise<null>((resolve) => setTimeout(() => resolve(null), SOURCE_TIMEOUT_MS))]);
+    const loaded = await Promise.all(this.sources.map((s) => withTimeout(s.load(zone))));
     const present = loaded.filter((l): l is LoadedCatalog => l !== null);
     if (present.length === 0) return null;
     const local = present.find((l) => l.meta.snapshotId !== 'osm-live' && l.meta.snapshotId !== 'geotrek-live');

@@ -8,8 +8,9 @@ import { geotrekListToTrails, type GeotrekInstance } from '../shared/geotrek';
 import { cacheKey, readCache, writeCache } from './http-cache';
 
 const USER_AGENT = 'Itinera/0.1 (outil local personnel)';
-const TIMEOUT_MS = 8_000;
-const FRESH_MS = 24 * 60 * 60 * 1000;
+const TIMEOUT_MS = 5_000;
+/** 6 h : on recache aussi les réponses vides (instance hors zone) pour ne pas la re-frapper. */
+const FRESH_MS = 6 * 60 * 60 * 1000;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 
@@ -49,7 +50,8 @@ export async function fetchGeotrekTrails(
   } catch {
     // instance indisponible : on garde ce qui a été lu
   }
-  if (trails.length > 0) await writeCache(cacheDir, key, trails);
+  // On met en cache même une réponse vide : la zone peut être hors du territoire de l'instance.
+  await writeCache(cacheDir, key, trails);
   return trails;
 }
 
