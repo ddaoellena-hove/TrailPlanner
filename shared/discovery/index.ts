@@ -79,7 +79,9 @@ export function discoverTrails(
 }
 
 export * from './types';
-export { estimateDriveMinutes, isWithinReach, passesHardConstraints } from './filter';
+export { estimateDriveMinutes, isWithinReach, passesHardConstraints, zoneAround } from './filter';
+export { dedupeTrails, hausdorffKm, sameTrail, sourcePriority } from './dedupe';
+export { sourceLabel } from './explain';
 export { assessNovelty } from './novelty';
 export { scoreTrail } from './score';
 export { diversifyMmr, trailSimilarity } from './mmr';

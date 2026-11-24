@@ -1,8 +1,19 @@
 # Trails API Integration Plan — Itinera
 
-> Status: **proposed** · Branch: `feat/v5-journal` · Date: 2026-11-23
-> Scope: bring external hiking-trail sources into the `/decouvrir` discovery engine,
-> in four sequential phases. The discovery pipeline itself (`shared/discovery/`) stays unchanged.
+> Status: **phases 1 & 2 implemented** (2026-11-23, branch `feat/v5-journal`) · phases 3 & 4 proposed
+> Branch: `feat/v5-journal` · Scope: bring external hiking-trail sources into the `/decouvrir`
+> discovery engine, in four sequential phases. The discovery pipeline (`shared/discovery/`) stays unchanged.
+
+## Implementation status
+
+| Phase | Status | Delivered |
+|---|---|---|
+| 1 — OSM France-wide + live Overpass | ✅ | Multi-region Geofabrik config (`ITINERA_REGIONS`, default = France PBF, auto-download); `server/osm-live.ts` (Overpass `route=hiking` live, 7-day disk cache); `CompositeCatalogSource`; `shared/discovery/dedupe.ts` (Hausdorff < 150 m + ±20 % length, priority official > Geotrek > OSM local > live > paid); `zoneAround()` bbox passed to `POST /api/discover`; **old generated loops (`generated_loop`, ex-step 4b, `shared/loop-generator.ts`) removed** |
+| 2 — Geotrek API v2 | ✅ | `server/geotrek.ts` (paginated `/api/v2/trek?bbox=`, 24 h cache, 8 s timeout), `server/geotrek-instances.ts` (Écrins / Pilat / Haut-Jura + `GEOTREK_INSTANCES` env), pure mapping `shared/geotrek.ts`, `GeotrekCatalogSource`, `provenance.sourceName` + source chips in UI |
+| 3 — PDIPR + IGNrando' | ⬜ proposed | — |
+| 4 — Outdooractive (paid) | ⬜ proposed | — |
+
+Health: lint ✅ · typecheck ✅ · 442 unit tests ✅ (37 files).
 
 ## 1. Why
 

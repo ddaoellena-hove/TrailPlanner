@@ -19,6 +19,7 @@ import {
   formatElevationGain,
   formatMeters,
 } from '../../shared/format';
+import { sourceLabel } from '../../shared/discovery';
 import type { SuggestionResult } from '../../shared/schema';
 
 export function SuggestionCard({
@@ -53,8 +54,9 @@ export function SuggestionCard({
 
         <div className="flex flex-wrap gap-1.5 pt-1">
           <Chip variant={suggestion.sourceType === 'osm_relation' ? 'secondary' : 'tertiary'}>
-            {suggestion.sourceType === 'osm_relation' ? 'Balisée OSM' : 'Boucle générée OSM'}
+            {sourceLabel(suggestion.sourceType)}
           </Chip>
+          {suggestion.official && <Chip variant="secondary">Officiel</Chip>}
           <Chip variant="tertiary">{DIFFICULTY_LABELS[suggestion.difficulty]}</Chip>
           {suggestion.noveltyStatus === 'new' && (
             <Chip variant="secondary">Nouvelle</Chip>

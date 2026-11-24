@@ -1,7 +1,33 @@
-import type { SuggestionResult } from '../schema';
+import type { SuggestionResult, TrailSourceType } from '../schema';
 import type { CatalogMeta, CatalogTrail } from './types';
 
 const pct = (value: number) => `${Math.round(value * 100)} %`;
+
+/** Libellé court de la source, affiché sur la carte de suggestion. */
+export function sourceLabel(sourceType: TrailSourceType): string {
+  switch (sourceType) {
+    case 'osm_relation':
+      return 'Balisée OSM';
+    case 'osm_live':
+      return 'OSM (requête en direct)';
+    case 'geotrek':
+      return 'Geotrek';
+    case 'pdipr':
+      return 'Officiel PDIPR';
+    case 'ignrando':
+      return 'Officiel IGNrando';
+    case 'outdooractive':
+      return 'Outdooractive';
+  }
+}
+
+const SOURCE_POSITIVE: Partial<Record<TrailSourceType, string>> = {
+  osm_relation: 'Itinéraire pédestre balisé dans OpenStreetMap',
+  osm_live: 'Itinéraire pédestre référencé dans OpenStreetMap',
+  geotrek: 'Itinéraire publié par un portail Geotrek (parc, département)',
+  pdipr: 'Itinéraire inscrit au PDIPR (officiel)',
+  ignrando: 'Itinéraire IGNrando\' (officiel)',
+};
 
 /**
  * Construit une explication factuelle (points forts, compromis, incertitudes, provenance)
@@ -24,8 +50,10 @@ export function buildExplanation(
   if (trail.pavedRatio <= 0.15) {
     positives.push(`Très peu de bitume (${pct(trail.pavedRatio)})`);
   }
-  if (trail.sourceType === 'osm_relation') {
-    positives.push('Itinéraire pédestre balisé dans OpenStreetMap');
+  const sourcePositive = SOURCE_POSITIVE[trail.sourceType];
+  if (sourcePositive) positives.push(sourcePositive);
+  if (trail.sourceType === 'osm_live' || trail.sourceType === 'geotrek') {
+    positives.push('Source externe : scores de paysage non calculés localement');
   }
   if (noveltyStatus === 'new') {
     positives.push('Secteur jamais parcouru dans « Mes sorties »');
@@ -33,9 +61,6 @@ export function buildExplanation(
 
   if (trail.pavedRatio >= 0.3) {
     tradeoffs.push(`Part de bitume notable (${pct(trail.pavedRatio)})`);
-  }
-  if (trail.sourceType === 'generated_loop') {
-    tradeoffs.push('Boucle générée sur le réseau de chemins OSM (non balisée)');
   }
   if (noveltyStatus === 'done_before') {
     tradeoffs.push('Boucle déjà parcourue dans « Mes sorties »');
@@ -58,9 +83,16 @@ export function buildExplanation(
     provenance: {
       snapshotId: meta.snapshotId,
       regionName: meta.regionName,
-      sources: ['© OpenStreetMap contributors (ODbL)', meta.demSource],
+      sources: [
+        ...(trail.sourceType === 'osm_relation' || trail.sourceType === 'osm_live'
+          ? ['© OpenStreetMap contributors (ODbL)']
+          : []),
+        ...(trail.sourceName ? [trail.sourceName] : []),
+        ...(trail.sourceType === 'osm_relation' ? [meta.demSource] : []),
+      ],
       sourceType: trail.sourceType,
       osmRelationId: trail.osmRelationId,
+      sourceName: trail.sourceName ?? undefined,
     },
   };
 }

@@ -24,7 +24,7 @@ import {
   TripSchema,
 } from '../shared/schema';
 import { computeAlerts } from '../shared/alerts';
-import { discoverTrails } from '../shared/discovery';
+import { discoverTrails, zoneAround } from '../shared/discovery';
 import {
   BONUS_CATEGORY_LABELS,
   findBonusStops,
@@ -613,7 +613,9 @@ export function createApp({
     if (!body.success) {
       return c.json({ error: body.error.issues[0]?.message ?? 'Requête de découverte invalide' }, 400);
     }
-    const loaded = await catalog.load();
+    // La zone (bbox) ne sert qu'aux sources externes (Overpass live, Geotrek).
+    const zone = zoneAround(body.data.origin, body.data.maxDriveMin);
+    const loaded = await catalog.load(zone);
     if (!loaded) {
       return c.json(
         { error: 'Catalogue absent : construisez-le d’abord avec `npm run catalog:build`' },

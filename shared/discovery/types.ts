@@ -5,6 +5,7 @@ import type {
   Escapade,
   LatLng,
   SuggestionFeedback,
+  TrailSourceType,
 } from '../schema';
 
 export type CatalogMeta = {
@@ -13,11 +14,19 @@ export type CatalogMeta = {
   demSource: string;
 };
 
-/** Sentier issu du catalogue DuckDB (`reference_trails`), indépendant de toute couche SQL. */
+/** Fenêtre géographique d'une requête de découverte, envoyée aux sources externes (live). */
+export type BBox = { south: number; west: number; north: number; east: number };
+export type DiscoveryZone = { bbox: BBox };
+
+/** Sentier issu d'une source de catalogue (DuckDB local ou API externe), indépendant de toute couche SQL. */
 export type CatalogTrail = {
   trailId: string;
   osmRelationId: number | null;
-  sourceType: 'osm_relation' | 'generated_loop';
+  sourceType: TrailSourceType;
+  /** Nom lisible de la source externe (ex. « Geotrek — Parc national des Écrins »). */
+  sourceName?: string | null;
+  /** Itinéraire officiel balisé (PDIPR, IGNrando'). */
+  official?: boolean;
   name: string | null;
   kind: 'loop' | 'out-and-back' | 'point-to-point';
   distanceMeters: number;

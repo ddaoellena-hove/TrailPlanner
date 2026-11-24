@@ -1,5 +1,5 @@
 -- Phase 0 — Extraction OSM (.osm.pbf) vers les tables du catalogue.
--- Paramètre : {{pbf}} chemin de l'extrait Geofabrik.
+-- Paramètre : {{pbf_list}} liste SQL de chemins d'extraits Geofabrik, ex. ['/data/a.osm.pbf','/data/b.osm.pbf'].
 -- Les tables `osm_*` sont intermédiaires ; `places`, `landcover`, `lines`,
 -- `trail_relations` et `trail_members` servent aux étapes suivantes.
 
@@ -10,7 +10,7 @@ CREATE OR REPLACE TEMP MACRO is_reserve(t) AS
   OR (t['boundary'] = 'protected_area' AND t['protect_class'] IN ('1', '1a', '1b', '2', '3', '4'));
 
 CREATE OR REPLACE TEMP TABLE raw AS
-SELECT kind, id, tags, refs, lat, lon, ref_roles, ref_types FROM ST_ReadOSM('{{pbf}}');
+SELECT kind, id, tags, refs, lat, lon, ref_roles, ref_types FROM ST_ReadOSM({{pbf_list}});
 
 -- Relations utiles : itinéraires pédestres, multipolygones de forêt, d'eau, de bâti et aires protégées.
 CREATE OR REPLACE TEMP TABLE osm_relations AS

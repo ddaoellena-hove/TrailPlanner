@@ -1,4 +1,4 @@
-import { fastDistanceKm } from '../loop-generator';
+import { fastDistanceKm } from '../gpx';
 import type { CatalogTrail } from './types';
 
 export type ScoredCandidate = {

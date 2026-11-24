@@ -2,9 +2,13 @@ import { existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { DuckDBInstance } from '@duckdb/node-api';
 import { popularity, type DogAccess, type UncertaintyCode } from '../shared/catalog';
-import type { CatalogMeta, CatalogTrail, IsochronePolygon } from '../shared/discovery';
+import { dedupeTrails } from '../shared/discovery/dedupe';
+import type { CatalogMeta, CatalogTrail, DiscoveryZone, IsochronePolygon } from '../shared/discovery';
 import type { CatalogPlace } from '../shared/escapade';
-import { BonusStopCategorySchema, type LatLng } from '../shared/schema';
+import { BonusStopCategorySchema, TrailSourceTypeSchema, type LatLng } from '../shared/schema';
+import type { GeotrekInstance } from '../shared/geotrek';
+import { fetchAllGeotrekTrails } from './geotrek';
+import { fetchLiveHikingTrails } from './osm-live';
 
 export type LoadedCatalog = {
   meta: CatalogMeta;
@@ -13,7 +17,11 @@ export type LoadedCatalog = {
 };
 
 export interface CatalogSource {
-  load(): Promise<LoadedCatalog | null>;
+  /**
+   * Charge les itinéraires. `zone` (bbox de la requête) n'intéresse que les
+   * sources externes (live) ; une source locale l'ignore et charge tout.
+   */
+  load(zone?: DiscoveryZone): Promise<LoadedCatalog | null>;
   fetchIsochrone(origin: LatLng, maxDriveMin: number): Promise<IsochronePolygon | null>;
 }
 
@@ -127,7 +135,7 @@ export class DuckDbCatalogSource implements CatalogSource {
         return {
           trailId: r.trail_id,
           osmRelationId: toNullableNumber(r.osm_relation_id),
-          sourceType: r.source_type === 'generated_loop' ? 'generated_loop' : 'osm_relation',
+          sourceType: TrailSourceTypeSchema.catch('osm_relation').parse(r.source_type),
           name: r.name,
           kind:
             r.kind === 'out-and-back' || r.kind === 'point-to-point' ? r.kind : 'loop',
@@ -227,5 +235,78 @@ export class DuckDbCatalogSource implements CatalogSource {
     } catch {
       return null;
     }
+  }
+}
+
+/**
+ * Source Overpass « live » : itinéraires OSM de la bbox de la requête,
+ * sans catalogue local (TRAILS-API-PLAN.md, phase 1).
+ */
+export class OsmLiveCatalogSource implements CatalogSource {
+  constructor(private readonly cacheDir: string) {}
+
+  async load(zone?: DiscoveryZone): Promise<LoadedCatalog | null> {
+    if (!zone) return null;
+    const trails = await fetchLiveHikingTrails(zone.bbox, this.cacheDir);
+    return {
+      meta: { snapshotId: 'osm-live', regionName: 'live', demSource: '—' },
+      trails,
+    };
+  }
+
+  async fetchIsochrone(): Promise<IsochronePolygon | null> {
+    return null; // pas d'isochrone sans catalogue local
+  }
+}
+
+/**
+ * Source Geotrek : treks des portails Geotrek-rando couvrant la bbox de la
+ * requête (TRAILS-API-PLAN.md, phase 2).
+ */
+export class GeotrekCatalogSource implements CatalogSource {
+  constructor(
+    private readonly instances: GeotrekInstance[],
+    private readonly cacheDir: string,
+  ) {}
+
+  async load(zone?: DiscoveryZone): Promise<LoadedCatalog | null> {
+    if (!zone || this.instances.length === 0) return null;
+    const trails = await fetchAllGeotrekTrails(this.instances, zone.bbox, this.cacheDir);
+    return {
+      meta: { snapshotId: 'geotrek-live', regionName: 'geotrek', demSource: '—' },
+      trails,
+    };
+  }
+
+  async fetchIsochrone(): Promise<IsochronePolygon | null> {
+    return null;
+  }
+}
+
+/**
+ * Agrège plusieurs sources, déduplique les itinéraires (la source la plus
+ * prioritaire gagne : officiel > Geotrek > OSM local > OSM live > payant) et
+ * fusionne les lieux. L'isochrone est déléguée à la première source qui la connaît.
+ */
+export class CompositeCatalogSource implements CatalogSource {
+  constructor(private readonly sources: CatalogSource[]) {}
+
+  async load(zone?: DiscoveryZone): Promise<LoadedCatalog | null> {
+    const loaded = await Promise.all(this.sources.map((s) => s.load(zone)));
+    const present = loaded.filter((l): l is LoadedCatalog => l !== null);
+    if (present.length === 0) return null;
+    const local = present.find((l) => l.meta.snapshotId !== 'osm-live' && l.meta.snapshotId !== 'geotrek-live');
+    const meta = local?.meta ?? present[0]!.meta;
+    const trails = dedupeTrails(present.flatMap((l) => l.trails));
+    const places = present.flatMap((l) => l.places ?? []);
+    return { meta, trails, places: places.length > 0 ? places : undefined };
+  }
+
+  async fetchIsochrone(origin: LatLng, maxDriveMin: number): Promise<IsochronePolygon | null> {
+    for (const source of this.sources) {
+      const poly = await source.fetchIsochrone(origin, maxDriveMin);
+      if (poly) return poly;
+    }
+    return null;
   }
 }

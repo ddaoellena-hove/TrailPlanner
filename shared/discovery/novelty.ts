@@ -1,4 +1,4 @@
-import { fastDistanceKm } from '../loop-generator';
+import { fastDistanceKm } from '../gpx';
 import type { Escapade, SuggestionFeedback, SuggestionResult } from '../schema';
 import type { CatalogTrail, DiscoveryActivityRef } from './types';
 
