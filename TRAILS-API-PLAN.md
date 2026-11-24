@@ -9,11 +9,17 @@
 | Phase | Status | Delivered |
 |---|---|---|
 | 1 — OSM France-wide + live Overpass | ✅ | Multi-region Geofabrik config (`ITINERA_REGIONS`, default = France PBF, auto-download); `server/osm-live.ts` (Overpass `route hiking` live, 7-day disk cache); `CompositeCatalogSource`; `shared/discovery/dedupe.ts` (Hausdorff < 150 m + ±20 % length, priority official > Geotrek > OSM local > live > paid); `zoneAround()` bbox passed to `POST /api/discover`; **old generated loops (`generated_loop`, ex-step 4b, `shared/loop-generator.ts`) removed** |
-| 2 — Geotrek API v2 | ✅ | `server/geotrek.ts` (paginated `/api/v2/trek?bbox=`, 24 h cache, 8 s timeout), `server/geotrek-instances.ts` (Écrins / Pilat / Haut-Jura + `GEOTREK_INSTANCES` env), pure mapping `shared/geotrek.ts`, `GeotrekCatalogSource`, `provenance.sourceName` + source chips in UI |
+| 2 — Geotrek API v2 | ✅ | `server/geotrek.ts` (paginated `/api/v2/trek/?bbox=` — **trailing slash obligatoire**, sinon 301 lente ; timeout 30 s/page car l'API admin est lente sur les grosses bbox, cache disque 6 h même vide, max 5 pages), `server/geotrek-instances.ts` (Écrins / Pilat / Haut-Jura + `GEOTREK_INSTANCES` env), pure mapping `shared/geotrek.ts` (**`difficulty` = id numérique sur l'API admin `geotrek-admin.*`, objet `{id,label}` sur l'API rando**), `GeotrekCatalogSource`, `provenance.sourceName` + source chips in UI. Vérifié 2026-11-24 : Écrins → 13 suggestions `geotrek` dans le top 30 (Vallon de la Buffe, Tour du Plateau d'Emparis…) |
 | 3 — PDIPR (officiel) | ✅ | `server/pdipr.ts` (data.gouv.fr API `?q=PDIPR`, filtre par `spatial` vs bbox, ressources GeoJSON, cache 30 j), pure mapping `shared/pdipr.ts` (LineString + MultiLineString, `official: true`, `sourceType: 'pdipr'`), `PdiprCatalogSource`, "Officiel" badge in UI. **IGNrando' dropped**: ignrando.fr closed 2025-11-20 (app became WeTrek); `ignrando` sourceType kept in the schema for compatibility but unused |
 | 4 — Outdooractive (paid) | ⬜ proposed | — |
 
-Health: lint ✅ · typecheck ✅ · 446 unit tests ✅ (38 files) · e2e ✅ 8/8.
+Health (2026-11-24): lint ✅ · typecheck ✅ · **448 unit tests** ✅ (38 files) · e2e ✅ 8/8.
+
+### Live verification (2026-11-24, dev server 5174)
+
+- `/api/discover` Écrins (44.9, 6.3, 60 min, 2–40 km, `loopsOnly:false`) : **13 geotrek + 17 osm_relation** dans le top 30, ~5,5 s par requête (cache chaud). 1re requête d'une zone froide : lente (pages Geotrek jusqu'à 30 s), puis cache 6 h.
+- `/api/discover` Caen : top 30 = **100 % `pdipr` officiel** (Calvados publié sur data.gouv.fr), 1655 matchings.
+- `/api/discover` Rouen : uniquement `osm_relation` — normal : aucun portail Geotrek à proximité (Écrins/Pilat/Haut-Jura), PDIPR de Seine-Maritime (76) non publié, et Overpass est injoignable depuis ce sandbox (502 « at capacity » ; fonctionne depuis le réseau de David, cache négatif 15 min ici).
 
 ### Catalog build status (2026-11-24): ✅ **DONE — `france-2026-11-24`**
 
