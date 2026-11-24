@@ -99,25 +99,22 @@ const counts = await rows(
           (SELECT count(*) FROM reference_trails) AS trails`,
 );
 
-// Compactage final : seules les tables lues au runtime sont conservées dans le
-// catalogue livré (reference_trails, places, catalog_meta ≈ 0,5 Go après checkpoint).
-// Les tables intermédiaires du build (géométries OSM brutes, membres de relations,
-// grille H3) alourdissaient le fichier à ~4,5 Go. Conséquence : un `--from-03`
-// ultérieur repart du catalogue final compact et doit repartir d'un build complet.
-await db.run(`
-  DROP TABLE IF EXISTS ways;
-  DROP TABLE IF EXISTS trail_members;
-  DROP TABLE IF EXISTS trail_relations;
-  DROP TABLE IF EXISTS landcover;
-  DROP TABLE IF EXISTS lines;
-  DROP TABLE IF EXISTS cells;
-  DROP TABLE IF EXISTS cell_features;
-  DROP TABLE IF EXISTS h3_cells;
-`);
-await db.run('CHECKPOINT');
+// Compactage final : DuckDB ne rend pas l'espace disque après un DROP (le fichier
+// reste à ~4,5 Go). On recopie donc les seules tables lues au runtime
+// (reference_trails, places, catalog_meta) dans un nouveau fichier, renommé ensuite.
+// Conséquence : un `--from-03` ultérieur repart du catalogue final compact.
+const compactPath = `${CATALOG_PATH}.compact`;
+await rm(compactPath, { force: true });
+await db.run(`ATTACH '${compactPath.replaceAll("'", "''")}' AS compact (READ_WRITE);`);
+for (const table of ['reference_trails', 'places', 'catalog_meta']) {
+  await db.run(`CREATE TABLE compact.${table} AS SELECT * FROM ${table};`);
+}
+await db.run('DETACH compact;');
 db.closeSync();
 
-await rename(tmpPath, CATALOG_PATH);
+await rm(`${compactPath}.wal`, { force: true });
+await rename(compactPath, CATALOG_PATH);
+await rm(tmpPath, { force: true });
 await rm(`${tmpPath}.wal`, { force: true });
 
 const totalS = Math.round((performance.now() - start) / 1000);

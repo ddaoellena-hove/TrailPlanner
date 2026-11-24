@@ -222,7 +222,8 @@ describe('API découverte (POST /api/discover & suggestion_feedback)', () => {
       const payload = DiscoveryResponseSchema.parse(await response.json());
       expect(payload.totalMatching).toBeGreaterThanOrEqual(30);
       expect(payload.suggestions).toHaveLength(10);
-      expect(payload.snapshotId).toContain('haute-normandie');
+      // Catalogue régional (haute-normandie) ou France entière selon le build local.
+      expect(payload.snapshotId).toMatch(/^(france|haute-normandie)-\d{4}-\d{2}-\d{2}$/);
       for (const s of payload.suggestions) {
         expect(s.explanation.positives.length + s.explanation.tradeoffs.length).toBeGreaterThan(0);
         expect(s.provenance.sources).toContain('© OpenStreetMap contributors (ODbL)');
