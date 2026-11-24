@@ -84,21 +84,6 @@ export function DiscoverFilters({
           </Tooltip>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-muted">Accès rapide :</span>
-          {ORIGIN_PRESETS.map((preset) => (
-            <Button
-              key={preset.name}
-              type="button"
-              size="sm"
-              className="h-7 px-2 text-xs"
-              variant={value.origin.name === preset.name ? 'secondary' : 'ghost'}
-              onPress={() => onChange({ ...value, origin: preset })}
-            >
-              {preset.name}
-            </Button>
-          ))}
-        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
