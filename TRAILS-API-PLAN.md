@@ -15,17 +15,19 @@
 
 Health: lint ✅ · typecheck ✅ · 442 unit tests ✅ (37 files).
 
-### Catalog build status (2026-11-24, paused on purpose)
+### Catalog build status (2026-11-24): ✅ **DONE — `france-2026-11-24`**
 
-`npm run catalog:build` (France-wide PBF, 4.8 GB, auto-downloaded to `data-pipeline/data/france-latest.osm.pbf`):
+`npm run catalog:build` (France-wide PBF, 4.8 GB, auto-downloaded):
 
-- Step 01 (OSM ingest, multi-PBF `UNION ALL BY NAME`): ✅ 563 s → `catalog_v0.duckdb.building` (4.5 GB)
-- Step 02 (H3 grid + 5.5 M IGN elevation samples): ✅ 8874 s (network retries added after an ECONNRESET)
-- Step 03 (trail relations + elevations): ⏸️ paused — restart with `npm run catalog:build -- --from-03`
-  (the `.building` file is kept, and `elevation-cache.json` ≈ 240 MB persists, so the restart
-  only fetches the missing elevation points; step 03 was restructured to batch all elevation
-  requests globally with 6 parallel calls, sampling every 50 m, capped at 30 km per trail)
-- Old Haute-Normandie catalog (`catalog_v0.duckdb`, 56 MB) is still in place until the build finishes (atomic rename at the end).
+- Step 01 (OSM ingest, multi-PBF `UNION ALL BY NAME`): ✅ 563 s
+- Step 02 (H3 grid + 5.5 M IGN elevation samples): ✅ 8874 s (network retries after an ECONNRESET)
+- Step 03 (trail relations + elevations): ✅ 880 s on restart — processed in batches of 500 relations
+  (avoids the Node 4 GB heap OOM), elevation requests batched globally with 6 parallel calls,
+  sampled every 50 m, capped at 30 km per trail; ndjson files appended per batch (a single
+  `join()` exceeded Node's max string length)
+- Final catalog **`catalog_v0.duckdb` = 132 MB** (compacted by copying the 3 runtime tables into a
+  fresh file — DuckDB does not shrink the file after `DROP`): **46 332 trails**, 420 460 places,
+  786 860 H3 cells, snapshot `france-2026-11-24`. Lint ✅ typecheck ✅ 442 tests ✅.
 
 ## 1. Why
 
