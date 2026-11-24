@@ -65,7 +65,10 @@ if (resume) {
   }
 }
 
-const pbfList = `[${REGIONS.map((r) => `'${r.pbfPath.replaceAll("'", "''")}'`).join(',')}]`;
+// ST_ReadOSM n'accepte qu'un seul fichier : on unionne un SELECT par extrait.
+const pbfList = `(${REGIONS.map(
+  (r) => `SELECT * FROM ST_ReadOSM('${r.pbfPath.replaceAll("'", "''")}')`,
+).join(' UNION ALL BY NAME ')})`;
 
 const db = await openCatalog(tmpPath);
 const elevation = new ElevationService();
