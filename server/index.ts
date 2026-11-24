@@ -6,7 +6,7 @@ import { env } from './env';
 import { checkKeys } from './health';
 import { anthropicProvider } from './assistant-anthropic';
 import { openaiProvider } from './assistant-openai';
-import { CompositeCatalogSource, DuckDbCatalogSource, GeotrekCatalogSource, OsmLiveCatalogSource } from './catalog-reader';
+import { CompositeCatalogSource, DuckDbCatalogSource, GeotrekCatalogSource, OsmLiveCatalogSource, PdiprCatalogSource } from './catalog-reader';
 import { resolveGeotrekInstances } from './geotrek-instances';
 
 const assistants = [
@@ -29,6 +29,7 @@ const app = createApp({
   obsidianVaultDir: env.obsidianVaultDir,
   catalog: new CompositeCatalogSource([
     new DuckDbCatalogSource(env.catalogPath),
+    new PdiprCatalogSource(env.cacheDir),
     new OsmLiveCatalogSource(env.cacheDir),
     new GeotrekCatalogSource(resolveGeotrekInstances(env.geotrekInstances), env.cacheDir),
   ]),

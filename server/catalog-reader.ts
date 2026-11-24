@@ -9,6 +9,7 @@ import { BonusStopCategorySchema, TrailSourceTypeSchema, type LatLng } from '../
 import type { GeotrekInstance } from '../shared/geotrek';
 import { fetchAllGeotrekTrails } from './geotrek';
 import { fetchLiveHikingTrails } from './osm-live';
+import { fetchPdiprTrails } from './pdipr';
 
 export type LoadedCatalog = {
   meta: CatalogMeta;
@@ -274,6 +275,27 @@ export class GeotrekCatalogSource implements CatalogSource {
     const trails = await fetchAllGeotrekTrails(this.instances, zone.bbox, this.cacheDir);
     return {
       meta: { snapshotId: 'geotrek-live', regionName: 'geotrek', demSource: '—' },
+      trails,
+    };
+  }
+
+  async fetchIsochrone(): Promise<IsochronePolygon | null> {
+    return null;
+  }
+}
+
+/**
+ * Source PDIPR officielle (data.gouv.fr) : itinéraires inscrits aux plans
+ * départementaux publiés en open data (TRAILS-API-PLAN.md, phase 3).
+ */
+export class PdiprCatalogSource implements CatalogSource {
+  constructor(private readonly cacheDir: string) {}
+
+  async load(zone?: DiscoveryZone): Promise<LoadedCatalog | null> {
+    if (!zone) return null;
+    const trails = await fetchPdiprTrails(zone, this.cacheDir);
+    return {
+      meta: { snapshotId: 'pdipr-live', regionName: 'pdipr', demSource: '—' },
       trails,
     };
   }
