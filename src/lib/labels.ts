@@ -45,4 +45,5 @@ export const STATION_COLORS = { starred: '#eab308', network: '#ea580c', other: '
 export const ASSISTANT_LABELS: Record<AssistantProviderId, { name: string; company: string }> = {
   anthropic: { name: 'Claude', company: 'Anthropic' },
   openai: { name: 'ChatGPT', company: 'OpenAI' },
+  mistral: { name: 'Mistral', company: 'Mistral AI' },
 };

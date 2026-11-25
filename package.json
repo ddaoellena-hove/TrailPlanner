@@ -14,7 +14,10 @@
     "typecheck": "tsc --noEmit",
     "catalog:build": "tsx data-pipeline/build.ts",
     "catalog:bench": "tsx data-pipeline/benchmarks/run.ts",
-    "catalog:review": "tsx data-pipeline/review/server.ts"
+    "catalog:review": "tsx data-pipeline/review/server.ts",
+    "graphhopper": "docker compose up -d graphhopper",
+    "graphhopper:logs": "docker compose logs -f graphhopper",
+    "graphhopper:down": "docker compose down graphhopper"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",

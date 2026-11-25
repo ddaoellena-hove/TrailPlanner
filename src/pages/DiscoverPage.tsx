@@ -1,4 +1,4 @@
-import { Button, Card, Chip, Skeleton, Tabs, toast } from '@heroui/react';
+import { Button, Card, Chip, Input, Skeleton, Tabs, toast } from '@heroui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Bookmark,
@@ -8,6 +8,7 @@ import {
   Compass,
   Landmark,
   Route,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -113,6 +114,8 @@ export function DiscoverPage() {
     hasBonusStop: boolean;
     savedId?: string;
   } | null>(null);
+  const [intentText, setIntentText] = useState('');
+  const [intentSummary, setIntentSummary] = useState<string | null>(null);
   const lastSurpriseId = useRef<string | null>(null);
 
   const openPrepare = useCallback(
@@ -175,6 +178,38 @@ export function DiscoverPage() {
     },
     onError: (error) => {
       toast.danger(`Surprends-moi indisponible : ${error.message}`);
+    },
+  });
+
+  /** V7 — phrase libre → filtres via le LLM → suggestions. */
+  const intentMutation = useMutation({
+    mutationFn: (message: string) =>
+      api.discoverIntent({
+        origin: filters.origin.location,
+        originName: filters.origin.name,
+        message,
+        baseQuery: toDiscoveryQuery(filters),
+      }),
+    onSuccess: (data) => {
+      setResult(data);
+      setIntentSummary(data.summary);
+      setActiveTrailId(data.suggestions[0]?.trailId ?? null);
+      // Synchronise les filtres avec la query interprétée pour que l'UI reflète le résultat.
+      setFilters((prev) => ({
+        ...prev,
+        maxDriveMin: data.query.maxDriveMin,
+        minDistanceKm: data.query.minDistanceKm,
+        maxDistanceKm: data.query.maxDistanceKm,
+        maxElevationGainM: data.query.maxElevationGainM ?? null,
+        maxPavedPercent:
+          data.query.maxPavedRatio !== undefined ? Math.round(data.query.maxPavedRatio * 100) : null,
+        withDog: data.query.withDog,
+        loopsOnly: data.query.loopsOnly,
+        intent: data.query.intent ?? prev.intent,
+      }));
+    },
+    onError: (error) => {
+      toast.danger(`Intention indisponible : ${error.message}`);
     },
   });
 
@@ -355,33 +390,71 @@ export function DiscoverPage() {
                 />
               ) : (
                 <>
+                  {/* V7 — saisie d'intention en langage naturel */}
+                  <div className="grid gap-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                    <label
+                      htmlFor="discover-intent"
+                      className="flex items-center gap-1.5 text-sm font-medium"
+                    >
+                      <Sparkles className="size-4 text-primary" aria-hidden />
+                      Décris ta sortie idéale
+                    </label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="discover-intent"
+                        className="flex-1"
+                        placeholder="ex. 3 h au calme avec le chien, peu de bitume, joli point de vue…"
+                        value={intentText}
+                        onChange={(event) => setIntentText(event.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && intentText.trim()) {
+                            intentMutation.mutate(intentText.trim());
+                          }
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="primary"
+                        isDisabled={!intentText.trim() || intentMutation.isPending}
+                        onPress={() => intentMutation.mutate(intentText.trim())}
+                      >
+                        {intentMutation.isPending ? 'Réflexion…' : 'Suggérer'}
+                      </Button>
+                    </div>
+                    {intentSummary && (
+                      <p className="text-xs text-muted">
+                        <strong className="text-foreground">Interprété :</strong> {intentSummary}
+                      </p>
+                    )}
+                  </div>
+
                   <DiscoverFilters
                     value={filters}
                     pickOriginMode={pickOriginMode}
-                    isSearching={searchMutation.isPending || surpriseMutation.isPending}
+                    isSearching={searchMutation.isPending || surpriseMutation.isPending || intentMutation.isPending}
                     onChange={setFilters}
                     onTogglePickOrigin={() => setPickOriginMode((v) => !v)}
                     onSearch={() => searchMutation.mutate(toDiscoveryQuery(filters))}
                     onSurprise={() => surpriseMutation.mutate()}
                   />
 
-                  {searchMutation.isPending && (
+                  {(searchMutation.isPending || intentMutation.isPending) && (
                     <div className="grid gap-3">
                       <Skeleton className="h-40 w-full" />
                       <Skeleton className="h-40 w-full" />
                     </div>
                   )}
 
-                  {searchMutation.isError && (
+                  {(searchMutation.isError || intentMutation.isError) && (
                     <div
                       role="alert"
                       className="rounded-lg border border-danger/40 bg-danger/10 p-4 text-sm text-danger"
                     >
-                      {searchMutation.error.message}
+                      {searchMutation.error?.message ?? intentMutation.error?.message}
                     </div>
                   )}
 
-                  {result && !searchMutation.isPending && (
+                  {result && !searchMutation.isPending && !intentMutation.isPending && (
                     <div className="grid gap-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                         <span>
@@ -415,6 +488,14 @@ export function DiscoverPage() {
                             onFeedback={(verdict) =>
                               feedbackMutation.mutate({ trailId: suggestion.trailId, verdict })
                             }
+                            onDownloadGpx={async () => {
+                              try {
+                                await api.downloadSuggestionGpx(suggestion);
+                                toast.success(`GPX « ${suggestion.name} » téléchargé`);
+                              } catch (error) {
+                                toast.danger(`Téléchargement impossible : ${(error as Error).message}`);
+                              }
+                            }}
                           />
                         ))
                       )}

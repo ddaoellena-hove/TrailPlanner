@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Proposal } from '../../shared/plan-impact';
 import { ProposalSchema } from '../../shared/plan-impact';
+import { downloadBlob } from './utils';
 import {
   type Activity,
   type ActivityExport,
@@ -26,6 +27,8 @@ import {
   ChargingSearchSchema,
   type DayWeather,
   DayWeatherSchema,
+  type DiscoveryIntentResponse,
+  DiscoveryIntentResponseSchema,
   type DiscoveryQuery,
   type DiscoveryResponse,
   DiscoveryResponseSchema,
@@ -50,6 +53,7 @@ import {
   type NewEscapade,
   type NewOuting,
   type NewSuggestionFeedback,
+  type SuggestionResult,
   type NewTrip,
   type ObsidianActivityExportRequest,
   type ObsidianActivityPreview,
@@ -416,6 +420,43 @@ export const api = {
       body: JSON.stringify(query),
     });
     return DiscoveryResponseSchema.parse(await response.json());
+  },
+
+  /** V7 — traduit une phrase libre en filtres via le LLM, puis lance la découverte. */
+  async discoverIntent(input: {
+    origin: LatLng;
+    originName?: string;
+    message: string;
+    baseQuery?: Partial<DiscoveryQuery>;
+  }): Promise<DiscoveryIntentResponse> {
+    const response = await request('/discover/intent', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    return DiscoveryIntentResponseSchema.parse(await response.json());
+  },
+
+  /** Télécharge le GPX d'une suggestion de découverte (déclenche le téléchargement navigateur). */
+  async downloadSuggestionGpx(suggestion: SuggestionResult): Promise<void> {
+    const response = await request('/discover/gpx', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(suggestion),
+    });
+    const blob = await response.blob();
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="([^"]+)"/.exec(disposition);
+    downloadBlob(blob, match?.[1] ?? 'trace.gpx');
+  },
+
+  /** Télécharge le fichier GPX original d'une rando d'un voyage. */
+  async downloadHikeGpx(slug: string, hikeId: string): Promise<void> {
+    const response = await request(`/trips/${slug}/gpx/${hikeId}/download`);
+    const blob = await response.blob();
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = /filename="([^"]+)"/.exec(disposition);
+    downloadBlob(blob, match?.[1] ?? 'trace.gpx');
   },
 
   async listDiscoveryFeedback(): Promise<SuggestionFeedback[]> {

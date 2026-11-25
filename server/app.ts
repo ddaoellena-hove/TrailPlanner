@@ -8,8 +8,10 @@ import {
   ActivityJournalUpdateSchema,
   AddEscapadeToTripRequestSchema,
   DEFAULT_SETTINGS,
+  DiscoveryIntentRequestSchema,
   DiscoveryQuerySchema,
   type Health,
+  IsochroneRequestSchema,
   LibraryHikeFieldsSchema,
   NewEscapadeSchema,
   NewOutingSchema,
@@ -20,11 +22,15 @@ import {
   type Place,
   SettingsSchema,
   SlugSchema,
+  SuggestionResultSchema,
   type Stop,
   TripSchema,
 } from '../shared/schema';
+import { gpxFileName } from '../shared/format';
 import { computeAlerts } from '../shared/alerts';
 import { discoverTrails, zoneAround } from '../shared/discovery';
+import { mergeIntentQuery } from '../shared/intent';
+import { translateIntent, type IntentProviderConfig } from './intent';
 import {
   BONUS_CATEGORY_LABELS,
   findBonusStops,
@@ -66,6 +72,7 @@ import {
   listObsidianProjects,
 } from './obsidian';
 import { computeItinerary } from './routing';
+import type { GraphHopperClient } from './graphhopper';
 import { SettingsStore } from './settings-store';
 import { TripNotFoundError, TripStore } from './trip-store';
 import type { CatalogSource } from './catalog-reader';
@@ -92,6 +99,10 @@ type AppOptions = {
   obsidianVaultDir?: string;
   catalog?: CatalogSource;
   assistants?: AssistantProvider[];
+  /** V2 — serveur GraphHopper local (routage + isochrones). */
+  graphhopper?: GraphHopperClient;
+  /** V7 — fournisseur LLM pour la traduction d'intention (phrase → filtres de découverte). */
+  intentProvider?: IntentProviderConfig;
   /** Démarre les passages automatiques du dossier surveillé (le serveur, pas les tests). */
   autoSync?: boolean;
 };
@@ -105,6 +116,8 @@ export function createApp({
   obsidianVaultDir,
   catalog,
   assistants = [],
+  graphhopper,
+  intentProvider,
   autoSync = false,
 }: AppOptions) {
   const userDb = new UserDb(tripsDir, settingsFile ?? path.join(tripsDir, 'settings.json'));
@@ -117,6 +130,8 @@ export function createApp({
   const escapades = new EscapadeStore(userDb);
   if (autoSync) new AutoSync(sync, () => settings.read()).start();
   const app = new Hono();
+  /** V2 — fournisseurs de routage : GraphHopper local d'abord, ORS/IGN en repli. */
+  const routeProviders = { graphhopper, orsApiKey };
 
   // Écouter sur 127.0.0.1 ne suffit pas : un site ouvert dans le navigateur peut viser
   // cette adresse (requête cross-site ou DNS rebinding).
@@ -216,6 +231,23 @@ export function createApp({
     const body = z.object({ url: z.string() }).safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: 'Lien manquant' }, 400);
     return c.json(await resolveMapLink(body.data.url));
+  });
+
+  /** V2 — isochrone GraphHopper local : jusqu'où en N minutes depuis un point. */
+  app.post('/api/isochrone', async (c) => {
+    if (!graphhopper) {
+      return c.json({ error: 'GraphHopper non configuré (GRAPHHOPPER_URL)' }, 503);
+    }
+    const body = IsochroneRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) {
+      return c.json({ error: body.error.issues[0]?.message ?? 'Requête invalide' }, 400);
+    }
+    try {
+      return c.json(await graphhopper.isochrone(body.data));
+    } catch (error) {
+      console.warn('Isochrone GraphHopper indisponible :', error);
+      return c.json({ error: 'GraphHopper indisponible (vérifiez docker compose up)' }, 503);
+    }
   });
 
   app.get('/api/trips', async (c) => c.json(await store.list()));
@@ -448,9 +480,25 @@ export function createApp({
     });
   });
 
+  /** Télécharge le fichier GPX original d'une rando du voyage (depuis le coffre). */
+  app.get('/api/trips/:slug/gpx/:hikeId/download', async (c) => {
+    const slug = c.req.param('slug');
+    const hikeId = c.req.param('hikeId');
+    const xml = await store.readGpx(slug, hikeId);
+    if (xml === null) return c.json({ error: 'Rando introuvable' }, 404);
+    const trip = await store.get(slug);
+    const hike = trip.hikes.find(({ id }) => id === hikeId);
+    return new Response(xml, {
+      headers: {
+        'content-type': 'application/gpx+xml; charset=utf-8',
+        'content-disposition': `attachment; filename="${gpxFileName(hike?.name ?? hikeId)}"`,
+      },
+    });
+  });
+
   app.post('/api/trips/:slug/itinerary', async (c) => {
     const refresh = c.req.query('refresh') === '1';
-    return c.json(await computeItinerary(store, c.req.param('slug'), orsApiKey, { refresh }));
+    return c.json(await computeItinerary(store, c.req.param('slug'), routeProviders, { refresh }));
   });
 
   app.get('/api/trips/:slug/charging', async (c) => {
@@ -458,7 +506,7 @@ export function createApp({
     const minKw = Number(c.req.query('minKw') ?? 0);
     if (!Number.isFinite(minKw) || minKw < 0) return c.json({ error: 'Puissance invalide' }, 400);
     const trip = await store.get(slug);
-    const { legs } = await computeItinerary(store, slug, orsApiKey);
+    const { legs } = await computeItinerary(store, slug, routeProviders);
     const lines = legs.map((leg) => leg.geometry.coordinates);
     const stops = plannedStops(trip).map(({ location }) => location);
     try {
@@ -504,7 +552,7 @@ export function createApp({
 
     const slug = c.req.param('slug');
     const trip = await store.get(slug);
-    const { legs } = await computeItinerary(store, slug, orsApiKey);
+    const { legs } = await computeItinerary(store, slug, routeProviders);
     const today = new Date().toISOString().slice(0, 10);
     const context = describeTrip(
       trip,
@@ -533,7 +581,7 @@ export function createApp({
 
   const buildTripExport = async (slug: string) => {
     const trip = await store.get(slug);
-    const { legs } = await computeItinerary(store, slug, orsApiKey);
+    const { legs } = await computeItinerary(store, slug, routeProviders);
     const current = await settings.read();
     const alerts = computeAlerts(trip, legs, current);
     const blocks = buildCarnet(trip, legs, alerts, new Date(), current.dayStartTime);
@@ -604,6 +652,41 @@ export function createApp({
     return c.json(await activities.setObsidian(activity.id, exported));
   });
 
+  /** Lance le pipeline de découverte (filtre → nouveauté → score → MMR → explication). */
+  async function runDiscovery(query: z.infer<typeof DiscoveryQuerySchema>) {
+    if (!catalog) {
+      return { error: 'Catalogue de découverte non configuré', status: 503 as const };
+    }
+    // La zone (bbox) ne sert qu'aux sources externes (Overpass live, Geotrek).
+    const zone = zoneAround(query.origin, query.maxDriveMin);
+    const loaded = await catalog.load(zone);
+    if (!loaded) {
+      return {
+        error: 'Catalogue absent : construisez-le d’abord avec `npm run catalog:build`',
+        status: 503 as const,
+      };
+    }
+    const [isochrone, doneActivities, pastFeedbacks, savedEscapades] = await Promise.all([
+      catalog.fetchIsochrone(query.origin, query.maxDriveMin),
+      activities.list(),
+      feedbacks.list(),
+      escapades.list(),
+    ]);
+    const result = discoverTrails(loaded.trails, query, {
+      meta: loaded.meta,
+      activities: doneActivities,
+      feedbacks: pastFeedbacks,
+      escapades: savedEscapades,
+      isochrone,
+    });
+    return {
+      totalMatching: result.totalMatching,
+      isochroneSource: (isochrone ? 'ign' : 'radius-fallback') as 'ign' | 'radius-fallback',
+      snapshotId: loaded.meta.snapshotId,
+      suggestions: result.suggestions,
+    };
+  }
+
   /** Découverte de boucles autour d'une origine : filtre → nouveauté → score → MMR → explication (sans LLM). */
   app.post('/api/discover', async (c) => {
     if (!catalog) {
@@ -613,33 +696,52 @@ export function createApp({
     if (!body.success) {
       return c.json({ error: body.error.issues[0]?.message ?? 'Requête de découverte invalide' }, 400);
     }
-    // La zone (bbox) ne sert qu'aux sources externes (Overpass live, Geotrek).
-    const zone = zoneAround(body.data.origin, body.data.maxDriveMin);
-    const loaded = await catalog.load(zone);
-    if (!loaded) {
-      return c.json(
-        { error: 'Catalogue absent : construisez-le d’abord avec `npm run catalog:build`' },
-        503,
-      );
+    const response = await runDiscovery(body.data);
+    if ('error' in response) return c.json({ error: response.error }, response.status);
+    return c.json(response);
+  });
+
+  /**
+   * V7 — Traduit une phrase libre en filtres de découverte via le LLM configuré,
+   * puis lance le pipeline classique. Le LLM ne fournit que des filtres validés par zod.
+   */
+  app.post('/api/discover/intent', async (c) => {
+    if (!catalog) {
+      return c.json({ error: 'Catalogue de découverte non configuré' }, 503);
     }
-    const [isochrone, doneActivities, pastFeedbacks, savedEscapades] = await Promise.all([
-      catalog.fetchIsochrone(body.data.origin, body.data.maxDriveMin),
-      activities.list(),
-      feedbacks.list(),
-      escapades.list(),
-    ]);
-    const result = discoverTrails(loaded.trails, body.data, {
-      meta: loaded.meta,
-      activities: doneActivities,
-      feedbacks: pastFeedbacks,
-      escapades: savedEscapades,
-      isochrone,
-    });
-    return c.json({
-      totalMatching: result.totalMatching,
-      isochroneSource: isochrone ? 'ign' : 'radius-fallback',
-      snapshotId: loaded.meta.snapshotId,
-      suggestions: result.suggestions,
+    const body = DiscoveryIntentRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) {
+      return c.json({ error: body.error.issues[0]?.message ?? 'Requête invalide' }, 400);
+    }
+    const translated = await translateIntent(
+      intentProvider,
+      body.data.message,
+      body.data.origin,
+      body.data.originName,
+    );
+    if (!translated.ok) {
+      return c.json({ error: translated.error }, 503);
+    }
+    const query = DiscoveryQuerySchema.parse(
+      mergeIntentQuery({ origin: body.data.origin, ...body.data.baseQuery }, translated.result),
+    );
+    const response = await runDiscovery(query);
+    if ('error' in response) return c.json({ error: response.error }, response.status);
+    return c.json({ ...response, summary: translated.result.summary, query });
+  });
+
+  /** Télécharge le GPX d'une suggestion de découverte (géométrie → GPX 1.1). */
+  app.post('/api/discover/gpx', async (c) => {
+    const body = SuggestionResultSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) {
+      return c.json({ error: body.error.issues[0]?.message ?? 'Suggestion invalide' }, 400);
+    }
+    const xml = suggestionToGpxXml(body.data);
+    return new Response(xml, {
+      headers: {
+        'content-type': 'application/gpx+xml; charset=utf-8',
+        'content-disposition': `attachment; filename="${gpxFileName(body.data.name)}"`,
+      },
     });
   });
 

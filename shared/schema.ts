@@ -477,7 +477,7 @@ export const DriveLegSchema = z.object({
     type: z.literal('LineString'),
     coordinates: z.array(z.array(z.number())),
   }),
-  source: z.enum(['ors', 'ign', 'straight-line-fallback']),
+  source: z.enum(['graphhopper', 'ors', 'ign', 'straight-line-fallback']),
 });
 export type DriveLeg = z.infer<typeof DriveLegSchema>;
 
@@ -505,7 +505,7 @@ export const MapLinkResultSchema = z.object({
 });
 export type MapLinkResult = z.infer<typeof MapLinkResultSchema>;
 
-export const AssistantProviderIdSchema = z.enum(['anthropic', 'openai']);
+export const AssistantProviderIdSchema = z.enum(['anthropic', 'openai', 'mistral']);
 export type AssistantProviderId = z.infer<typeof AssistantProviderIdSchema>;
 
 export const ChargingStationSchema = z.object({
@@ -547,7 +547,7 @@ export const SettingsSchema = z.object({
   mapHiddenLayers: z.array(z.string()).optional(),
   /** Coût par conversation au-delà duquel l'assistant prévient, en dollars. */
   assistantBudgetUsd: z.number().positive().optional(),
-  assistantProvider: z.enum(['anthropic', 'openai']).optional(),
+  assistantProvider: z.enum(['anthropic', 'openai', 'mistral']).optional(),
   favoriteNetworks: z.array(z.string()).optional(),
   favoriteNetworksOnly: z.boolean().optional(),
   favoriteStations: z.array(FavoriteStationSchema).optional(),
@@ -642,6 +642,8 @@ export const HealthSchema = z.object({
   obsidian: z.enum(['configured', 'missing', 'invalid']),
   assistant: z.enum(['configured', 'missing']),
   assistantProviders: z.array(AssistantProviderIdSchema),
+  /** V2 — GraphHopper local : 'configured' si GRAPHHOPPER_URL renseigné et le serveur répond. */
+  graphhopper: z.enum(['configured', 'missing', 'unreachable']).optional(),
 });
 export type Health = z.infer<typeof HealthSchema>;
 
@@ -752,6 +754,60 @@ export const DiscoveryResponseSchema = z.object({
   suggestions: z.array(SuggestionResultSchema),
 });
 export type DiscoveryResponse = z.infer<typeof DiscoveryResponseSchema>;
+
+/** V7 — réponse de POST /api/discover/intent : la phrase traduite en query + les suggestions. */
+export const DiscoveryIntentRequestSchema = z.object({
+  origin: LatLngSchema,
+  originName: z.string().optional(),
+  message: z.string().trim().min(1).max(500),
+  baseQuery: z
+    .object({
+      maxDriveMin: z.number().min(5).max(180).optional(),
+      minDistanceKm: z.number().min(0.5).max(100).optional(),
+      maxDistanceKm: z.number().min(0.5).max(100).optional(),
+      maxElevationGainM: z.number().nonnegative().optional(),
+      maxDurationMin: z.number().positive().optional(),
+      maxPavedRatio: z.number().min(0).max(1).optional(),
+      withDog: z.boolean().optional(),
+      loopsOnly: z.boolean().optional(),
+      intent: DiscoveryIntentSchema.partial().optional(),
+      limit: z.number().int().min(1).max(30).optional(),
+      diversityLambda: z.number().min(0).max(1).optional(),
+    })
+    .optional(),
+});
+export type DiscoveryIntentRequest = z.infer<typeof DiscoveryIntentRequestSchema>;
+
+export const DiscoveryIntentResponseSchema = DiscoveryResponseSchema.extend({
+  summary: z.string(),
+  query: DiscoveryQuerySchema,
+});
+export type DiscoveryIntentResponse = z.infer<typeof DiscoveryIntentResponseSchema>;
+
+/** V2 — requête d'isochrone GraphHopper local (budget temps en minutes). */
+export const IsochroneRequestSchema = z.object({
+  origin: LatLngSchema,
+  timeLimitMin: z.number().int().min(5).max(180).default(45),
+  profile: z.enum(['car', 'hike']).default('car'),
+  buckets: z.number().int().min(1).max(10).default(5),
+});
+export type IsochroneRequest = z.infer<typeof IsochroneRequestSchema>;
+
+/** V2 — polygone d'isochrone renvoyé par GraphHopper (GeoJSON Polygon). */
+export const IsochroneResponseSchema = z.object({
+  source: z.literal('graphhopper'),
+  profile: z.enum(['car', 'hike']),
+  timeLimitMin: z.number().int(),
+  polygons: z.array(
+    z.object({
+      type: z.literal('Polygon'),
+      /** GeoJSON Polygon : array de rings, chaque ring = array de positions [lng, lat]. */
+      coordinates: z.array(z.array(z.tuple([z.number(), z.number()]))),
+      bucket: z.number().int().nonnegative(),
+    }),
+  ),
+});
+export type IsochroneResponse = z.infer<typeof IsochroneResponseSchema>;
 
 export const SuggestionFeedbackVerdictSchema = z.enum(['saved', 'liked', 'dismissed']);
 export type SuggestionFeedbackVerdict = z.infer<typeof SuggestionFeedbackVerdictSchema>;
