@@ -18,12 +18,12 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 | Renommage en Itinera | ✅ | `rename-itinera` |
 | Itinera V0 — Test des données (verdict GO) | ✅ | `feat/v0-data-pipeline` |
 | Itinera V1 — SQLite + coffre GPX | ✅ | `feat/v1-sqlite` |
-| Itinera V2 — Routage local GraphHopper | ⬜ | — |
+| Itinera V2 — Routage local GraphHopper | ✅ livré | `main` (branche courante) |
 | Itinera V3 — Moteur de découverte | ✅ | `feat/v3-discovery-engine` |
 | Itinera V4 — Escapades, Découvrir & Préparer | ✅ | `feat/v4-escapades-ui` |
 | Itinera V5 — Journal | 🟡 livré, **non fusionné dans `main`** | `feat/v5-journal` |
 | Itinera V6 — Mode terrain hors-ligne | ⬜ | — |
-| Itinera V7 — Adaptateur d'intention IA | ⬜ | — |
+| Itinera V7 — Adaptateur d'intention IA | ✅ livré | `main` (branche courante) |
 
 ---
 
@@ -61,6 +61,8 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [x] **V3** : `shared/discovery/` pur (filtre, nouveauté, score, MMR, explications), `POST /api/discover`, avis.
 - [x] **V4** : `shared/escapade.ts`, table `escapades`, espace `/decouvrir`, passerelle vers un voyage.
 - [x] **V5** : Journal (`/journal`), lien sortie ↔ escapade, notes 1–5 ★ et commentaires, effet sur la découverte et le rythme.
+- [x] **V7** : `shared/intent.ts` (phrase → `DiscoveryQuery` zod, pur et testé), route `POST /api/discover/intent`, champ « Décris ta sortie idéale » dans `/decouvrir`, fournisseur **Mistral** (`MISTRAL_API_KEY`/`MISTRAL_MODEL`) branché comme 3ᵉ fournisseur de l'assistant.
+- [x] **V2** : `server/graphhopper.ts` (client REST route/isochrone), `docker-compose.yml` + `graphhopper/` (profils `car` + `hike`), chaîne de routage **GraphHopper → ORS → IGN → ligne droite** dans `server/routing.ts`, `POST /api/isochrone`, health `graphhopper`, `GRAPHHOPPER_URL` dans `.env`, scripts npm `graphhopper`/`graphhopper:logs`/`graphhopper:down`.
 
 ---
 
@@ -73,8 +75,7 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [ ] Mettre à jour le tableau « Jalons » de `PLAN.md` (statut de V0, V1, V3, V4, V5).
 
 ### 3.2 Plan Itinera — phases restantes
-- [ ] **V2 — GraphHopper local** (1–2 sem.) : Docker, profils voiture / rando, isochrones, branché derrière `server/routing.ts` avec ORS puis IGN en repli. Démo : isochrone 45 min + trajets d'un voyage recalculés en local.
-- [ ] **V6 — Hors-ligne** (2–3 sem.) : fond OSM en PMTiles, PWA (service worker, pack d'escapade dans l'OPFS), export GPX en un clic, espace **Go** (position, trace, profil). Démo : iPhone en mode avion.
+- [ ] **V6 — Hors-ligne** (2–3 sem.) : fond OSM en PMTiles, PWA (service worker, pack d'escapade dans l'OPFS), export GPX en un clic, espace **Go** (position, trace, profil). Démo : iPhone en mode avion. **Dépend de V2 (livrée)**.
 - [ ] **V7 — Intention IA** (< 1 sem.) : phrase libre → `DiscoveryQuery` validée par zod + résumé ; aucune coordonnée, route, durée ou règle d'accès générée par le LLM.
 
 ### 3.3 Données et tests

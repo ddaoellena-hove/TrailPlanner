@@ -65,12 +65,14 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 - Le nom **Itinera** (adopté le 20 novembre 2026) est conservé ; l'export Notion a été remplacé par Obsidian.
 - **Démo de fin :** toutes les fonctions actuelles marchent sur SQLite ; tests unitaires et e2e verts.
 
-## Phase 2 — Routage local GraphHopper (1–2 semaines)
+## Phase 2 — Routage local GraphHopper (livrée, branche courante)
 
-- GraphHopper sur la machine (Docker plus simple qu'une JVM nue), données OSM + MNT de la région.
-- Profils : voiture, rando (relief et revêtement), vélo en option. **Isochrones** pour le budget temps.
-- Derrière l'interface existante (`server/routing.ts`) : ORS puis IGN restent en repli, hors région notamment.
-- **Démo :** isochrone de 45 min autour d'une origine ; trajets d'un voyage existant recalculés en local.
+- `docker-compose.yml` + `graphhopper/config.yml` + `graphhopper/hike.json` : GraphHopper 10.2 en Docker, PBF région pilote monté depuis `data-pipeline/data/`, MNT SRTM auto-téléchargé. Profils `car` (fastest) et `hike` (custom model : bitume pénalisé, autoroutes exclues, 5 km/h). `npm run graphhopper` pour lancer.
+- `server/graphhopper.ts` : client REST (route + isochrone + health), timeouts bornés, `GraphHopperUnavailableError`.
+- `server/routing.ts` : chaîne **GraphHopper → ORS (si clé) → IGN → ligne droite** — seul le 1er qui répond est mis en cache. `GRAPHHOPPER_URL` dans `.env` (vide = désactivé).
+- `POST /api/isochrone` : `{ origin, timeLimitMin, profile: car|hike, buckets }` → polygones GeoJSON.
+- Health : `graphhopper: configured | missing | unreachable`.
+- **Démo :** `npm run graphhopper` puis isochrone 45 min autour d'une origine ; trajets d'un voyage recalculés en local (source `graphhopper` dans les legs).
 
 ## Phase 3 — Moteur de découverte (livrée le 20 novembre 2026, branche `feat/v3-discovery-engine`)
 
@@ -101,10 +103,14 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 - Espace **Go** : position, trace, profil, sans réseau.
 - **Démo :** iPhone en mode avion, pack chargé, position suivie sur la boucle.
 
-## Phase 7 — Adaptateur d'intention IA (quelques jours)
+## Phase 7 — Adaptateur d'intention IA (livrée, branche courante)
 
-- L'assistant existant traduit une phrase (« 3 h, au calme, avec le chien ») en `DiscoveryQuery` validée par zod, et résume l'explication.
-- Interdits : coordonnées, routes, durées, règles d'accès générées par le LLM (déjà le principe de `shared/assistant-ops.ts`).
+- `shared/intent.ts` (pur, testé) : schéma zod `IntentToolResultSchema` (sous-ensemble de `DiscoveryQuery` + `summary`), prompt système, `mergeIntentQuery` (l'origine vient toujours de la requête, jamais du LLM).
+- `server/intent.ts` : appel LLM en un coup (Mistral / Anthropic / OpenAI) avec l'outil `build_discovery_query`, validation zod de la réponse.
+- Route `POST /api/discover/intent` dans `server/app.ts` : traduit la phrase, fusionne avec les filtres courants, lance le pipeline de découverte existant, renvoie `{ summary, query, suggestions… }`.
+- UI : champ « Décris ta sortie idéale » dans `/decouvrir` (`DiscoverPage.tsx`), les filtres se synchronisent avec la query interprétée, le résumé s'affiche.
+- **Mistral** ajouté comme 3ᵉ fournisseur de l'assistant (`server/assistant-mistral.ts`, `MISTRAL_API_KEY` + `MISTRAL_MODEL` dans `.env`), sélectionnable dans les Réglages.
+- Interdits : coordonnées, routes, durées, règles d'accès générées par le LLM — il ne remplit que des champs numériques/booléens dans des plages bornées, validés par zod.
 
 ---
 
@@ -114,12 +120,12 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 | --- | --- | --- | --- |
 | V0 | Test des données | 2–3 sem | B1–B5 mesurés, décision go / no-go |
 | V1 | SQLite | 2–3 sem | Tout Itinera marche sur SQLite |
-| V2 | GraphHopper | 1–2 sem | Isochrone 45 min, trajets en local |
+| V2 | GraphHopper | 1–2 sem ✅ livré | Isochrone 45 min, trajets en local |
 | V3 | Découverte | 2–3 sem | 10 suggestions expliquées pour une origine |
 | V4 | Escapades + UI | 3–4 sem | Escapade assemblée, enregistrée, ajoutée à un voyage |
 | V5 | Journal | 1 sem | Sortie liée à une escapade, prévu / réalisé |
 | V6 | Hors-ligne | 2–3 sem | Escapade suivie en mode avion |
-| V7 | Intention IA | < 1 sem | Phrase → requête → suggestions |
+| V7 | Intention IA | < 1 sem ✅ livré | Phrase → requête → suggestions |
 
 Chaque jalon : une branche, une PR, lint + typecheck + tests verts, README à jour. V2 et V3 peuvent avancer en parallèle une fois V0 validé.
 
