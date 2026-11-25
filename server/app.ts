@@ -73,6 +73,7 @@ import {
 } from './obsidian';
 import { computeItinerary } from './routing';
 import type { GraphHopperClient } from './graphhopper';
+import { offlineStatus, readPmtileRange } from './offline';
 import { SettingsStore } from './settings-store';
 import { TripNotFoundError, TripStore } from './trip-store';
 import type { CatalogSource } from './catalog-reader';
@@ -234,6 +235,35 @@ export function createApp({
   });
 
   /** V2 — isochrone GraphHopper local : jusqu'où en N minutes depuis un point. */
+  /** V6 — statut du fond PMTiles hors-ligne. */
+  app.get('/api/offline/status', (c) => {
+    return c.json(offlineStatus(path.resolve(tripsDir, '..')));
+  });
+
+  /**
+   * V6 — Sert offline/tiles.pmtiles avec support HTTP Range (protocole PMTiles).
+   * Même origine : le service worker peut mettre ces plages en cache.
+   */
+  app.get('/offline/tiles.pmtiles', async (c) => {
+    const range = readPmtileRange(path.resolve(tripsDir, '..'), c.req.header('range'));
+    const resolved = await range;
+    if (!resolved) {
+      return c.json({ error: 'Fond hors-ligne absent : lancez `npm run offline:fetch`' }, 404);
+    }
+    const headers: Record<string, string> = {
+      'content-type': 'application/octet-stream',
+      'accept-ranges': 'bytes',
+      'content-length': String(resolved.end - resolved.start + 1),
+      'cache-control': 'public, max-age=604800, immutable',
+    };
+    const isPartial = resolved.start > 0 || resolved.end < resolved.size - 1;
+    if (isPartial) {
+      headers['content-range'] = `bytes ${resolved.start}-${resolved.end}/${resolved.size}`;
+      return new Response(resolved.stream as unknown as BodyInit, { status: 206, headers });
+    }
+    return new Response(resolved.stream as unknown as BodyInit, { status: 200, headers });
+  });
+
   app.post('/api/isochrone', async (c) => {
     if (!graphhopper) {
       return c.json({ error: 'GraphHopper non configuré (GRAPHHOPPER_URL)' }, 503);

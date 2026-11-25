@@ -866,6 +866,18 @@ export const EscapadeOriginSchema = z.object({
 });
 export type EscapadeOrigin = z.infer<typeof EscapadeOriginSchema>;
 
+/** V6 — pack d'escapade hors-ligne stocké dans l'OPFS du navigateur. */
+export const OfflinePackSchema = z.object({
+  escapadeId: z.string().min(1),
+  title: z.string().min(1),
+  savedAt: IsoDateTimeSchema,
+  /** Contenu GPX 1.1 de la trace. */
+  gpx: z.string().min(1),
+  suggestion: SuggestionResultSchema,
+  origin: EscapadeOriginSchema,
+});
+export type OfflinePack = z.infer<typeof OfflinePackSchema>;
+
 /** Corps de POST/PUT /api/escapades : la chronologie est recalculée de façon déterministe. */
 export const NewEscapadeSchema = z.object({
   title: z.string().trim().min(1, 'Titre requis'),

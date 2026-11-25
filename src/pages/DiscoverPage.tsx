@@ -26,6 +26,8 @@ import {
 import { SuggestionCard } from '@/components/SuggestionCard';
 import { api } from '@/lib/api';
 import { useEscapades, useSettings } from '@/lib/hooks';
+import { saveOfflinePack, warmTileCache } from '@/lib/offline-pack';
+import { suggestionToGpxXml } from '../../shared/escapade';
 import { formatDuration, formatMeters } from '../../shared/format';
 import type {
   DiscoveryQuery,
@@ -213,6 +215,29 @@ export function DiscoverPage() {
     },
   });
 
+  /** V6 — enregistre l'escapade en pack hors-ligne (OPFS) + préchauffe les tuiles. */
+  const offlineMutation = useMutation({
+    mutationFn: async (current: EscapadeDraft) => {
+      const gpx = suggestionToGpxXml(current.suggestion);
+      await saveOfflinePack({
+        escapadeId: current.id ?? `draft-${Date.now()}`,
+        title: current.title.trim() || current.suggestion.name,
+        savedAt: new Date().toISOString(),
+        gpx,
+        suggestion: current.suggestion,
+        origin: current.origin,
+      });
+      await warmTileCache(current.suggestion.geometry.coordinates);
+      return current;
+    },
+    onSuccess: (saved) => {
+      toast.success(`« ${saved.title} » prête hors-ligne — retrouvez-la dans Go`);
+    },
+    onError: (error) => {
+      toast.danger(`Préparation hors-ligne impossible : ${error.message}`);
+    },
+  });
+
   const feedbackMutation = useMutation({
     mutationFn: (params: { trailId: string; verdict: 'liked' | 'dismissed' }) =>
       api.addDiscoveryFeedback({
@@ -369,7 +394,9 @@ export function DiscoverPage() {
                   draft={draft}
                   variants={result?.suggestions ?? []}
                   isSaving={saveEscapadeMutation.isPending}
+                  isPreparingOffline={offlineMutation.isPending}
                   onChange={setDraft}
+                  onPrepareOffline={() => offlineMutation.mutate(draft)}
                   onSelectVariant={(variant) => {
                     setActiveTrailId(variant.trailId);
                     setDraft({

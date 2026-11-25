@@ -12,6 +12,7 @@ import {
   Landmark,
   Mountain,
   Route,
+  WifiOff,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import { useBonusStops } from '@/lib/hooks';
@@ -68,20 +69,24 @@ export function EscapadePreparePanel({
   draft,
   variants,
   isSaving,
+  isPreparingOffline,
   onChange,
   onSelectVariant,
   onBack,
   onSave,
   onOpenAddToTrip,
+  onPrepareOffline,
 }: {
   draft: EscapadeDraft;
   variants: SuggestionResult[];
   isSaving: boolean;
+  isPreparingOffline?: boolean;
   onChange: (next: EscapadeDraft) => void;
   onSelectVariant: (variant: SuggestionResult) => void;
   onBack: () => void;
   onSave: () => void;
   onOpenAddToTrip: () => void;
+  onPrepareOffline?: () => void;
 }) {
   const bonusStops = useBonusStops(draft.suggestion.start, draft.origin.location);
 
@@ -364,6 +369,18 @@ export function EscapadePreparePanel({
           <CalendarPlus className="size-4" aria-hidden />
           Ajouter à un voyage
         </Button>
+        {onPrepareOffline && (
+          <Button
+            type="button"
+            variant="outline"
+            isDisabled={isSaving || isPreparingOffline || !draft.title.trim()}
+            onPress={onPrepareOffline}
+            aria-label="Enregistre le GPX dans le stockage hors-ligne du navigateur (OPFS)"
+          >
+            <WifiOff className="size-4" aria-hidden />
+            {isPreparingOffline ? 'Préparation…' : 'Préparer hors-ligne'}
+          </Button>
+        )}
       </div>
     </div>
   );

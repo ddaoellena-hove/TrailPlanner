@@ -17,4 +17,8 @@ export default tseslint.config(
     files: ['server/**/*.ts', 'data-pipeline/**/*.ts', 'shared/**/*.ts', 'e2e/**/*.ts', '*.ts'],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ['public/sw.js'],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
 );

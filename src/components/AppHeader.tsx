@@ -1,5 +1,5 @@
 import { buttonVariants } from '@heroui/styles';
-import { Moon, Settings, Sun } from 'lucide-react';
+import { Compass, Moon, Settings, Sun } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
@@ -30,6 +30,14 @@ export function AppHeader() {
           </Link>
           <Link className={buttonVariants({ variant: 'ghost', size: 'sm' })} to="/journal">
             Journal
+          </Link>
+          <Link
+            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            to="/go"
+            title="Mode terrain hors-ligne"
+          >
+            <Compass className="size-4" aria-hidden />
+            Go
           </Link>
           <Button
             variant="ghost"

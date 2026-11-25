@@ -413,6 +413,12 @@ export const api = {
     await request(`/trips/${slug}`, { method: 'DELETE' });
   },
 
+  /** V6 — statut du fond PMTiles hors-ligne servi par l'API. */
+  async offlineStatus(): Promise<{ available: boolean; bytes: number }> {
+    const response = await request('/offline/status');
+    return z.object({ available: z.boolean(), bytes: z.number() }).parse(await response.json());
+  },
+
   async discover(query: Partial<DiscoveryQuery> & Pick<DiscoveryQuery, 'origin'>): Promise<DiscoveryResponse> {
     const response = await request('/discover', {
       method: 'POST',

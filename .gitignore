@@ -14,3 +14,6 @@ data-pipeline/data/
 # V2 : cache GraphHopper (la config est versionnée, pas le graphe)
 graphhopper/cache/
 graphhopper/elevation-cache/
+
+# V6 : fond PMTiles hors-ligne téléchargé (voir npm run offline:fetch)
+offline/tiles.pmtiles

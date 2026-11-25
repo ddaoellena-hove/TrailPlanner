@@ -10,9 +10,19 @@ import { LibraryPage } from '@/pages/LibraryPage';
 import { ActivitiesPage } from '@/pages/ActivitiesPage';
 import { DiscoverPage } from '@/pages/DiscoverPage';
 import { TripsPage } from '@/pages/TripsPage';
+import { GoPage } from '@/pages/GoPage';
 import './index.css';
 
 const queryClient = new QueryClient();
+
+// V6 — service worker PWA (hors-ligne), enregistré uniquement en build de production.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((error) => {
+      console.warn('Service worker non enregistré :', error);
+    });
+  });
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -28,6 +38,8 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/randos" element={<LibraryPage />} />
               <Route path="/journal" element={<ActivitiesPage />} />
               <Route path="/sorties" element={<ActivitiesPage />} />
+              <Route path="/go" element={<GoPage />} />
+              <Route path="/go/:escapadeId" element={<GoPage />} />
             </Routes>
           </BrowserRouter>
           <Toast.Provider placement="bottom end" />

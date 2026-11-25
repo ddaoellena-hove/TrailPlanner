@@ -1,0 +1,19 @@
+{
+  "name": "Itinera",
+  "short_name": "Itinera",
+  "description": "Planificateur de road trips randonnée — découverte de boucles, voyages, journal, mode terrain hors-ligne.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2f6b4b",
+  "icons": [
+    {
+      "src": "/src/assets/itinera.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
