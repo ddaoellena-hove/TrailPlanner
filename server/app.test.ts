@@ -276,6 +276,24 @@ describe('API voyages', () => {
     expect((await request(`/api/trips/${slug}/gpx/inconnue`)).status).toBe(404);
   });
 
+  it('télécharge le fichier GPX original d’une rando (attachment)', async () => {
+    const { slug } = await createTrip();
+    const hike = (await (await uploadGpx(slug, gpx)).json()) as Hike;
+    const trip = (await (await request(`/api/trips/${slug}`)).json()) as Trip;
+    await request(`/api/trips/${slug}`, {
+      method: 'PUT',
+      body: JSON.stringify({ ...trip, hikes: [hike] }),
+    });
+
+    const res = await request(`/api/trips/${slug}/gpx/${hike.id}/download`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/gpx+xml');
+    expect(res.headers.get('content-disposition')).toContain('attachment');
+    expect(res.headers.get('content-disposition')).toContain('.gpx');
+    expect(await res.text()).toBe(gpx);
+    expect((await request(`/api/trips/${slug}/gpx/inconnue/download`)).status).toBe(404);
+  });
+
   it('lit les réglages par défaut, les enregistre et recalcule les durées', async () => {
     const { slug } = await createTrip();
     const hike = (await (await uploadGpx(slug, gpx)).json()) as Hike;

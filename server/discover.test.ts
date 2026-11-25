@@ -233,4 +233,43 @@ describe('API découverte (POST /api/discover & suggestion_feedback)', () => {
       }
     },
   );
+
+  it('télécharge le GPX d’une suggestion (POST /api/discover/gpx)', async () => {
+    const mockCatalog: CatalogSource = {
+      load: async () => ({
+        meta: { snapshotId: 'test', regionName: 'test', demSource: 'IGN' },
+        trails: fakeTrails,
+      }),
+      fetchIsochrone: async () => null,
+    };
+    const app = makeApp(mockCatalog);
+    const discoverRes = await app.request(`${baseUrl}/api/discover`, {
+      method: 'POST',
+      headers: { host: '127.0.0.1:5174', 'content-type': 'application/json' },
+      body: JSON.stringify({ origin: { lat: 45.0, lng: 6.0 } }),
+    });
+    const { suggestions } = DiscoveryResponseSchema.parse(await discoverRes.json());
+    const suggestion = suggestions[0]!;
+
+    const gpxRes = await app.request(`${baseUrl}/api/discover/gpx`, {
+      method: 'POST',
+      headers: { host: '127.0.0.1:5174', 'content-type': 'application/json' },
+      body: JSON.stringify(suggestion),
+    });
+    expect(gpxRes.status).toBe(200);
+    expect(gpxRes.headers.get('content-type')).toContain('application/gpx+xml');
+    expect(gpxRes.headers.get('content-disposition')).toContain('attachment');
+    expect(gpxRes.headers.get('content-disposition')).toContain('.gpx');
+    const xml = await gpxRes.text();
+    expect(xml).toContain('<?xml version="1.0"');
+    expect(xml).toContain('<gpx version="1.1" creator="Itinera"');
+    expect(xml).toContain('<trkpt lat=');
+    // 400 si le body n'est pas une suggestion valide.
+    const bad = await app.request(`${baseUrl}/api/discover/gpx`, {
+      method: 'POST',
+      headers: { host: '127.0.0.1:5174', 'content-type': 'application/json' },
+      body: JSON.stringify({ trailId: 'x' }),
+    });
+    expect(bad.status).toBe(400);
+  });
 });

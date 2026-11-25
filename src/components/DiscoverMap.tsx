@@ -1,10 +1,17 @@
-import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
+import type { Map as MapLibreMap, MapLayerMouseEvent, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Home, Landmark } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { Car, Clock, Home, Landmark, Mountain, Route } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Layer, Marker, NavigationControl, Source } from 'react-map-gl/maplibre';
 import { BASE_LAYERS, mapViewOf } from '@/lib/map-layers';
 import { useSettings } from '@/lib/hooks';
+import { DIFFICULTY_LABELS } from '../../shared/escapade';
+import {
+  formatDuration,
+  formatElevationGain,
+  formatMeters,
+} from '../../shared/format';
+import { sourceLabel } from '../../shared/discovery';
 import type { BonusStop, LatLng, SuggestionResult } from '../../shared/schema';
 
 const EMPTY_STYLE: StyleSpecification = {
@@ -105,6 +112,24 @@ export function DiscoverMap({
     [suggestions, activeTrailId],
   );
 
+  /** Tooltip au survol d'un tracé : trail + position pixel du curseur. */
+  const [hover, setHover] = useState<{ trail: SuggestionResult; x: number; y: number } | null>(null);
+
+  const onMouseMove = (event: MapLayerMouseEvent) => {
+    if (pickOriginMode) {
+      setHover(null);
+      return;
+    }
+    const trailId: unknown = event.features?.[0]?.properties?.trailId;
+    const trail =
+      typeof trailId === 'string' ? suggestions.find((s) => s.trailId === trailId) : undefined;
+    if (trail) {
+      setHover({ trail, x: event.point.x, y: event.point.y });
+    } else {
+      setHover(null);
+    }
+  };
+
   const userMoved = useRef(false);
   const boundsKey = bounds?.flat().map((v) => v.toFixed(3)).join(',') ?? 'empty';
   useEffect(() => {
@@ -132,7 +157,9 @@ export function DiscoverMap({
         }}
         mapStyle={EMPTY_STYLE}
         interactiveLayerIds={pickOriginMode ? [] : ['discover-hit', 'discover-active-hit']}
-        cursor={pickOriginMode ? 'crosshair' : 'grab'}
+        cursor={pickOriginMode ? 'crosshair' : hover ? 'pointer' : 'grab'}
+        onMouseMove={onMouseMove}
+        onMouseLeave={() => setHover(null)}
         onClick={(event) => {
           if (pickOriginMode) {
             onPickOrigin({ lat: event.lngLat.lat, lng: event.lngLat.lng });
@@ -226,6 +253,45 @@ export function DiscoverMap({
           </Marker>
         )}
       </Map>
+
+      {hover && (
+        <div
+          className="pointer-events-none absolute z-20 w-56 -translate-x-1/2 rounded-lg border bg-background/95 p-3 shadow-lg backdrop-blur"
+          style={{ left: hover.x, top: hover.y - 12, transform: 'translate(-50%, -100%)' }}
+        >
+          <p className="text-sm font-semibold leading-snug">{hover.trail.name}</p>
+          <div className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-muted">
+            <span className="inline-flex items-center gap-1">
+              <Route className="size-3" aria-hidden />
+              {formatMeters(hover.trail.distanceMeters)}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Mountain className="size-3" aria-hidden />
+              {hover.trail.elevationGainMeters !== null
+                ? formatElevationGain(hover.trail.elevationGainMeters)
+                : 'D+ inconnu'}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3" aria-hidden />
+              {formatDuration(hover.trail.estimatedDurationMin)}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Car className="size-3" aria-hidden />~{hover.trail.estimatedDriveMin} min
+            </span>
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1 text-[11px]">
+            <span className="rounded-full bg-default px-1.5 py-0.5">
+              {DIFFICULTY_LABELS[hover.trail.difficulty]}
+            </span>
+            <span className="rounded-full bg-default px-1.5 py-0.5">
+              {sourceLabel(hover.trail.sourceType)}
+            </span>
+            {hover.trail.official && (
+              <span className="rounded-full bg-secondary/20 px-1.5 py-0.5">Officiel</span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

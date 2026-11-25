@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  Download,
   Mountain,
   Route,
   ThumbsDown,
@@ -29,6 +30,7 @@ export function SuggestionCard({
   onSelect,
   onPrepare,
   onFeedback,
+  onDownloadGpx,
 }: {
   suggestion: SuggestionResult;
   active: boolean;
@@ -36,6 +38,7 @@ export function SuggestionCard({
   onSelect: () => void;
   onPrepare: () => void;
   onFeedback: (verdict: 'liked' | 'dismissed') => void;
+  onDownloadGpx?: () => void;
 }) {
   return (
     <Card
@@ -146,6 +149,21 @@ export function SuggestionCard({
             Préparer l’escapade
           </Button>
           <div className="flex items-center gap-1">
+            {onDownloadGpx && (
+              <Tooltip>
+                <Button
+                  type="button"
+                  isIconOnly
+                  className="size-8"
+                  variant="ghost"
+                  aria-label="Télécharger le GPX"
+                  onPress={onDownloadGpx}
+                >
+                  <Download className="size-3.5" aria-hidden />
+                </Button>
+                <Tooltip.Content>Télécharger le GPX</Tooltip.Content>
+              </Tooltip>
+            )}
             <Tooltip>
               <Button
                 type="button"

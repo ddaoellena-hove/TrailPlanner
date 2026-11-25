@@ -665,6 +665,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
         <HikeSheet
           key={openHike.gpxFile}
           hike={openHike}
+          tripSlug={slug}
           onClose={() => setOpenHikeId(null)}
           onSave={(changes) => commit(updateHike(trip, openHike.id, changes))}
           onReplaceGpx={async (file) => {

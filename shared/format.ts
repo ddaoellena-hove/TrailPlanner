@@ -85,3 +85,14 @@ export function formatMeters(meters: number): string {
 export function formatSeconds(seconds: number): string {
   return formatDuration(seconds / 60);
 }
+
+/** Nom de fichier sûr pour un téléchargement GPX : « Boucle du Col.gpx ». */
+export function gpxFileName(name: string): string {
+  const safe = name
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  return `${safe || 'trace'}.gpx`;
+}

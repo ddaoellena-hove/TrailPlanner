@@ -1,9 +1,10 @@
-import { Button, Input, Label, TextArea } from '@heroui/react';
-import { ExternalLink, TriangleAlert } from 'lucide-react';
+import { Button, Input, Label, TextArea, toast } from '@heroui/react';
+import { Download, ExternalLink, TriangleAlert } from 'lucide-react';
 import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { HikeSelects } from '@/components/HikeSelects';
 import { ProfileChart } from '@/components/ProfileChart';
 import { DetailDrawer } from '@/components/DetailDrawer';
+import { api } from '@/lib/api';
 import { KIND_LABELS } from '@/lib/labels';
 import { formatDuration, formatKm } from '../../shared/format';
 import { buildProfile } from '../../shared/profile';
@@ -15,6 +16,7 @@ function altitude(value: number | null): string {
 
 export function HikeSheet({
   hike,
+  tripSlug,
   onClose,
   onSave,
   onReplaceGpx,
@@ -22,6 +24,7 @@ export function HikeSheet({
   outings,
 }: {
   hike: Hike;
+  tripSlug?: string;
   onClose: () => void;
   onSave: (changes: Partial<Hike>) => Promise<unknown>;
   onReplaceGpx: (file: File) => Promise<unknown>;
@@ -180,7 +183,26 @@ export function HikeSheet({
           <Button type="button" variant="danger" onPress={onDelete}>
             Supprimer
           </Button>
-          <Button type="submit">Enregistrer</Button>
+          <div className="flex gap-2">
+            {tripSlug && (
+              <Button
+                type="button"
+                variant="outline"
+                onPress={async () => {
+                  try {
+                    await api.downloadHikeGpx(tripSlug, hike.id);
+                    toast.success(`GPX « ${hike.name} » téléchargé`);
+                  } catch (error) {
+                    toast.danger(`Téléchargement impossible : ${(error as Error).message}`);
+                  }
+                }}
+              >
+                <Download className="size-4" aria-hidden />
+                GPX
+              </Button>
+            )}
+            <Button type="submit">Enregistrer</Button>
+          </div>
         </div>
       </form>
       {outings && <div className="mt-4">{outings}</div>}
