@@ -1,0 +1,26 @@
+# Itinera V2 — GraphHopper local (routage voiture + rando, isochrones).
+#
+#   docker compose up -d graphhopper
+#   → API REST sur http://127.0.0.1:8989
+#   → .env : GRAPHHOPPER_URL=http://127.0.0.1:8989
+#
+# Le graphe se construit au premier démarrage (quelques minutes pour la région pilote).
+# Pour changer de région : changer datareader.file dans graphhopper/config.yml
+# et supprimer le volume graph-cache, puis relancer.
+
+services:
+  graphhopper:
+    image: graphhopper/graphhopper:10.2
+    container_name: itinera-graphhopper
+    ports:
+      - "8989:8989"
+    volumes:
+      - ./graphhopper/config.yml:/config/config.yml:ro
+      - ./graphhopper/hike.json:/config/hike.json:ro
+      - ./data-pipeline/data:/data:ro
+      - ./graphhopper/cache:/graph-cache
+      - ./graphhopper/elevation-cache:/elevation-cache
+    environment:
+      JAVA_OPTS: "-Xmx4g"
+    command: ["--config", "/config/config.yml"]
+    restart: unless-stopped

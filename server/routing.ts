@@ -6,6 +6,7 @@ import {
   straightLineLeg,
 } from '../shared/itinerary';
 import type { DriveLeg, Itinerary, ItineraryLeg } from '../shared/schema';
+import type { GraphHopperClient } from './graphhopper';
 import type { TripStore } from './trip-store';
 
 const ORS_URL = 'https://api.openrouteservice.org/v2/directions/driving-car/geojson';
@@ -93,14 +94,38 @@ async function fetchOrsRoute({ from, to }: LegEnds, apiKey: string): Promise<Dri
   }
 }
 
+/** Chaîne de fournisseurs de routage, du plus local au plus externe. */
+type RouteProviders = {
+  graphhopper?: GraphHopperClient;
+  orsApiKey?: string;
+};
+
 /**
- * Calcule les trajets du voyage, un à la fois pour respecter les quotas, avec ORS si une clé
- * existe et l'IGN sinon. Les replis ne vont pas en cache : ils seront retentés au calcul suivant.
+ * Essaie les fournisseurs dans l'ordre : GraphHopper local (V2) → ORS (si clé) → IGN → ligne droite.
+ * Seul le premier qui répond est mis en cache.
+ */
+async function fetchRoute(ends: LegEnds, providers: RouteProviders): Promise<DriveLeg> {
+  if (providers.graphhopper) {
+    try {
+      return await providers.graphhopper.route(ends);
+    } catch (error) {
+      console.warn('GraphHopper indisponible, repli sur ORS/IGN :', error);
+    }
+  }
+  if (providers.orsApiKey) {
+    return fetchOrsRoute(ends, providers.orsApiKey);
+  }
+  return fetchIgnRoute(ends);
+}
+
+/**
+ * Calcule les trajets du voyage, un à la fois pour respecter les quotas, avec la chaîne
+ * GraphHopper → ORS → IGN. Les replis ne vont pas en cache : ils seront retentés au calcul suivant.
  */
 export async function computeItinerary(
   store: TripStore,
   slug: string,
-  apiKey: string | undefined,
+  providers: RouteProviders,
   { refresh = false }: { refresh?: boolean } = {},
 ): Promise<Itinerary> {
   const trip = await store.get(slug);
@@ -117,7 +142,7 @@ export async function computeItinerary(
       continue;
     }
     try {
-      const leg = apiKey ? await fetchOrsRoute(ends, apiKey) : await fetchIgnRoute(ends);
+      const leg = await fetchRoute(ends, providers);
       cache[key] = leg;
       cacheChanged = true;
       legs.push({ ...leg, ...names });

@@ -1,0 +1,33 @@
+# GraphHopper local — Itinera V2
+# Données : PBF de la région pilote (monté depuis data-pipeline/data, voir docker-compose.yml).
+# Profils : car (voiture) + hike (rando, à pied avec relief et pénalité bitume).
+
+graphhopper:
+  datareader.file: /data/haute-normandie-latest.osm.pbf
+  graph.location: /graph-cache
+  graph.encoded_values: road_class,surface,max_speed,road_environment
+
+  profiles:
+    - name: car
+      profile: car
+      weighting: fastest
+    - name: hike
+      profile: foot
+      weighting: custom
+      custom_model_files: [/config/hike.json]
+
+  # MNT : GraphHopper télécharge les tuiles SRTM toutes seules (cache dans /elevation-cache).
+  graph.elevation.provider: srtmgl1
+  graph.elevation.cache_dir: /elevation-cache
+
+  profiles_ch:
+    - profile: car
+  profiles_lm:
+    - profile: car
+
+server:
+  host: 0.0.0.0
+  port: 8989
+
+logging:
+  level: INFO

@@ -99,8 +99,8 @@ describe('computeItinerary', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    const { legs } = await computeItinerary(store, trip.slug, undefined);
-    await computeItinerary(store, trip.slug, undefined);
+    const { legs } = await computeItinerary(store, trip.slug, {});
+    await computeItinerary(store, trip.slug, {});
 
     expect(legs[0]).toMatchObject({ source: 'ign', distanceKm: 104.4, durationMin: 95.5 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -111,7 +111,7 @@ describe('computeItinerary', () => {
 
   it('se replie sur la ligne droite si l’IGN échoue', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: {} }, 500)));
-    const { legs } = await computeItinerary(store, trip.slug, undefined);
+    const { legs } = await computeItinerary(store, trip.slug, {});
     expect(legs[0]?.source).toBe('straight-line-fallback');
   });
 
@@ -119,8 +119,8 @@ describe('computeItinerary', () => {
     const fetchMock = vi.fn(async () => json(orsBody));
     vi.stubGlobal('fetch', fetchMock);
 
-    const first = await computeItinerary(store, trip.slug, 'cle');
-    const second = await computeItinerary(store, trip.slug, 'cle');
+    const first = await computeItinerary(store, trip.slug, { orsApiKey: 'cle' });
+    const second = await computeItinerary(store, trip.slug, { orsApiKey: 'cle' });
 
     expect(first.legs[0]).toMatchObject({ source: 'ors', distanceKm: 90, durationMin: 90 });
     expect(second).toEqual(first);
@@ -131,8 +131,8 @@ describe('computeItinerary', () => {
     const fetchMock = vi.fn(async () => json(orsBody));
     vi.stubGlobal('fetch', fetchMock);
 
-    await computeItinerary(store, trip.slug, 'cle');
-    await computeItinerary(store, trip.slug, 'cle', { refresh: true });
+    await computeItinerary(store, trip.slug, { orsApiKey: 'cle' });
+    await computeItinerary(store, trip.slug, { orsApiKey: 'cle' }, { refresh: true });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -140,11 +140,11 @@ describe('computeItinerary', () => {
   it('se replie sur erreur ORS et retente au calcul suivant', async () => {
     const fetchMock = vi.fn(async () => json({}, 500));
     vi.stubGlobal('fetch', fetchMock);
-    const { legs } = await computeItinerary(store, trip.slug, 'cle');
+    const { legs } = await computeItinerary(store, trip.slug, { orsApiKey: 'cle' });
     expect(legs[0]?.source).toBe('straight-line-fallback');
 
     fetchMock.mockImplementation(async () => json(orsBody));
-    expect((await computeItinerary(store, trip.slug, 'cle')).legs[0]?.source).toBe('ors');
+    expect((await computeItinerary(store, trip.slug, { orsApiKey: 'cle' })).legs[0]?.source).toBe('ors');
   });
 
   it('réessaie après un 429', async () => {
@@ -155,7 +155,7 @@ describe('computeItinerary', () => {
       .mockResolvedValue(json(orsBody));
     vi.stubGlobal('fetch', fetchMock);
 
-    const pending = computeItinerary(store, trip.slug, 'cle');
+    const pending = computeItinerary(store, trip.slug, { orsApiKey: 'cle' });
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     await vi.advanceTimersByTimeAsync(1000);
     vi.useRealTimers();
@@ -174,6 +174,7 @@ describe('checkKeys', () => {
       obsidian: 'missing',
       assistant: 'missing',
       assistantProviders: [],
+      graphhopper: 'missing',
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -191,6 +192,7 @@ describe('checkKeys', () => {
       obsidian: 'configured',
       assistant: 'configured',
       assistantProviders: ['openai'],
+      graphhopper: 'missing',
     });
   });
 });
