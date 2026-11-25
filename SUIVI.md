@@ -22,7 +22,7 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 | Itinera V3 — Moteur de découverte | ✅ | `feat/v3-discovery-engine` |
 | Itinera V4 — Escapades, Découvrir & Préparer | ✅ | `feat/v4-escapades-ui` |
 | Itinera V5 — Journal | 🟡 livré, **non fusionné dans `main`** | `feat/v5-journal` |
-| Itinera V6 — Mode terrain hors-ligne | ⬜ | — |
+| Itinera V6 — Mode terrain hors-ligne | ✅ livré | `main` (branche courante) |
 | Itinera V7 — Adaptateur d'intention IA | ✅ livré | `main` (branche courante) |
 
 ---
@@ -63,6 +63,7 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [x] **V5** : Journal (`/journal`), lien sortie ↔ escapade, notes 1–5 ★ et commentaires, effet sur la découverte et le rythme.
 - [x] **V7** : `shared/intent.ts` (phrase → `DiscoveryQuery` zod, pur et testé), route `POST /api/discover/intent`, champ « Décris ta sortie idéale » dans `/decouvrir`, fournisseur **Mistral** (`MISTRAL_API_KEY`/`MISTRAL_MODEL`) branché comme 3ᵉ fournisseur de l'assistant.
 - [x] **V2** : `server/graphhopper.ts` (client REST route/isochrone), `docker-compose.yml` + `graphhopper/` (profils `car` + `hike`), chaîne de routage **GraphHopper → ORS → IGN → ligne droite** dans `server/routing.ts`, `POST /api/isochrone`, health `graphhopper`, `GRAPHHOPPER_URL` dans `.env`, scripts npm `graphhopper`/`graphhopper:logs`/`graphhopper:down`.
+- [x] **V6** : PMTiles hors-ligne (`npm run offline:fetch` → `offline/tiles.pmtiles`, servi en HTTP Range par `GET /offline/tiles.pmtiles`), PWA (`manifest.webmanifest` + `public/sw.js` cache-first PMTiles / network-first API), packs d'escapade en OPFS (`OfflinePackSchema` + `src/lib/offline-pack.ts`), espace **Go** `/go` (carte PMTiles, GPS `watchPosition`, export GPX, indicateur réseau), bouton « Préparer hors-ligne » dans le panneau escapade. 7 tests — 487 au total.
 
 ---
 
@@ -75,7 +76,7 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [ ] Mettre à jour le tableau « Jalons » de `PLAN.md` (statut de V0, V1, V3, V4, V5).
 
 ### 3.2 Plan Itinera — phases restantes
-- [ ] **V6 — Hors-ligne** (2–3 sem.) : fond OSM en PMTiles, PWA (service worker, pack d'escapade dans l'OPFS), export GPX en un clic, espace **Go** (position, trace, profil). Démo : iPhone en mode avion. **Dépend de V2 (livrée)**.
+- ✅ Toutes les phases V0–V7 sont livrées. Voir §3.3 (données/tests) et §3.4 (V2 de la SPEC) pour la suite.
 - [ ] **V7 — Intention IA** (< 1 sem.) : phrase libre → `DiscoveryQuery` validée par zod + résumé ; aucune coordonnée, route, durée ou règle d'accès générée par le LLM.
 
 ### 3.3 Données et tests

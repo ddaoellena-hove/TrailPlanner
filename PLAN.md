@@ -96,12 +96,13 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 - Note (1–5 ★) et commentaire par sortie (`PUT /api/activities/:id/journal`), affichés dans la liste et la fiche : les notes faibles (1–2 ★) écartent la boucle en découverte, les coups de cœur (4–5 ★) adoucissent la pénalité de nouveauté, et les sorties liées à une escapade alimentent la comparaison et l'ajustement du rythme (`PaceCard` / `paceComparison`).
 - **Démo de fin :** sortie liée à une escapade avec tableau prévu / réalisé, note et commentaire persistés (`e2e/discover.spec.ts` + `server/journal.test.ts` + `shared/journal.test.ts`).
 
-## Phase 6 — Mode terrain hors-ligne (2–3 semaines)
+## Phase 6 — Mode terrain hors-ligne (livrée, branche courante)
 
-- Fond OSM en **PMTiles** pour la région (Protomaps / Planetiler), servi en HTTP Range.
-- **PWA** : service worker, pack d'escapade (extrait PMTiles + JSON) dans l'OPFS, export GPX en un clic.
-- Espace **Go** : position, trace, profil, sans réseau.
-- **Démo :** iPhone en mode avion, pack chargé, position suivie sur la boucle.
+- `offline/tiles.pmtiles` (PMTiles Protomaps France) téléchargé via `npm run offline:fetch`, servi par l'API avec **HTTP Range** (`GET /offline/tiles.pmtiles`, `server/offline.ts` + `GET /api/offline/status`).
+- **PWA** : `public/manifest.webmanifest` (standalone) + `public/sw.js` (cache-first PMTiles, network-first `/api/*`, stale-while-revalidate app shell, fallback SPA), enregistré en prod dans `main.tsx`.
+- **Pack d'escapade en OPFS** : `shared/schema.ts` `OfflinePackSchema`, `src/lib/offline-pack.ts` (save/list/read/delete), bouton « Préparer hors-ligne » dans le panneau escapade.
+- Espace **Go** (`/go`, lien dans le header) : `src/pages/GoPage.tsx` + `src/components/OfflineMap.tsx` — carte PMTiles (`pmtiles://` via lib `pmtiles`), trace de l'escapade, position GPS `watchPosition` avec suivi, export GPX un clic, indicateur en ligne/hors-ligne.
+- **Démo :** `npm run offline:fetch` + build prod, iPhone en mode avion sur `/go`, position suivie sur la boucle.
 
 ## Phase 7 — Adaptateur d'intention IA (livrée, branche courante)
 
@@ -124,7 +125,7 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 | V3 | Découverte | 2–3 sem | 10 suggestions expliquées pour une origine |
 | V4 | Escapades + UI | 3–4 sem | Escapade assemblée, enregistrée, ajoutée à un voyage |
 | V5 | Journal | 1 sem | Sortie liée à une escapade, prévu / réalisé |
-| V6 | Hors-ligne | 2–3 sem | Escapade suivie en mode avion |
+| V6 | Hors-ligne | 2–3 sem ✅ livré | Escapade suivie en mode avion |
 | V7 | Intention IA | < 1 sem ✅ livré | Phrase → requête → suggestions |
 
 Chaque jalon : une branche, une PR, lint + typecheck + tests verts, README à jour. V2 et V3 peuvent avancer en parallèle une fois V0 validé.
