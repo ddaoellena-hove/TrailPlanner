@@ -79,7 +79,7 @@ trips/      données utilisateur
 
 | Sujet | Fichiers |
 | --- | --- |
-| Logo et favicon web | `public/itinera.svg` |
+| Logo et favicon web | `src/assets/itinera.svg` |
 | Icône du Dock macOS pour la future version Electron | `electron/resources/icon.png` |
 | Modèle de données | `shared/schema.ts` |
 | Stockage | `server/db.ts` (SQLite `better-sqlite3` + Kysely), `server/trip-store.ts`, `server/settings-store.ts` |

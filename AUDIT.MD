@@ -1,5 +1,9 @@
 # Audit Technique de PlanTrails
 
+> ⚠️ **Document historique** — audit externe réalisé avant le renommage en Itinera.
+> Il mentionne encore l'ancien nom « PlanTrails », shadcn/ui (remplacé par HeroUI v3)
+> et `@notionhq/client` (remplacé par Obsidian). Conservé pour référence, ne pas utiliser comme doc à jour.
+
 ## 1. Architecture et dépendances principales
 
 **Architecture :**

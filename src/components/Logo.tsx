@@ -1,7 +1,9 @@
+import logoUrl from '@/assets/itinera.svg';
+
 export function Logo() {
   return (
     <img
-      src={`${import.meta.env.BASE_URL}itinera.svg`}
+      src={logoUrl}
       alt=""
       width={24}
       height={24}
