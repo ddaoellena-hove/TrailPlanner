@@ -31,6 +31,8 @@ import {
 } from '../shared/schema';
 import { gpxFileName } from '../shared/format';
 import { computeAlerts } from '../shared/alerts';
+import { buildTripGpxXml, type HikeTrackPoints } from '../shared/gpx-export';
+import { buildRoadbook, roadbookFileName } from '../shared/roadbook';
 import { discoverTrails, zoneAround } from '../shared/discovery';
 import { mergeIntentQuery } from '../shared/intent';
 import { translateIntent, type IntentProviderConfig } from './intent';
@@ -65,7 +67,8 @@ import {
   renderActivitySportNote,
 } from '../shared/obsidian';
 import { AutoSync } from './auto-sync';
-import { GpxError, MAX_GPX_BYTES, parseGpx, parseRecordedGpx } from './gpx';
+import { extractGpxTrackPoints, GpxError, MAX_GPX_BYTES, parseGpx, parseRecordedGpx } from './gpx';
+import { renderRoadbookPdf } from './roadbook-pdf';
 import { MapLinkError, resolveMapLink } from './map-link';
 import {
   ObsidianExportError,
@@ -604,6 +607,78 @@ export function createApp({
       headers: {
         'content-type': 'application/gpx+xml; charset=utf-8',
         'content-disposition': `attachment; filename="${gpxFileName(hike?.name ?? hikeId)}"`,
+      },
+    });
+  });
+
+  /** V2 — Export GPX du voyage complet (fusionné) ou d'un jour donné (`?day=N`). */
+  app.get('/api/trips/:slug/export/gpx', async (c) => {
+    const slug = c.req.param('slug');
+    const trip = await store.get(slug);
+    const rawDay = c.req.query('day');
+    let dayIndex: number | undefined;
+    if (rawDay !== undefined && rawDay !== '') {
+      const parsed = Number(rawDay);
+      if (!Number.isInteger(parsed) || parsed < 1 || !trip.days.some((d) => d.index === parsed)) {
+        return c.json({ error: 'Jour invalide' }, 400);
+      }
+      dayIndex = parsed;
+    }
+    const includeBackups = c.req.query('backups') === '1';
+    const includeDrives = c.req.query('drives') === '1';
+
+    const targetDays =
+      dayIndex === undefined ? trip.days : trip.days.filter((d) => d.index === dayIndex);
+    const hikeIds = new Set<string>();
+    for (const day of targetDays) {
+      for (const stop of day.stops) {
+        if (stop.kind === 'hike') hikeIds.add(stop.hikeId);
+      }
+      if (includeBackups) {
+        for (const id of day.backupHikeIds) hikeIds.add(id);
+      }
+    }
+
+    const tracksByHikeId: Record<string, ReturnType<typeof extractGpxTrackPoints>> = {};
+    for (const hikeId of hikeIds) {
+      const xml = await store.readGpx(slug, hikeId);
+      if (xml !== null) {
+        tracksByHikeId[hikeId] = extractGpxTrackPoints(xml);
+      }
+    }
+
+    const legs = includeDrives
+      ? (await computeItinerary(store, slug, routeProviders)).legs
+      : [];
+    const result = buildTripGpxXml(trip, tracksByHikeId as HikeTrackPoints, legs, {
+      dayIndex,
+      includeBackups,
+      includeDrives,
+    });
+    return new Response(result.xml, {
+      headers: {
+        'content-type': 'application/gpx+xml; charset=utf-8',
+        'content-disposition': `attachment; filename="${result.fileName}"`,
+      },
+    });
+  });
+
+  /** V2 — Export du roadbook complet du voyage au format PDF A4. */
+  app.get('/api/trips/:slug/export/roadbook.pdf', async (c) => {
+    const slug = c.req.param('slug');
+    const trip = await store.get(slug);
+    const current = await settings.read();
+    const { legs } = await computeItinerary(store, slug, routeProviders);
+    const alerts = computeAlerts(trip, legs, current);
+    const weather = await tripWeather(trip, new Date().toISOString().slice(0, 10)).catch(
+      () => undefined,
+    );
+    const roadbook = buildRoadbook(trip, legs, alerts, current, weather);
+    const pdf = await renderRoadbookPdf(roadbook);
+    return new Response(Buffer.from(pdf), {
+      headers: {
+        'content-type': 'application/pdf',
+        'content-disposition': `attachment; filename="${roadbookFileName(trip)}"`,
       },
     });
   });

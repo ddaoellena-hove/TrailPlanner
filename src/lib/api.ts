@@ -98,6 +98,14 @@ async function request(route: string, init?: RequestInit): Promise<Response> {
   throw new Error(parsed.success ? parsed.data.error : `Erreur ${response.status}`);
 }
 
+/** Extrait le nom de fichier de `Content-Disposition` et déclenche le téléchargement navigateur. */
+async function downloadFromResponse(response: Response, fallbackName: string): Promise<void> {
+  const blob = await response.blob();
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  downloadBlob(blob, match?.[1] ?? fallbackName);
+}
+
 export const api = {
   async listTrips(): Promise<TripSummary[]> {
     const response = await request('/trips');
@@ -452,19 +460,40 @@ export const api = {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(suggestion),
     });
-    const blob = await response.blob();
-    const disposition = response.headers.get('content-disposition') ?? '';
-    const match = /filename="([^"]+)"/.exec(disposition);
-    downloadBlob(blob, match?.[1] ?? 'trace.gpx');
+    await downloadFromResponse(response, 'trace.gpx');
   },
 
   /** Télécharge le fichier GPX original d'une rando d'un voyage. */
   async downloadHikeGpx(slug: string, hikeId: string): Promise<void> {
-    const response = await request(`/trips/${slug}/gpx/${hikeId}/download`);
-    const blob = await response.blob();
-    const disposition = response.headers.get('content-disposition') ?? '';
-    const match = /filename="([^"]+)"/.exec(disposition);
-    downloadBlob(blob, match?.[1] ?? 'trace.gpx');
+    await downloadFromResponse(
+      await request(`/trips/${slug}/gpx/${hikeId}/download`),
+      'trace.gpx',
+    );
+  },
+
+  /** V2 — Télécharge le GPX du voyage complet (fusionné) ou d'un jour donné. */
+  async downloadTripGpx(
+    slug: string,
+    options: { dayIndex?: number; includeBackups?: boolean; includeDrives?: boolean } = {},
+  ): Promise<void> {
+    const params = new URLSearchParams();
+    if (options.dayIndex !== undefined) params.set('day', String(options.dayIndex));
+    if (options.includeBackups) params.set('backups', '1');
+    if (options.includeDrives) params.set('drives', '1');
+    const query = params.toString();
+    const fallback = options.dayIndex ? `${slug}-J${options.dayIndex}.gpx` : `${slug}.gpx`;
+    await downloadFromResponse(
+      await request(`/trips/${slug}/export/gpx${query ? `?${query}` : ''}`),
+      fallback,
+    );
+  },
+
+  /** V2 — Télécharge le roadbook PDF A4 du voyage. */
+  async downloadTripRoadbook(slug: string): Promise<void> {
+    await downloadFromResponse(
+      await request(`/trips/${slug}/export/roadbook.pdf`),
+      `Roadbook-${slug}.pdf`,
+    );
   },
 
   async listDiscoveryFeedback(): Promise<SuggestionFeedback[]> {

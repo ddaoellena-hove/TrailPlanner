@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   BookOpenText,
+  Download,
+  FileText,
   Footprints,
   Pencil,
   Redo2,
@@ -19,6 +21,7 @@ import { ChargeDialog, type ChargeTarget } from '@/components/ChargeDialog';
 import { DayBoard } from '@/components/DayBoard';
 import { DaySummary } from '@/components/DaySummary';
 import { ExportDialog } from '@/components/ExportDialog';
+import { GpxExportDialog } from '@/components/GpxExportDialog';
 import { HikeSheet } from '@/components/HikeSheet';
 import { ImportDialog } from '@/components/ImportDialog';
 import { ItineraryPanel } from '@/components/ItineraryPanel';
@@ -105,6 +108,8 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
   const [dayFilter, setDayFilter] = useState<number | null>(null);
   const [placeEditing, setPlaceEditing] = useState<PlaceEditing | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [exportingGpx, setExportingGpx] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [chargingMinKw, setChargingMinKw] = useState(50);
   const [charging, setCharging] = useState<ChargeTarget | null>(null);
   const [poiRequested, setPoiRequested] = useState(false);
@@ -441,6 +446,18 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
     );
   };
 
+  const downloadRoadbook = async () => {
+    setDownloadingPdf(true);
+    try {
+      await api.downloadTripRoadbook(slug);
+      toast.success('Roadbook PDF téléchargé');
+    } catch (error) {
+      toast.danger(`Export PDF impossible : ${error instanceof Error ? error.message : 'erreur'}`);
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   const status = saveTrip.isPending
     ? 'Enregistrement…'
     : saveTrip.isError
@@ -458,10 +475,23 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
             <ArrowLeft aria-hidden />
             Mes voyages
           </Link>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <span role="status" className="mr-2 text-sm text-muted">
               {status}
             </span>
+            <Button variant="outline" size="sm" onPress={() => setExportingGpx(true)}>
+              <Download aria-hidden />
+              Exporter GPX
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              isDisabled={downloadingPdf}
+              onPress={() => void downloadRoadbook()}
+            >
+              <FileText aria-hidden />
+              {downloadingPdf ? 'PDF…' : 'Roadbook PDF'}
+            </Button>
             <Button variant="outline" size="sm" onPress={() => setExporting(true)}>
               <BookOpenText aria-hidden />
               Exporter vers Obsidian
@@ -527,19 +557,36 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
               battery={battery}
             />
           )}
-          renderDayAction={(day) =>
-            trip.travelers.electricVehicle && (
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={`Ajouter une recharge au jour ${day.index}`}
-                onPress={() => setCharging({ slotKey: `${day.index}:end` })}
-              >
-                <Zap aria-hidden />
-                Recharge
-              </Button>
-            )
-          }
+          renderDayAction={(day) => (
+            <>
+              {(day.stops.length > 0 || day.backupHikeIds.length > 0) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Télécharger le GPX du jour ${day.index}`}
+                  onPress={() =>
+                    void api.downloadTripGpx(slug, { dayIndex: day.index }).catch((error: Error) =>
+                      toast.danger(`Export GPX impossible : ${error.message}`),
+                    )
+                  }
+                >
+                  <Download aria-hidden />
+                  GPX
+                </Button>
+              )}
+              {trip.travelers.electricVehicle && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Ajouter une recharge au jour ${day.index}`}
+                  onPress={() => setCharging({ slotKey: `${day.index}:end` })}
+                >
+                  <Zap aria-hidden />
+                  Recharge
+                </Button>
+              )}
+            </>
+          )}
           renderDayEnd={(day) => {
             const dayEnd = legs.filter(
               (leg) => leg.dayIndex === day.index && leg.phase === 'end',
@@ -631,6 +678,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
         />
       )}
       {exporting && <ExportDialog trip={trip} onClose={() => setExporting(false)} />}
+      {exportingGpx && <GpxExportDialog trip={trip} onClose={() => setExportingGpx(false)} />}
       {placeEditing && (
         <PlaceDialog
           place={placeEditing.place}

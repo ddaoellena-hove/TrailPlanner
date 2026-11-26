@@ -82,9 +82,9 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [ ] Tests unitaires dédiés pour les modules de `shared/` qui n'en ont pas (vérifier d'abord la couverture indirecte) : `budget`, `charging`, `charging-networks`, `schedule`, `totals`, `sun`, `weather`, `profile`, `plan-impact`, `history`, `checklist`, `map-link`, `assistant-ops`, `assistant-context`.
 - [ ] Nettoyage éventuel du champ hérité `notion` (`shared/schema.ts`, `server/trip-store.ts`) une fois les anciens voyages migrés — conservé volontairement pour la lecture.
 
-### 3.4 V2 de la SPEC (non commencée)
-- [ ] Export GPX par jour / fusionné.
-- [ ] Roadbook PDF.
+### 3.4 V2 de la SPEC (livrée)
+- [x] Export GPX par jour / fusionné (`shared/gpx-export.ts`, `GET /api/trips/:slug/export/gpx`, `GpxExportDialog.tsx` + bouton par jour).
+- [x] Roadbook PDF (`shared/roadbook.ts`, `server/roadbook-pdf.ts`, `GET /api/trips/:slug/export/roadbook.pdf`, bouton « Roadbook PDF »).
 
 ---
 

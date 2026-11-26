@@ -360,6 +360,8 @@ Voir §8.
 | GET | `/api/obsidian/projects?q=` | liste les projets de `Projects/` du vault Obsidian |
 | POST | `/api/trips/:slug/obsidian/preview` | Markdown du carnet de voyage |
 | POST | `/api/trips/:slug/obsidian/export` | écrit le carnet dans `Projects/<Projet>/` (et crée le projet si demandé) |
+| GET | `/api/trips/:slug/export/gpx` | export GPX fusionné ou par jour (`?day=N`, `backups=1`, `drives=1`) |
+| GET | `/api/trips/:slug/export/roadbook.pdf` | export du roadbook A4 du voyage au format PDF |
 | POST | `/api/activities/:id/obsidian/preview` | aperçu de la note `Sport/` pour une sortie |
 | POST | `/api/activities/:id/obsidian/export` | écrit ou met à jour la note de sortie dans `Sport/` |
 

@@ -83,6 +83,30 @@ export function parseGpx(xml: string, pace: Settings['pace']): ParsedGpx {
   };
 }
 
+/** Extrait la suite complète des points (lat, lng, altitude) d'un GPX original. */
+export function extractGpxTrackPoints(xml: string): TrackPoint[] {
+  let features;
+  try {
+    features = gpx(parseXml(xml)).features;
+  } catch (error) {
+    if (error instanceof GpxError) throw error;
+    throw new GpxError("Ce fichier n'est pas un GPX lisible");
+  }
+
+  const points: TrackPoint[] = [];
+  for (const { geometry } of features) {
+    if (geometry?.type === 'LineString') {
+      points.push(...geometry.coordinates.map(toTrackPoint));
+    } else if (geometry?.type === 'MultiLineString') {
+      points.push(...geometry.coordinates.flat().map(toTrackPoint));
+    }
+  }
+  if (points.some(({ lat, lng }) => !isValidCoordinate(lat, lng))) {
+    throw new GpxError('Ce GPX contient des coordonnées invalides');
+  }
+  return points;
+}
+
 function children(parent: Element, tag: string): Element[] {
   return Array.from(parent.childNodes).filter(
     (node): node is Element => node.nodeType === 1 && (node as Element).localName === tag,
