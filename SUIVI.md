@@ -1,8 +1,8 @@
 # SUIVI — Itinera
 
-> État au **21 novembre 2026**, branche `feat/v5-journal`.
+> État au **27 novembre 2026**, branche `main`.
 > Sources : `SPEC.md` (§11 jalons, §12 questions), `PLAN.md`, `ALLTRAILS-AUDIT.md`, historique git, et vérification du code.
-> Santé du dépôt au moment de la rédaction : **lint ✅ · typecheck ✅ · tests ✅ (34 fichiers, 431 tests)** ; e2e non relancés.
+> Santé du dépôt : **lint ✅ · typecheck ✅ · tests ✅ (44 fichiers, 489 tests) · e2e ✅ (8/8)**.
 
 Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait · 🟡 en cours / partiel · ⬜ à faire. Les décisions attendues de David sont des cases à cocher une fois tranchées.
 
@@ -21,7 +21,7 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 | Itinera V2 — Routage local GraphHopper | ✅ livré | `main` (branche courante) |
 | Itinera V3 — Moteur de découverte | ✅ | `feat/v3-discovery-engine` |
 | Itinera V4 — Escapades, Découvrir & Préparer | ✅ | `feat/v4-escapades-ui` |
-| Itinera V5 — Journal | 🟡 livré, **non fusionné dans `main`** | `feat/v5-journal` |
+| Itinera V5 — Journal | ✅ | `main` |
 | Itinera V6 — Mode terrain hors-ligne | ✅ livré | `main` (branche courante) |
 | Itinera V7 — Adaptateur d'intention IA | ✅ livré | `main` (branche courante) |
 
@@ -70,14 +70,11 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 ## 3. Tâches à faire
 
 ### 3.1 Immédiat
-- [ ] **Fusionner `feat/v5-journal` dans `main`** (ouvrir la PR ; lint, typecheck et tests déjà verts, relancer `npm run e2e` avant).
-- [ ] **Mettre `SPEC.md` à jour** : §1, §2, §3 (stack, variables `.env`), E1, E5, E6, US9 et M5 parlent encore de Notion alors que §8 et le code sont passés à Obsidian.
-- [ ] **Cocher les critères d'acceptation de SPEC §10** : tous sont encore `[ ]` alors que la plupart sont implémentés et testés (A3/A4, A5, US8, US4…). À revoir critère par critère.
-- [ ] Mettre à jour le tableau « Jalons » de `PLAN.md` (statut de V0, V1, V3, V4, V5).
+- [x] Fusionner `feat/v5-journal` dans `main` (livrée sur `main`).
+- [x] Mettre `SPEC.md`, `PLAN.md` et `SUIVI.md` à jour (Obsidian, critères §10, jalons V0–V7).
 
 ### 3.2 Plan Itinera — phases restantes
-- ✅ Toutes les phases V0–V7 sont livrées. Voir §3.3 (données/tests) et §3.4 (V2 de la SPEC) pour la suite.
-- [ ] **V7 — Intention IA** (< 1 sem.) : phrase libre → `DiscoveryQuery` validée par zod + résumé ; aucune coordonnée, route, durée ou règle d'accès générée par le LLM.
+- ✅ Toutes les phases V0–V7 sont livrées, ainsi que la migration du fond hors-ligne sur `geodata` (Phase 1).
 
 ### 3.3 Données et tests
 - [ ] **3 GPX d'itinéraires AllTrails** + valeurs affichées pour `fixtures/` (SPEC Q2, US1 : distance ±2 %, D+ ±10 %). Bloquant pour cocher US1.

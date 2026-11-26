@@ -9,16 +9,16 @@
 
 Outil **local, mono-utilisateur** pour planifier un **road trip de plusieurs jours combinant voiture et randonnées**, à partir de tracés exportés d'AllTrails.
 
-Chaque jour du voyage est une séquence d'étapes (randos, lieux) partant de la nuit précédente et finissant à la nuit suivante. Les **trajets voiture sont calculés automatiquement** entre les étapes. L'outil affiche la charge de chaque journée et la compare aux seuils fixés par l'utilisateur, puis **exporte le carnet de voyage dans le Life OS Notion**.
+Chaque jour du voyage est une séquence d'étapes (randos, lieux) partant de la nuit précédente et finissant à la nuit suivante. Les **trajets voiture sont calculés automatiquement** entre les étapes. L'outil affiche la charge de chaque journée et la compare aux seuils fixés par l'utilisateur, puis **exporte le carnet de voyage dans le Life OS Obsidian**.
 
 ### Problème résolu
-Aujourd'hui, l'utilisateur prépare ses voyages à la main dans Notion : un tableau jour par jour où le D+ reste « à vérifier », les temps de route sont « à recalculer », et les traversées posent la question de la récupération du véhicule. L'outil fournit ces chiffres de façon fiable et rend visible ce qui ne tient pas.
+Aujourd'hui, l'utilisateur prépare ses voyages à la main dans son Life OS : un tableau jour par jour où le D+ reste « à vérifier », les temps de route sont « à recalculer », et les traversées posent la question de la récupération du véhicule. L'outil fournit ces chiffres de façon fiable et rend visible ce qui ne tient pas.
 
 ### Principes
-- **Local-first** : les données vivent sur disque, en fichiers lisibles. Aucun compte. Seule exception volontaire : l'assistant, optionnel, envoie le contenu du voyage à l'API Anthropic quand on lui écrit.
+- **Local-first** : les données vivent sur disque, en fichiers lisibles. Aucun compte. Seule exception volontaire : l'assistant, optionnel, envoie le contenu du voyage au fournisseur LLM configuré quand on lui écrit.
 - **Calculé, pas saisi** : distance, D+, durées, trajets sont dérivés des GPX et du routage.
 - **Pas de seuils imposés** : l'utilisateur définit ses propres seuils. Aucune alerte de charge tant qu'ils ne sont pas définis.
-- **Notion = sortie**, pas source : l'outil écrit dans Notion, il ne lit pas le contenu Notion en V1.
+- **Obsidian = sortie**, pas source pour les carnets : l'outil écrit dans le vault Obsidian sans modifier les notes projets existantes.
 
 ---
 
@@ -31,16 +31,16 @@ Aujourd'hui, l'utilisateur prépare ses voyages à la main dans Notion : un tabl
 4. Trajets voiture automatiques (OpenRouteService)
 5. Logistique en saisie manuelle (hébergements, recharge, ravitos, POI)
 6. Réglages : rythme de marche et seuils d'alerte
-7. Export vers Notion
+7. Export vers Obsidian
 
-### V2 (hors V1, ne pas implémenter, mais ne pas bloquer)
+### V2 (livrée)
 - Export GPX par jour / fusionné ; roadbook PDF
 
 ### Hors périmètre
 - Planification automatique de la recharge VE selon l'autonomie (les bornes sur le trajet sont en V1, au choix manuel, voir question 23).
 - Récupération automatique des tracés depuis AllTrails (scraping, API interne) : fragile et contraire aux CGU.
 - Multi-utilisateur, authentification, déploiement en ligne, app mobile.
-- Synchronisation bidirectionnelle avec Notion.
+- Synchronisation bidirectionnelle avec Obsidian.
 
 ---
 
@@ -60,22 +60,22 @@ Aujourd'hui, l'utilisateur prépare ses voyages à la main dans Notion : un tabl
 | Validation | zod (schémas partagés front/back) | |
 | État front | Zustand ou TanStack Query (au choix, justifier) | |
 | Backend | Node + Hono | Sert l'API locale, détient les clés, écrit les fichiers. |
-| Notion | `@notionhq/client` (officiel) | Appels **uniquement côté serveur** : l'API Notion refuse les appels navigateur. |
-| Routage | OpenRouteService Directions API, profil `driving-car` | Clé gratuite dans `.env`. |
+| Obsidian | Fichiers Markdown dans le vault local | Écriture atomique côté serveur uniquement (`Projects/` et `Sport/`). |
+| Routage | GraphHopper local, sinon OpenRouteService / IGN | Clé ORS gratuite optionnelle dans `.env`. |
 | Bornes de recharge | Base nationale IRVE (data.gouv.fr, API tabulaire) ; Open Charge Map pour Electra | IRVE sans clé, France uniquement, mise à jour quotidienne. Open Charge Map optionnel, avec `OPENCHARGEMAP_API_KEY`. |
-| Tests | Vitest (unitaires) + Playwright (1 parcours e2e) | |
+| Tests | Vitest (unitaires) + Playwright (e2e) | |
 | Lancement | `npm run dev` lance front + back (concurrently) | Ports par défaut : web 5175 (5173 est souvent pris par un autre projet Vite), api 5174. |
 
 ### Variables d'environnement (`.env`, avec `.env.example` commité)
 ```
 ORS_API_KEY=
-NOTION_TOKEN=                      # intégration interne Notion
-NOTION_PROJECTS_DATA_SOURCE_ID=b8fc4785-1529-4e26-9e28-1871a2ae5555
-NOTION_PROJECTS_DATABASE_ID=61b367773a7f4db392571f129e2079c3
-NOTION_AREA_TRAVEL_PAGE_ID=404330d7113f819fb07cf43b679ec10d
+OBSIDIAN_VAULT_DIR=                # chemin absolu du vault Obsidian (configurable aussi dans Réglages)
+ECO_BASEMAP_DIR=~/geodata/basemap  # fond de carte hors-ligne partagé (ADR-0001)
+GRAPHHOPPER_URL=http://127.0.0.1:8989
 TRIPS_DIR=./trips
+SETTINGS_FILE=./settings.json
 ```
-L'app doit démarrer et rester utilisable sans `ORS_API_KEY` ni `NOTION_TOKEN` : les fonctions concernées sont désactivées avec un message explicite.
+L'app doit démarrer et rester utilisable sans `ORS_API_KEY` ni `OBSIDIAN_VAULT_DIR` : les fonctions concernées sont désactivées avec un message explicite.
 
 ---
 
@@ -112,7 +112,8 @@ type Trip = {
   hikes: Hike[];              // bibliothèque du voyage
   places: Place[];            // hébergements, recharge, ravitos, POI
   days: Day[];                // générés à partir des dates
-  notion?: { projectPageId?: string; itineraryPageId?: string; lastExportAt?: string };
+  obsidian?: { projectName: string; carnetPath: string; lastExportAt: string };
+  notion?: { projectPageId?: string; itineraryPageId?: string; lastExportAt?: string }; // hérité
   createdAt: string; updatedAt: string;
 };
 
@@ -267,7 +268,7 @@ Layout principal : **3 zones**, redimensionnables.
 ```
 
 ### E1 — Liste des voyages (accueil)
-- Cartes de voyage : nom, dates, nb de jours, km et D+ totaux, statut export Notion.
+- Cartes de voyage : nom, dates, nb de jours, km et D+ totaux, statut export Obsidian.
 - Actions : créer, ouvrir, dupliquer, supprimer (avec confirmation, déplace dans `trips/.trash`).
 
 ### E2 — Création de voyage (dialog)
@@ -306,9 +307,9 @@ Nom, dates début/fin, lieu de départ (recherche d'adresse via ORS Geocoding ou
 Stats complètes, profil, URL AllTrails (lien externe), type, politique chiens, notes, tags, bouton « Remplacer le GPX » (conserve id et planning), « Supprimer ».
 
 ### E5 — Réglages (dialog)
-Rythme (4 champs DIN avec aperçu sur une rando exemple : « boucle 10 km, +800 m / −800 m → ≈ 5 h 30 » avec les valeurs par défaut), heure de départ type, seuils (tous vides par défaut, avec explication « aucune alerte tant que non défini »), fond de carte, état des clés (ORS, Notion : OK / manquante / invalide).
+Rythme (4 champs DIN avec aperçu sur une rando exemple : « boucle 10 km, +800 m / −800 m → ≈ 5 h 30 » avec les valeurs par défaut), heure de départ type, seuils (tous vides par défaut, avec explication « aucune alerte tant que non défini »), fond de carte, vault Obsidian, état des clés et services (ORS, GraphHopper, Obsidian, Assistant : OK / manquante / invalide).
 
-### E6 — Export Notion (dialog)
+### E6 — Export Obsidian (dialog)
 Voir §8.
 
 ### Exigences transverses UI
@@ -369,43 +370,43 @@ Le serveur écoute **uniquement sur 127.0.0.1**.
 ## 10. User stories et critères d'acceptation
 
 **US1 — Importer des randos.** En tant qu'utilisateur, je dépose un ou plusieurs GPX exportés d'AllTrails pour les ajouter à mon voyage.
-- [ ] Dépôt multi-fichiers ; un fichier invalide n'empêche pas les autres et affiche une erreur nommée.
+- [x] Dépôt multi-fichiers ; un fichier invalide n'empêche pas les autres et affiche une erreur nommée.
 - [ ] Distance à ±2 % de celle affichée par AllTrails sur les 3 GPX de `fixtures/`.
 - [ ] D+ à ±10 % de celui affiché par AllTrails sur les mêmes fixtures (valeurs de référence dans `fixtures/README.md`).
-- [ ] Le GPX original est copié tel quel dans `gpx/`.
+- [x] Le GPX original est copié tel quel dans `gpx/`.
 
 **US2 — Voir mes randos.** Je vois toutes les randos sur la carte et le profil de celle que je survole.
-- [ ] Synchronisation survol profil ↔ carte < 50 ms perçus.
-- [ ] Fond IGN par défaut, bascule OSM.
+- [x] Synchronisation survol profil ↔ carte < 50 ms perçus.
+- [x] Fond IGN par défaut, bascule OSM.
 
 **US3 — Planifier les jours.** Je glisse des randos et des lieux dans les jours et je vois les totaux se mettre à jour.
-- [ ] Jours générés automatiquement depuis les dates ; changer les dates ajoute ou retire des jours (les étapes des jours retirés retournent dans la bibliothèque, après confirmation).
-- [ ] Réordonner les étapes recalcule les trajets concernés seulement.
-- [ ] Annuler/rétablir fonctionne sur le planning.
+- [x] Jours générés automatiquement depuis les dates ; changer les dates ajoute ou retire des jours (les étapes des jours retirés retournent dans la bibliothèque, après confirmation).
+- [x] Réordonner les étapes recalcule les trajets concernés seulement.
+- [x] Annuler/rétablir fonctionne sur le planning.
 
 **US4 — Connaître les temps de route.** Je vois automatiquement le temps de route entre chaque étape.
-- [ ] Trajets dérivés selon les règles §4.
-- [ ] Un 2e affichage du même trajet ne refait pas d'appel ORS (cache).
-- [ ] Sans clé ORS : repli + alerte A7, l'app reste utilisable.
+- [x] Trajets dérivés selon les règles §4.
+- [x] Un 2e affichage du même trajet ne refait pas d'appel ORS (cache).
+- [x] Sans clé ORS : repli + alerte A7, l'app reste utilisable.
 
 **US5 — Gérer la logistique.** J'ajoute des hébergements, bornes de recharge et autres lieux, et j'assigne une nuit à chaque jour.
-- [ ] Ajout par formulaire ou clic droit carte.
-- [ ] Statut de réservation visible dans le planning.
+- [x] Ajout par formulaire ou clic droit carte.
+- [x] Statut de réservation visible dans le planning.
 
 **US6 — Voyager avec mon chien.** Quand le voyage est marqué « avec chien », je suis alerté de toute rando ou hébergement interdit ou non confirmé.
-- [ ] Alertes A3/A4 conformes.
+- [x] Alertes A3/A4 conformes.
 
 **US7 — Repérer les traversées.** Je suis averti quand une rando ne revient pas à la voiture et je peux corriger en un clic.
-- [ ] Alerte A5 et ses deux actions.
+- [x] Alerte A5 et ses deux actions.
 
 **US8 — Régler mon rythme et mes seuils.**
-- [ ] Modifier le rythme recalcule toutes les durées.
-- [ ] Aucune alerte de seuil tant qu'aucun seuil n'est défini.
+- [x] Modifier le rythme recalcule toutes les durées.
+- [x] Aucune alerte de seuil tant qu'aucun seuil n'est défini.
 
-**US9 — Exporter vers Notion.**
-- [ ] Création d'un projet dans `Projects` relié à Travel & Outdoors, avec la sous-page carnet.
-- [ ] Lien à un projet existant sans modifier son contenu (test e2e sur une page de test).
-- [ ] Ré-export : la sous-page est remplacée, pas dupliquée.
+**US9 — Exporter vers Obsidian.**
+- [x] Création d'un projet dans `Projects` relié à Travel & Outdoors, avec la sous-page carnet.
+- [x] Lien à un projet existant sans modifier son contenu (test e2e sur un vault de test).
+- [x] Ré-export : la sous-page est remplacée, pas dupliquée.
 
 ---
 
@@ -418,7 +419,7 @@ Le serveur écoute **uniquement sur 127.0.0.1**.
 | M2 | Planning | Jours, stops, dnd-kit, totaux, DIN, réglages, annuler/rétablir | Un voyage de 5 jours planifié avec totaux |
 | M3 | Routage | ORS, cache, géocodage, trajets dérivés, repli | Temps de route affichés entre toutes les étapes |
 | M4 | Logistique & alertes | Lieux, nuits, politique chiens, A1–A8, panneau alertes | Toutes les alertes déclenchables sur un voyage de test |
-| M5 | Export Notion | Preview, création, lien, sous-page, ré-export | Voyage exporté dans le Life OS |
+| M5 | Export Obsidian | Preview, création, lien, sous-page, ré-export | Voyage exporté dans le Life OS Obsidian |
 
 Chaque jalon : tests unitaires des calculs touchés, lint et typecheck verts, README mis à jour.
 

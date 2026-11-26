@@ -96,13 +96,13 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 - Note (1–5 ★) et commentaire par sortie (`PUT /api/activities/:id/journal`), affichés dans la liste et la fiche : les notes faibles (1–2 ★) écartent la boucle en découverte, les coups de cœur (4–5 ★) adoucissent la pénalité de nouveauté, et les sorties liées à une escapade alimentent la comparaison et l'ajustement du rythme (`PaceCard` / `paceComparison`).
 - **Démo de fin :** sortie liée à une escapade avec tableau prévu / réalisé, note et commentaire persistés (`e2e/discover.spec.ts` + `server/journal.test.ts` + `shared/journal.test.ts`).
 
-## Phase 6 — Mode terrain hors-ligne (livrée, branche courante)
+## Phase 6 — Mode terrain hors-ligne (livrée, migrée sur `geodata`)
 
-- `offline/tiles.pmtiles` (PMTiles Protomaps France) téléchargé via `npm run offline:fetch`, servi par l'API avec **HTTP Range** (`GET /offline/tiles.pmtiles`, `server/offline.ts` + `GET /api/offline/status`).
-- **PWA** : `public/manifest.webmanifest` (standalone) + `public/sw.js` (cache-first PMTiles, network-first `/api/*`, stale-while-revalidate app shell, fallback SPA), enregistré en prod dans `main.tsx`.
+- Fond partagé `geodata` (`ECO_BASEMAP_DIR`, défaut `~/geodata/basemap`, ADR-0001) validé au démarrage (`server/basemap.ts`), servi en lecture seule avec **HTTP Range** (`GET|HEAD /basemap/:dataVersion/*` + `GET /api/basemap`) et rendu par `@protomaps/basemaps` (`base_world` z0–7 + `base_regional` z0–15).
+- **PWA** : `public/manifest.webmanifest` (standalone) + `public/sw.js` (cache-first `/basemap/*`, network-first `/api/*`, stale-while-revalidate app shell, fallback SPA), enregistré en prod dans `main.tsx`.
 - **Pack d'escapade en OPFS** : `shared/schema.ts` `OfflinePackSchema`, `src/lib/offline-pack.ts` (save/list/read/delete), bouton « Préparer hors-ligne » dans le panneau escapade.
 - Espace **Go** (`/go`, lien dans le header) : `src/pages/GoPage.tsx` + `src/components/OfflineMap.tsx` — carte PMTiles (`pmtiles://` via lib `pmtiles`), trace de l'escapade, position GPS `watchPosition` avec suivi, export GPX un clic, indicateur en ligne/hors-ligne.
-- **Démo :** `npm run offline:fetch` + build prod, iPhone en mode avion sur `/go`, position suivie sur la boucle.
+- **Démo :** build prod, iPhone / navigateur en mode avion sur `/go`, position suivie sur la boucle.
 
 ## Phase 7 — Adaptateur d'intention IA (livrée, branche courante)
 
@@ -119,12 +119,12 @@ Livrable : `data-pipeline/` autonome, sans toucher à l'application.
 
 | # | Jalon | Durée | Démo de fin |
 | --- | --- | --- | --- |
-| V0 | Test des données | 2–3 sem | B1–B5 mesurés, décision go / no-go |
-| V1 | SQLite | 2–3 sem | Tout Itinera marche sur SQLite |
+| V0 | Test des données | 2–3 sem ✅ livré | B1–B5 mesurés, décision go / no-go |
+| V1 | SQLite | 2–3 sem ✅ livré | Tout Itinera marche sur SQLite |
 | V2 | GraphHopper | 1–2 sem ✅ livré | Isochrone 45 min, trajets en local |
-| V3 | Découverte | 2–3 sem | 10 suggestions expliquées pour une origine |
-| V4 | Escapades + UI | 3–4 sem | Escapade assemblée, enregistrée, ajoutée à un voyage |
-| V5 | Journal | 1 sem | Sortie liée à une escapade, prévu / réalisé |
+| V3 | Découverte | 2–3 sem ✅ livré | 10 suggestions expliquées pour une origine |
+| V4 | Escapades + UI | 3–4 sem ✅ livré | Escapade assemblée, enregistrée, ajoutée à un voyage |
+| V5 | Journal | 1 sem ✅ livré | Sortie liée à une escapade, prévu / réalisé |
 | V6 | Hors-ligne | 2–3 sem ✅ livré | Escapade suivie en mode avion |
 | V7 | Intention IA | < 1 sem ✅ livré | Phrase → requête → suggestions |
 
