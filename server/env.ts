@@ -1,3 +1,4 @@
+import os from 'node:os';
 import path from 'node:path';
 
 try {
@@ -7,6 +8,12 @@ try {
 }
 
 const rootDir = path.resolve(import.meta.dirname, '..');
+
+function expandTilde(filePath: string): string {
+  if (filePath === '~') return os.homedir();
+  if (filePath.startsWith('~/')) return path.join(os.homedir(), filePath.slice(2));
+  return filePath;
+}
 
 export const env = {
   orsApiKey: process.env.ORS_API_KEY || undefined,
@@ -27,6 +34,8 @@ export const env = {
   geotrekInstances: process.env.GEOTREK_INSTANCES || undefined,
   /** URL du serveur GraphHopper local (V2) — undefined = non configuré, repli ORS/IGN. */
   graphhopperUrl: process.env.GRAPHHOPPER_URL || undefined,
+  /** Dossier racine du fond hors-ligne partagé `geodata` (ADR-0001). */
+  basemapDir: path.resolve(rootDir, expandTilde(process.env.ECO_BASEMAP_DIR || '~/geodata/basemap')),
   tripsDir: path.resolve(rootDir, process.env.TRIPS_DIR || './trips'),
   settingsFile: path.resolve(rootDir, process.env.SETTINGS_FILE || './settings.json'),
 };

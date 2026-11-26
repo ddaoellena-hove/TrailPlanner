@@ -1,0 +1,61 @@
+{
+  "manifestVersion": 1,
+  "dataVersion": "2027.01.0",
+  "builtAt": "2027-01-05T10:00:00Z",
+  "archives": [
+    {
+      "id": "base_world",
+      "path": "base_world.pmtiles",
+      "kind": "vector",
+      "schema": { "name": "protomaps-basemap", "major": 4 },
+      "bbox": [-180, -85.0511, 180, 85.0511],
+      "minzoom": 0,
+      "maxzoom": 6,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 0,
+      "attribution": "© OpenStreetMap contributors · Protomaps"
+    },
+    {
+      "id": "base_regional",
+      "path": "base_regional.pmtiles",
+      "kind": "vector",
+      "schema": { "name": "protomaps-basemap", "major": 4 },
+      "bbox": [-6.5, 41.0, 10.5, 51.8],
+      "coverage": "coverage/regional.geojson",
+      "minzoom": 0,
+      "maxzoom": 15,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 0,
+      "attribution": "© OpenStreetMap contributors · Protomaps"
+    },
+    {
+      "id": "terrain_regional",
+      "path": "terrain_regional.pmtiles",
+      "kind": "raster-dem",
+      "schema": { "name": "terrain-rgb", "major": 1 },
+      "encoding": "mapbox",
+      "tileSize": 512,
+      "bbox": [-6.5, 41.0, 10.5, 51.8],
+      "coverage": "coverage/regional.geojson",
+      "minzoom": 0,
+      "maxzoom": 12,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 0,
+      "attribution": "DEM source TBD (see ADR-0001 open items)"
+    }
+  ],
+  "glyphs": {
+    "urlTemplate": "glyphs/{fontstack}/{range}.pbf",
+    "fontstacks": ["Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic"]
+  },
+  "sprites": [
+    { "id": "light", "path": "sprites/light" },
+    { "id": "dark", "path": "sprites/dark" }
+  ],
+  "inputs": [
+    { "name": "protomaps-build", "version": "YYYYMMDD", "license": "ODbL-1.0 (OSM data)" },
+    { "name": "regional-region-file", "version": "1", "sha256": "0000000000000000000000000000000000000000000000000000000000000000" },
+    { "name": "protomaps-basemaps-assets", "version": "TBD" },
+    { "name": "dem", "version": "TBD", "license": "TBD" }
+  ]
+}

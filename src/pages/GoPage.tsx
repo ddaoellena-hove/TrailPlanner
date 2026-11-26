@@ -23,9 +23,9 @@ export function GoPage() {
   const [follow, setFollow] = useState(true);
   const [online, setOnline] = useState(navigator.onLine);
 
-  const offlineStatus = useQuery({
-    queryKey: ['offline-status'],
-    queryFn: () => api.offlineStatus(),
+  const basemap = useQuery({
+    queryKey: ['basemap'],
+    queryFn: () => api.basemap(),
   });
 
   // Liste les packs OPFS au montage.
@@ -86,6 +86,7 @@ export function GoPage() {
       <div className="grid lg:grid-cols-[minmax(320px,420px)_1fr]">
         <div className="order-1 h-[45vh] min-h-[300px] border-b lg:order-2 lg:h-[calc(100vh-3.5rem)] lg:border-b-0 lg:border-l">
           <OfflineMap
+            basemap={basemap.data ?? null}
             origin={activePack?.origin.location ?? null}
             originName={activePack?.origin.name}
             trail={trail}
@@ -100,7 +101,7 @@ export function GoPage() {
             <div>
               <h1 className="text-xl font-semibold tracking-tight">Go — mode terrain</h1>
               <p className="text-xs text-muted">
-                Carte hors-ligne (PMTiles local), trace et position GPS. Fonctionne sans réseau.
+                Carte hors-ligne (fond partagé geodata), trace et position GPS. Fonctionne sans réseau.
               </p>
             </div>
             <Chip variant={online ? 'secondary' : 'tertiary'}>
@@ -109,10 +110,12 @@ export function GoPage() {
             </Chip>
           </div>
 
-          {!offlineStatus.data?.available && (
+          {!basemap.isLoading && !basemap.data?.available && (
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-              Fond PMTiles absent : lancez <code className="rounded bg-default px-1">npm run offline:fetch</code> puis{' '}
-              <code className="rounded bg-default px-1">npm run offline:fetch</code> côté serveur. La carte sera grise hors-ligne.
+              Fond de carte partagé indisponible (vérifiez{' '}
+              <code className="rounded bg-default px-1">ECO_BASEMAP_DIR</code> ou{' '}
+              <code className="rounded bg-default px-1">~/geodata/basemap</code>
+              {basemap.data?.reason ? ` — ${basemap.data.reason}` : ''}). La trace et la position GPS restent utilisables sur fond neutre.
             </div>
           )}
 

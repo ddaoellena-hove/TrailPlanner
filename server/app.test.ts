@@ -519,11 +519,14 @@ describe('API voyages', () => {
   });
 
   it('expose l’état des services', async () => {
-    expect(await (await request('/api/health')).json()).toEqual({
+    expect(await (await request('/api/health')).json()).toMatchObject({
       ors: 'missing',
       obsidian: 'missing',
       assistant: 'missing',
       assistantProviders: [],
+      basemap: expect.objectContaining({
+        available: expect.any(Boolean),
+      }),
     });
   });
   describe('activités enregistrées', () => {

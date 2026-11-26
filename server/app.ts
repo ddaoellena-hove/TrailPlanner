@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { Hono } from 'hono';
+import { Readable } from 'node:stream';
+import { type Context, Hono, type Next } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { stream } from 'hono/streaming';
 import { z } from 'zod';
@@ -73,7 +76,15 @@ import {
 } from './obsidian';
 import { computeItinerary } from './routing';
 import type { GraphHopperClient } from './graphhopper';
-import { offlineStatus, readPmtileRange } from './offline';
+import {
+  BASEMAP_CONTENT_TYPES,
+  isWhitelistedBasemapPath,
+  parseByteRange,
+  resolveBasemap,
+  toBasemapHealth,
+  toBasemapInfo,
+} from './basemap';
+import { env } from './env';
 import { SettingsStore } from './settings-store';
 import { TripNotFoundError, TripStore } from './trip-store';
 import type { CatalogSource } from './catalog-reader';
@@ -104,6 +115,8 @@ type AppOptions = {
   graphhopper?: GraphHopperClient;
   /** V7 — fournisseur LLM pour la traduction d'intention (phrase → filtres de découverte). */
   intentProvider?: IntentProviderConfig;
+  /** Dossier racine du fond hors-ligne partagé `geodata` (défaut : `env.basemapDir`). */
+  basemapDir?: string;
   /** Démarre les passages automatiques du dossier surveillé (le serveur, pas les tests). */
   autoSync?: boolean;
 };
@@ -119,6 +132,7 @@ export function createApp({
   assistants = [],
   graphhopper,
   intentProvider,
+  basemapDir,
   autoSync = false,
 }: AppOptions) {
   const userDb = new UserDb(tripsDir, settingsFile ?? path.join(tripsDir, 'settings.json'));
@@ -129,6 +143,8 @@ export function createApp({
   const settings = new SettingsStore(userDb);
   const feedbacks = new FeedbackStore(userDb);
   const escapades = new EscapadeStore(userDb);
+  const basemap = resolveBasemap(basemapDir ?? env.basemapDir);
+  const basemapArchivePaths = new Set(basemap.manifest?.archives.map((a) => a.path) ?? []);
   if (autoSync) new AutoSync(sync, () => settings.read()).start();
   const app = new Hono();
   /** V2 — fournisseurs de routage : GraphHopper local d'abord, ORS/IGN en repli. */
@@ -136,14 +152,16 @@ export function createApp({
 
   // Écouter sur 127.0.0.1 ne suffit pas : un site ouvert dans le navigateur peut viser
   // cette adresse (requête cross-site ou DNS rebinding).
-  app.use('/api/*', async (c, next) => {
+  const requireLocalRequest = async (c: Context, next: Next) => {
     const hostname = c.req.header('host')?.replace(/:\d+$/, '');
     const origin = c.req.header('origin');
     if (!hostname || !isLocal(hostname) || (origin && !isLocalOrigin(origin))) {
       return c.json({ error: 'Requête non locale refusée' }, 403);
     }
     await next();
-  });
+  };
+  app.use('/api/*', requireLocalRequest);
+  app.use('/basemap/*', requireLocalRequest);
 
   // Le slug devient un chemin disque : il est validé ici pour toutes les routes d'un voyage.
   app.use('/api/trips/:slug/*', async (c, next) => {
@@ -193,7 +211,7 @@ export function createApp({
     const vaultDir = await resolveVaultDir();
     // Si un dossier est réglé dans settings.json ou en option, son état est vérifié à chaud.
     const obsidian = vaultDir ? await checkObsidianVault(vaultDir) : base.obsidian;
-    return c.json({ ...base, obsidian });
+    return c.json({ ...base, obsidian, basemap: toBasemapHealth(basemap) });
   });
 
   app.get('/api/settings', async (c) => c.json(await settings.read()));
@@ -234,34 +252,98 @@ export function createApp({
     return c.json(await resolveMapLink(body.data.url));
   });
 
-  /** V2 — isochrone GraphHopper local : jusqu'où en N minutes depuis un point. */
-  /** V6 — statut du fond PMTiles hors-ligne. */
-  app.get('/api/offline/status', (c) => {
-    return c.json(offlineStatus(path.resolve(tripsDir, '..')));
+  /** État et URLs du fond de carte hors-ligne partagé `geodata` (ADR-0001). */
+  app.get('/api/basemap', (c) => {
+    return c.json(toBasemapInfo(basemap));
   });
 
   /**
-   * V6 — Sert offline/tiles.pmtiles avec support HTTP Range (protocole PMTiles).
-   * Même origine : le service worker peut mettre ces plages en cache.
+   * Sert en lecture seule les fichiers immuables de la version épinglée (`geodata`)
+   * avec support HTTP Range / 206 / 416 / If-Range et HEAD.
    */
-  app.get('/offline/tiles.pmtiles', async (c) => {
-    const range = readPmtileRange(path.resolve(tripsDir, '..'), c.req.header('range'));
-    const resolved = await range;
-    if (!resolved) {
-      return c.json({ error: 'Fond hors-ligne absent : lancez `npm run offline:fetch`' }, 404);
+  app.on(['GET', 'HEAD'], '/basemap/:dataVersion/*', async (c) => {
+    const dataVersion = c.req.param('dataVersion');
+    if (
+      !basemap.available ||
+      !basemap.root ||
+      !basemap.dataVersion ||
+      dataVersion !== basemap.dataVersion
+    ) {
+      return c.json({ error: 'Fond hors-ligne indisponible' }, 404);
     }
+
+    const prefix = `/basemap/${dataVersion}/`;
+    const rawPath = new URL(c.req.url).pathname;
+    if (!rawPath.startsWith(prefix)) {
+      return c.json({ error: 'Fichier introuvable' }, 404);
+    }
+
+    let rel: string;
+    try {
+      rel = decodeURIComponent(rawPath.slice(prefix.length));
+    } catch {
+      return c.json({ error: 'Chemin invalide' }, 400);
+    }
+
+    if (!isWhitelistedBasemapPath(rel, basemapArchivePaths)) {
+      return c.json({ error: 'Fichier introuvable' }, 404);
+    }
+
+    const contentType = BASEMAP_CONTENT_TYPES[path.extname(rel)];
+    if (!contentType) {
+      return c.json({ error: 'Fichier introuvable' }, 404);
+    }
+
+    let target: string;
+    let info: Awaited<ReturnType<typeof stat>>;
+    try {
+      target = await realpath(path.join(basemap.root, rel));
+      if (!target.startsWith(basemap.root + path.sep)) {
+        return c.json({ error: 'Fichier introuvable' }, 404);
+      }
+      info = await stat(target);
+      if (!info.isFile()) {
+        return c.json({ error: 'Fichier introuvable' }, 404);
+      }
+    } catch {
+      return c.json({ error: 'Fichier introuvable' }, 404);
+    }
+
+    const size = info.size;
+    const etag = `"${basemap.dataVersion}-${size.toString(16)}"`;
+    const ifRange = c.req.header('if-range');
+    const rangeHeader = ifRange && ifRange !== etag ? undefined : c.req.header('range');
+    const range = parseByteRange(rangeHeader, size);
+
+    if (range === 'unsatisfiable') {
+      return new Response(null, {
+        status: 416,
+        headers: {
+          'accept-ranges': 'bytes',
+          'content-range': `bytes */${size}`,
+        },
+      });
+    }
+
+    const { start, end } = range ?? { start: 0, end: size - 1 };
+    const length = size === 0 ? 0 : end - start + 1;
     const headers: Record<string, string> = {
-      'content-type': 'application/octet-stream',
+      'content-type': contentType,
       'accept-ranges': 'bytes',
-      'content-length': String(resolved.end - resolved.start + 1),
-      'cache-control': 'public, max-age=604800, immutable',
+      etag,
+      'cache-control': 'public, max-age=31536000, immutable',
+      'content-length': String(length),
     };
-    const isPartial = resolved.start > 0 || resolved.end < resolved.size - 1;
-    if (isPartial) {
-      headers['content-range'] = `bytes ${resolved.start}-${resolved.end}/${resolved.size}`;
-      return new Response(resolved.stream as unknown as BodyInit, { status: 206, headers });
+    const status = range ? 206 : 200;
+    if (range) {
+      headers['content-range'] = `bytes ${start}-${end}/${size}`;
     }
-    return new Response(resolved.stream as unknown as BodyInit, { status: 200, headers });
+
+    if (c.req.method === 'HEAD' || length === 0) {
+      return new Response(null, { status, headers });
+    }
+    const stream = Readable.toWeb(createReadStream(target, { start, end })) as unknown as BodyInit;
+    return new Response(stream, { status, headers });
   });
 
   app.post('/api/isochrone', async (c) => {

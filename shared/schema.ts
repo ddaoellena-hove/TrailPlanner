@@ -637,6 +637,75 @@ export const DEFAULT_SETTINGS: Settings = {
   mapBaseLayer: 'ign-plan',
 };
 
+export const BasemapArchiveIdSchema = z.enum([
+  'base_world',
+  'base_regional',
+  'terrain_regional',
+  'outdoor_regional',
+]);
+export type BasemapArchiveId = z.infer<typeof BasemapArchiveIdSchema>;
+
+export const BasemapArchiveKindSchema = z.enum(['vector', 'raster-dem']);
+export type BasemapArchiveKind = z.infer<typeof BasemapArchiveKindSchema>;
+
+export const BasemapTerrainEncodingSchema = z.enum(['mapbox', 'terrarium']);
+export type BasemapTerrainEncoding = z.infer<typeof BasemapTerrainEncodingSchema>;
+
+/** Empreinte SHA-256 attendue du schéma vendored `shared/vendor/geodata/basemap-manifest.schema.json`. */
+export const BASEMAP_MANIFEST_SCHEMA_SHA256 =
+  'bd18caf7dc59b46d66f4aca9082dda9fd77969fa8a15bf7b902e79ea8142d416';
+
+export const BasemapArchiveInfoSchema = z.object({
+  id: BasemapArchiveIdSchema,
+  url: z.string().min(1),
+  kind: BasemapArchiveKindSchema,
+  schemaName: z.string().min(1),
+  schemaMajor: z.number().int().min(1),
+  minzoom: z.number().int().min(0).max(22),
+  maxzoom: z.number().int().min(0).max(22),
+  bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  attribution: z.string().min(1),
+  encoding: BasemapTerrainEncodingSchema.optional(),
+  tileSize: z.union([z.literal(256), z.literal(512)]).optional(),
+});
+export type BasemapArchiveInfo = z.infer<typeof BasemapArchiveInfoSchema>;
+
+export const BasemapInputInfoSchema = z.object({
+  name: z.string().min(1),
+  version: z.string(),
+  sha256: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+  license: z.string().optional(),
+});
+export type BasemapInputInfo = z.infer<typeof BasemapInputInfoSchema>;
+
+/** État du fond hors-ligne partagé `geodata` (ADR-0001), exposé par `GET /api/basemap`. */
+export const BasemapInfoSchema = z.object({
+  available: z.boolean(),
+  reason: z.string().nullable(),
+  dataVersion: z.string().nullable(),
+  terrain: z.boolean(),
+  terrainReason: z.string().nullable(),
+  archives: z.array(BasemapArchiveInfoSchema),
+  glyphsUrl: z.string().nullable(),
+  fontstacks: z.array(z.string()),
+  spriteUrl: z.string().nullable(),
+  inputs: z.array(BasemapInputInfoSchema),
+});
+export type BasemapInfo = z.infer<typeof BasemapInfoSchema>;
+
+/** Résumé compact du fond hors-ligne inclus dans `GET /api/health`. */
+export const BasemapHealthSummarySchema = z.object({
+  available: z.boolean(),
+  reason: z.string().nullable(),
+  dataVersion: z.string().nullable(),
+  terrain: z.boolean(),
+  terrainReason: z.string().nullable(),
+});
+export type BasemapHealthSummary = z.infer<typeof BasemapHealthSummarySchema>;
+
 export const HealthSchema = z.object({
   ors: z.enum(['configured', 'missing', 'invalid']),
   obsidian: z.enum(['configured', 'missing', 'invalid']),
@@ -644,6 +713,8 @@ export const HealthSchema = z.object({
   assistantProviders: z.array(AssistantProviderIdSchema),
   /** V2 — GraphHopper local : 'configured' si GRAPHHOPPER_URL renseigné et le serveur répond. */
   graphhopper: z.enum(['configured', 'missing', 'unreachable']).optional(),
+  /** Fond hors-ligne partagé `geodata` (ADR-0001). */
+  basemap: BasemapHealthSummarySchema.optional(),
 });
 export type Health = z.infer<typeof HealthSchema>;
 

@@ -1,14 +1,14 @@
-/* Itinera — service worker V6 (mode hors-ligne).
+/* Itinera — service worker V6 (mode hors-ligne, fond partagé geodata).
  *
  * Stratégies :
- * - /offline/tiles.pmtiles  → cache-first (fond PMTiles local, immuable)
+ * - /basemap/*              → cache-first (assets vectoriels/glyphs/sprites immuables et versionnés)
  * - /api/*                  → network-first, fallback cache (données fraîches si réseau)
  * - assets Vite (JS/CSS)    → stale-while-revalidate (app shell)
  * - navigation              → network-first, fallback sur / (SPA offline)
  */
 const CACHE_APP = 'itinera-app-v1';
 const CACHE_API = 'itinera-api-v1';
-const CACHE_TILES = 'itinera-pmtiles-v1';
+const CACHE_TILES = 'itinera-basemap-v2';
 
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/src/assets/itinera.svg'];
 
@@ -37,8 +37,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Fond PMTiles hors-ligne : cache-first (les plages Range sont mises en cache individuellement).
-  if (url.pathname === '/offline/tiles.pmtiles') {
+  // Fond geodata hors-ligne : cache-first (les plages Range et assets versionnés sont immuables).
+  if (url.pathname.startsWith('/basemap/')) {
     event.respondWith(
       caches.match(event.request, { cacheName: CACHE_TILES }).then(
         (cached) =>

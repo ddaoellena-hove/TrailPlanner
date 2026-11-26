@@ -32,9 +32,10 @@ export const BASE_LAYERS: Record<Settings['mapBaseLayer'], Raster & { label: str
 };
 
 /**
- * V6 — Le fond « offline » (PMTiles vectoriel servi par l'API sur /offline/tiles.pmtiles)
- * n'est pas un raster : il est utilisé uniquement par la carte de l'espace Go
- * (src/components/OfflineMap.tsx), pas par le sélecteur de fond global.
+ * Le fond « offline » (PMTiles vectoriels partagés `geodata`, servis par l'API
+ * sur /basemap/:dataVersion/*) n'est pas un raster : il est utilisé uniquement
+ * par la carte de l'espace Go (src/components/OfflineMap.tsx), pas par le
+ * sélecteur de fond global.
  */
 
 export const BASE_LAYER_LABELS = Object.fromEntries(

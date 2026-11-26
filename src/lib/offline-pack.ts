@@ -67,12 +67,32 @@ export async function deleteOfflinePack(escapadeId: string): Promise<void> {
   await dir.removeEntry(`${escapadeId}.json`);
 }
 
-/** Préchauffe le cache du service worker en lisant l'en-tête du PMTiles (le SW retiendra la plage). */
-export async function warmTileCache(coordinates: [number, number][]): Promise<void> {
+/** Préchauffe le cache du service worker en lisant l'en-tête des archives PMTiles partagées. */
+export async function warmTileCache(
+  coordinates: [number, number][],
+  archiveUrls?: string[],
+): Promise<void> {
   if (coordinates.length === 0) return;
-  // Le service worker met en cache chaque plage Range lue : on amorce la lecture.
-  // MapLibre lira ensuite les bonnes plages tout seul au chargement de /go.
-  await fetch('/offline/tiles.pmtiles', {
-    headers: { range: 'bytes=0-262143' },
-  }).catch(() => undefined);
+  let urls = archiveUrls;
+  if (!urls) {
+    try {
+      const res = await fetch('/api/basemap');
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        available?: boolean;
+        archives?: Array<{ url: string; kind: string }>;
+      };
+      if (!data.available || !Array.isArray(data.archives)) return;
+      urls = data.archives.filter((a) => a.kind === 'vector').map((a) => a.url);
+    } catch {
+      return;
+    }
+  }
+  await Promise.all(
+    urls.map((url) =>
+      fetch(url, {
+        headers: { range: 'bytes=0-262143' },
+      }).catch(() => undefined),
+    ),
+  );
 }

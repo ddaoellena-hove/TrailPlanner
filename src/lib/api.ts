@@ -15,6 +15,8 @@ import {
   type AddEscapadeToTripRequest,
   type AddEscapadeToTripResponse,
   AddEscapadeToTripResponseSchema,
+  type BasemapInfo,
+  BasemapInfoSchema,
   type BonusStop,
   BonusStopSchema,
   type ChargingSearch,
@@ -413,10 +415,10 @@ export const api = {
     await request(`/trips/${slug}`, { method: 'DELETE' });
   },
 
-  /** V6 — statut du fond PMTiles hors-ligne servi par l'API. */
-  async offlineStatus(): Promise<{ available: boolean; bytes: number }> {
-    const response = await request('/offline/status');
-    return z.object({ available: z.boolean(), bytes: z.number() }).parse(await response.json());
+  /** Fond de carte hors-ligne partagé `geodata` (ADR-0001). */
+  async basemap(): Promise<BasemapInfo> {
+    const response = await request('/basemap');
+    return BasemapInfoSchema.parse(await response.json());
   },
 
   async discover(query: Partial<DiscoveryQuery> & Pick<DiscoveryQuery, 'origin'>): Promise<DiscoveryResponse> {
