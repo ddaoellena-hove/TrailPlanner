@@ -36,6 +36,7 @@ import { buildRoadbook, roadbookFileName } from '../shared/roadbook';
 import { discoverTrails, zoneAround } from '../shared/discovery';
 import { mergeIntentQuery } from '../shared/intent';
 import { translateIntent, type IntentProviderConfig } from './intent';
+import type { HuginnConfig } from './huginn';
 import {
   BONUS_CATEGORY_LABELS,
   findBonusStops,
@@ -118,6 +119,8 @@ type AppOptions = {
   graphhopper?: GraphHopperClient;
   /** V7 — fournisseur LLM pour la traduction d'intention (phrase → filtres de découverte). */
   intentProvider?: IntentProviderConfig;
+  /** Huginn (`HUGINN_MODE=huginn`) — essayé avant `intentProvider`, qui sert de repli. */
+  huginn?: HuginnConfig;
   /** Dossier racine du fond hors-ligne partagé `geodata` (défaut : `env.basemapDir`). */
   basemapDir?: string;
   /** Démarre les passages automatiques du dossier surveillé (le serveur, pas les tests). */
@@ -135,6 +138,7 @@ export function createApp({
   assistants = [],
   graphhopper,
   intentProvider,
+  huginn,
   basemapDir,
   autoSync = false,
 }: AppOptions) {
@@ -905,6 +909,7 @@ export function createApp({
       body.data.message,
       body.data.origin,
       body.data.originName,
+      huginn,
     );
     if (!translated.ok) {
       return c.json({ error: translated.error }, 503);

@@ -1,11 +1,14 @@
+import { huginnOutputJson } from '../shared/huginn';
 import {
   INTENT_SYSTEM_PROMPT,
   INTENT_TOOL,
+  buildHuginnIntentRequest,
   buildIntentUserPrompt,
   parseIntentToolResult,
   type IntentToolResult,
 } from '../shared/intent';
 import type { LatLng } from '../shared/schema';
+import { callHuginnLlm, type HuginnConfig } from './huginn';
 
 /**
  * V7 — Traduction d'une phrase libre en filtres de découverte via un LLM.
@@ -163,7 +166,26 @@ const DEFAULT_MODELS: Record<IntentProviderId, string> = {
 };
 
 /**
+ * Huginn (modèle local, `local_only`) : renvoie le résultat validé, ou un code
+ * d'échec court (jamais de contenu) pour décider du repli.
+ */
+async function translateViaHuginn(
+  huginn: HuginnConfig,
+  message: string,
+  origin: LatLng,
+  originName?: string,
+): Promise<{ ok: true; result: IntentToolResult } | { ok: false; code: string }> {
+  const call = await callHuginnLlm(huginn, buildHuginnIntentRequest(message, origin, originName));
+  if (!call.ok) return call;
+  const result = parseIntentToolResult(huginnOutputJson(call.response.output));
+  return result ? { ok: true, result } : { ok: false, code: 'invalid_output' };
+}
+
+/**
  * Appelle le fournisseur LLM configuré et traduit la phrase en filtres.
+ * Avec `huginn` (`HUGINN_MODE=huginn`), Huginn est essayé d'abord ; s'il est injoignable,
+ * répond une erreur HTTP ou un JSON invalide, on se replie sur le fournisseur distant
+ * (comportement d'avant Huginn, conservé jusqu'à son lot H4).
  * Retourne une erreur lisible si le LLM est indisponible ou renvoie du JSON invalide.
  */
 export async function translateIntent(
@@ -171,9 +193,22 @@ export async function translateIntent(
   message: string,
   origin: LatLng,
   originName?: string,
+  huginn?: HuginnConfig,
 ): Promise<IntentTranslationResult> {
+  let huginnCode: string | undefined;
+  if (huginn) {
+    const local = await translateViaHuginn(huginn, message, origin, originName);
+    if (local.ok) return local;
+    huginnCode = local.code;
+    console.warn(`Huginn indisponible pour l'intention (${huginnCode}) : repli sur le fournisseur distant`);
+  }
   if (!provider) {
-    return { ok: false, error: 'Aucun fournisseur LLM configuré (clé API manquante dans .env)' };
+    return {
+      ok: false,
+      error: huginnCode
+        ? `Huginn indisponible (${huginnCode}) et aucun fournisseur LLM de repli configuré (clé API manquante dans .env)`
+        : 'Aucun fournisseur LLM configuré (clé API manquante dans .env)',
+    };
   }
   const config = { ...provider, model: provider.model || DEFAULT_MODELS[provider.id] };
   const userPrompt = buildIntentUserPrompt(message, origin, originName);

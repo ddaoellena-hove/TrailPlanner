@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { HuginnLlmRequestSchema } from './huginn';
 import {
+  buildHuginnIntentRequest,
   buildIntentUserPrompt,
+  HUGINN_INTENT_SYSTEM_PROMPT,
   INTENT_SYSTEM_PROMPT,
   INTENT_TOOL,
   mergeIntentQuery,
@@ -137,5 +140,54 @@ describe('INTENT_TOOL / INTENT_SYSTEM_PROMPT', () => {
 
   it('le prompt système interdit les coordonnées et les durées générées', () => {
     expect(INTENT_SYSTEM_PROMPT).toContain('JAMAIS de coordonnées');
+  });
+});
+
+describe('buildHuginnIntentRequest', () => {
+  const request = buildHuginnIntentRequest('3 h au calme', { lat: 49.4431, lng: 1.0993 }, 'Rouen');
+
+  it('impose local_only : la requête porte la position de départ', () => {
+    expect(request).toMatchObject({
+      app: 'itinera',
+      class: 'interactive',
+      privacy: 'local_only',
+      model: 'qwen3-8b',
+      input: { max_tokens: 1024, temperature: 0, feature: 'intent' },
+    });
+    expect(request.input.messages[1]?.content).toContain('49.4431');
+  });
+
+  it('contraint la sortie par le même schéma JSON que l’outil des fournisseurs distants', () => {
+    expect(request.input.json_schema).toEqual(INTENT_TOOL.parameters);
+  });
+
+  it('passe un message système puis le prompt utilisateur habituel', () => {
+    expect(request.input.messages.map((m) => m.role)).toEqual(['system', 'user']);
+    expect(request.input.messages[0]?.content).toBe(HUGINN_INTENT_SYSTEM_PROMPT);
+    expect(request.input.messages[1]?.content).toBe(
+      buildIntentUserPrompt('3 h au calme', { lat: 49.4431, lng: 1.0993 }, 'Rouen'),
+    );
+  });
+
+  it('respecte le contrat de l’enveloppe Huginn', () => {
+    expect(HuginnLlmRequestSchema.safeParse(request).success).toBe(true);
+  });
+});
+
+describe('HUGINN_INTENT_SYSTEM_PROMPT', () => {
+  it('reprend les règles et la description de l’outil, sans parler d’outil', () => {
+    expect(HUGINN_INTENT_SYSTEM_PROMPT).toContain('JAMAIS de coordonnées');
+    expect(HUGINN_INTENT_SYSTEM_PROMPT).toContain(INTENT_TOOL.description);
+    expect(HUGINN_INTENT_SYSTEM_PROMPT).not.toContain('build_discovery_query');
+  });
+
+  it('demande explicitement un seul objet JSON, avec des chaînes courtes', () => {
+    expect(HUGINN_INTENT_SYSTEM_PROMPT).toContain('uniquement par un seul objet JSON');
+    expect(HUGINN_INTENT_SYSTEM_PROMPT).toContain('300 caractères au plus');
+  });
+
+  it('laisse inchangé le prompt des fournisseurs distants', () => {
+    expect(INTENT_SYSTEM_PROMPT).toContain("via l'outil build_discovery_query");
+    expect(INTENT_SYSTEM_PROMPT).not.toContain('Format de la réponse');
   });
 });

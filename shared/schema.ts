@@ -505,7 +505,8 @@ export const MapLinkResultSchema = z.object({
 });
 export type MapLinkResult = z.infer<typeof MapLinkResultSchema>;
 
-export const AssistantProviderIdSchema = z.enum(['anthropic', 'openai', 'mistral']);
+/** `huginn` : Claude via Huginn, seul fournisseur en `HUGINN_MODE=huginn` (lot H3b). */
+export const AssistantProviderIdSchema = z.enum(['anthropic', 'openai', 'mistral', 'huginn']);
 export type AssistantProviderId = z.infer<typeof AssistantProviderIdSchema>;
 
 export const ChargingStationSchema = z.object({
@@ -547,7 +548,7 @@ export const SettingsSchema = z.object({
   mapHiddenLayers: z.array(z.string()).optional(),
   /** Coût par conversation au-delà duquel l'assistant prévient, en dollars. */
   assistantBudgetUsd: z.number().positive().optional(),
-  assistantProvider: z.enum(['anthropic', 'openai', 'mistral']).optional(),
+  assistantProvider: AssistantProviderIdSchema.optional(),
   favoriteNetworks: z.array(z.string()).optional(),
   favoriteNetworksOnly: z.boolean().optional(),
   favoriteStations: z.array(FavoriteStationSchema).optional(),

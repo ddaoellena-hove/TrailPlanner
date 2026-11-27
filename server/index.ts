@@ -7,12 +7,14 @@ import { checkKeys } from './health';
 import { anthropicProvider } from './assistant-anthropic';
 import { openaiProvider } from './assistant-openai';
 import { mistralProvider } from './assistant-mistral';
+import { selectAssistants } from './assistant-huginn';
 import type { IntentProviderConfig } from './intent';
 import { graphhopperFromUrl } from './graphhopper';
 import { CompositeCatalogSource, DuckDbCatalogSource, GeotrekCatalogSource, OsmLiveCatalogSource, PdiprCatalogSource } from './catalog-reader';
 import { resolveGeotrekInstances } from './geotrek-instances';
 
-const assistants = [
+// Mode huginn : Huginn seul (pas de repli direct, le routage de confidentialité reste à Huginn).
+const assistants = selectAssistants(env.huginn, () => [
   ...(env.anthropicApiKey
     ? [anthropicProvider(new Anthropic({ apiKey: env.anthropicApiKey }))]
     : []),
@@ -22,7 +24,7 @@ const assistants = [
   ...(env.mistralApiKey
     ? [mistralProvider(env.mistralApiKey, env.mistralModel || 'mistral-medium-latest')]
     : []),
-];
+]);
 
 /** Fournisseur LLM utilisé pour la V7 (traduction d'intention) : préférence du réglage, sinon le 1er disponible. */
 const intentProvider: IntentProviderConfig | undefined = (() => {
@@ -63,6 +65,7 @@ const app = createApp({
   assistants,
   graphhopper: graphhopperFromUrl(env.graphhopperUrl),
   intentProvider,
+  huginn: env.huginn,
   basemapDir: env.basemapDir,
   autoSync: true,
 });
