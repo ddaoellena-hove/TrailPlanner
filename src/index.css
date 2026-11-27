@@ -1,26 +1,6 @@
 @import 'tailwindcss';
 @import '@heroui/styles';
-
-@font-face {
-  font-family: 'Aperçu Pro';
-  src: url('./assets/fonts/apercu-pro-regular.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Aperçu Pro';
-  src: url('./assets/fonts/apercu-pro-medium.woff2') format('woff2');
-  font-weight: 500;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Aperçu Pro';
-  src: url('./assets/fonts/apercu-pro-bold.woff2') format('woff2');
-  font-weight: 700;
-  font-display: swap;
-}
+@import '@local/apercu-fonts/core.css';
 
 @font-face {
   font-family: 'Spline Sans Mono';
@@ -37,7 +17,7 @@
 }
 
 @theme {
-  --font-sans: 'Aperçu Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Apercu Pro', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Spline Sans Mono', ui-monospace, monospace;
 }
 

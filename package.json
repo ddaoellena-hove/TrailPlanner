@@ -27,6 +27,7 @@
     "@heroui/react": "^3.2.8",
     "@heroui/styles": "^3.2.8",
     "@hono/node-server": "^2.1.6",
+    "@local/apercu-fonts": "file:/Users/ddaoellena/shared/apercu-fonts",
     "@protomaps/basemaps": "^5.7.2",
     "@tanstack/react-query": "^5.105.2",
     "@tmcw/togeojson": "^7.1.3",

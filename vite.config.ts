@@ -1,6 +1,8 @@
+import os from 'node:os';
 import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { searchForWorkspaceRoot } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -9,6 +11,7 @@ export default defineConfig({
   // MapLibre charge son worker par une URL relative à son fichier : le pré-bundling la casse.
   optimizeDeps: { exclude: ['maplibre-gl'] },
   server: {
+    fs: { allow: [searchForWorkspaceRoot(process.cwd()), path.join(os.homedir(), 'shared/apercu-fonts')] },
     host: '127.0.0.1',
     port: Number(process.env.WEB_PORT ?? 5175),
     strictPort: true,
