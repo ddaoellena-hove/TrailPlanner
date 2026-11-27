@@ -63,6 +63,7 @@ const app = createApp({
   assistants,
   graphhopper: graphhopperFromUrl(env.graphhopperUrl),
   intentProvider,
+  huginn: env.huginn,
   basemapDir: env.basemapDir,
   autoSync: true,
 });

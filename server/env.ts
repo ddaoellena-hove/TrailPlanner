@@ -1,5 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
+import { resolveHuginnConfig } from './huginn';
 
 try {
   process.loadEnvFile();
@@ -24,6 +25,8 @@ export const env = {
   mistralApiKey: process.env.MISTRAL_API_KEY || undefined,
   mistralModel: process.env.MISTRAL_MODEL || undefined,
   obsidianVaultDir: process.env.OBSIDIAN_VAULT_DIR || undefined,
+  /** Huginn, serveur d'inférence local (`HUGINN_MODE=huginn`) — undefined = `inprocess`. */
+  huginn: resolveHuginnConfig(process.env),
   catalogPath: path.resolve(
     rootDir,
     process.env.CATALOG_DB_PATH || './data-pipeline/data/catalog_v0.duckdb',

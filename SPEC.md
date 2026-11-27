@@ -74,7 +74,10 @@ ECO_BASEMAP_DIR=~/geodata/basemap  # fond de carte hors-ligne partagé (ADR-0001
 GRAPHHOPPER_URL=http://127.0.0.1:8989
 TRIPS_DIR=./trips
 SETTINGS_FILE=./settings.json
+HUGINN_MODE=inprocess              # `huginn` : intention IA (V7) par Huginn, serveur d'inférence local
 ```
+`HUGINN_MODE=huginn` fait passer la traduction d'intention de la V7 (`POST /api/discover/intent`) par Huginn (`POST /v1/llm` sur `HUGINN_URL`, défaut `http://127.0.0.1:8800`), en `privacy: local_only` avec Qwen3-8B local et une sortie JSON contrainte par le schéma de l'outil. Le jeton client est lu dans `$HUGINN_HOME/config/client-tokens/itinera` (défaut `~/Huginn`), jamais dans `.env`. Toute autre valeur, ou l'absence de la variable, garde les fournisseurs distants (`inprocess`). Voir question 41.
+
 L'app doit démarrer et rester utilisable sans `ORS_API_KEY` ni `OBSIDIAN_VAULT_DIR` : les fonctions concernées sont désactivées avec un message explicite.
 
 ---
@@ -476,3 +479,7 @@ Relevées pendant l'audit de l'intégration AllTrails (14 novembre 2026, détail
 38. ~~Life OS de la V2 : Notion ou Obsidian ?~~ Tranché par David (15 novembre 2026) : Notion n'est plus utilisé pour documenter les randos ; la cible des sorties est le Life OS Obsidian.
 39. ~~L'export Notion des voyages (§8, M5) reste-t-il utile ?~~ Tranché par David (20 novembre 2026) : Notion est retiré et remplacé par l'export **Obsidian** — carnets de voyage dans `Projects/<Projet>/🗺️ Carnet d’itinéraire — généré par Itinera.md` (sans jamais modifier une note projet existante) et sorties enregistrées dans `Sport/` (`Bases/Sport.base`) avec lien optionnel vers un Projet.
 40. ~~Synchronisation automatique AllTrails ?~~ Tranché par David : aucun accès autorisé (pas d'API publique), donc dossier surveillé où déposer les exports GPX, importés par le pipeline existant (`activityImportFolder`, `trips/.activities/sync.json`).
+
+Relevée pendant le lot H3a de Huginn (27 novembre 2026) :
+
+41. Intention IA par Huginn (`HUGINN_MODE=huginn`) : la demande porte la position de départ, donc elle part en `local_only` et Huginn ne l'envoie jamais hors du Mac. Mais si Huginn est injoignable (connexion refusée, délai de 30 s dépassé), répond une erreur HTTP (`413 exceeds_budget`, `503 overloaded`…), si le jeton client manque ou si le JSON du modèle local sort du schéma, Itinera se replie sur les fournisseurs distants (Mistral, Anthropic, OpenAI), qui reçoivent alors la position comme avant Huginn. Faut-il plutôt échouer pour ne jamais envoyer la position hors du Mac ? (Provisoire : repli, jusqu'au lot H4 de Huginn ; seul le code d'échec est journalisé, jamais le contenu.)
