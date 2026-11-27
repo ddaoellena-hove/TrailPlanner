@@ -46,4 +46,5 @@ export const ASSISTANT_LABELS: Record<AssistantProviderId, { name: string; compa
   anthropic: { name: 'Claude', company: 'Anthropic' },
   openai: { name: 'ChatGPT', company: 'OpenAI' },
   mistral: { name: 'Mistral', company: 'Mistral AI' },
+  huginn: { name: 'Claude (via Huginn)', company: 'Anthropic (via Huginn)' },
 };

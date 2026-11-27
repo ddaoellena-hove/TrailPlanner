@@ -51,7 +51,8 @@ export type HuginnCallResult =
   /** `code` : identifiant court sûr à journaliser (`offline`, `timeout`, `http_503_overloaded`…). */
   | { ok: false; code: string };
 
-async function readToken(tokenFile: string): Promise<string | undefined> {
+/** Jeton client Huginn, ou undefined s'il manque (fichier absent ou vide). */
+export async function readHuginnToken(tokenFile: string): Promise<string | undefined> {
   try {
     const token = (await readFile(tokenFile, 'utf8')).trim();
     return token || undefined;
@@ -60,7 +61,7 @@ async function readToken(tokenFile: string): Promise<string | undefined> {
   }
 }
 
-function isTimeout(error: unknown): boolean {
+export function isTimeout(error: unknown): boolean {
   return error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
 }
 
@@ -69,7 +70,7 @@ export async function callHuginnLlm(
   config: HuginnConfig,
   request: HuginnLlmRequest,
 ): Promise<HuginnCallResult> {
-  const token = await readToken(config.tokenFile);
+  const token = await readHuginnToken(config.tokenFile);
   if (!token) return { ok: false, code: 'token_missing' };
   let response: Response;
   try {
