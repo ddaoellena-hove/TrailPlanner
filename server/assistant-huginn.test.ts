@@ -334,6 +334,15 @@ describe('assistant par Huginn (lot H3b)', () => {
       'huginn.anthropic',
     ],
     ['403 confidentialité', () => httpError(403, 'privacy_violation'), 'trip_assistant'],
+    [
+      'phrase de Huginn (lot H5d)',
+      () =>
+        new Response(
+          JSON.stringify({ code: 'overloaded', message: 'x', user_message: 'Huginn : file pleine.' }),
+          { status: 503, headers: { 'content-type': 'application/json' } },
+        ),
+      'Huginn : file pleine.',
+    ],
     ['Huginn arrêté', connectionRefused, 'ne répond pas'],
     ['flux coupé avant done', () => sse([{ type: 'delta', text: 'Bon' }]), 'Assistant indisponible'],
   ])('explique en français : %s, sans journaliser de contenu', async (_, reply, expected) => {

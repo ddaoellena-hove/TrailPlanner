@@ -61,7 +61,16 @@ export type HuginnLlmResponse = z.infer<typeof HuginnLlmResponseSchema>;
 export const HuginnErrorBodySchema = z.object({
   code: z.string(),
   message: z.string(),
+  /** Phrase française prête à afficher, « Huginn : … » (lot Huginn H5d). */
+  user_message: z.string().optional(),
 });
+
+/** Phrase de Huginn pour l'utilisateur (« Huginn : … »), si la réponse en contient une. */
+export function huginnUserMessage(body: unknown): string | undefined {
+  const parsed = HuginnErrorBodySchema.safeParse(body);
+  const message = parsed.success ? parsed.data.user_message : undefined;
+  return message?.startsWith('Huginn :') ? message : undefined;
+}
 
 /**
  * Code d'erreur Huginn sûr à journaliser : seulement un identifiant `snake_case`

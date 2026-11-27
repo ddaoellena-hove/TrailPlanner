@@ -5,6 +5,7 @@ import {
   HuginnStreamEventSchema,
   type HuginnTool,
   huginnErrorCode,
+  huginnUserMessage,
 } from '../shared/huginn';
 import {
   type AssistantConversation,
@@ -42,7 +43,11 @@ const HUGINN_TOOLS: HuginnTool[] = TOOLS.map(({ name, description, parameters })
 
 /** Échec d'un appel à Huginn. `code` est sûr à journaliser : jamais de contenu. */
 export class HuginnAssistantError extends Error {
-  constructor(readonly code: string) {
+  /** `userMessage` : phrase de Huginn (« Huginn : … », lot H5d), affichée telle quelle. */
+  constructor(
+    readonly code: string,
+    readonly userMessage?: string,
+  ) {
     super(`huginn:${code}`);
     this.name = 'HuginnAssistantError';
   }
@@ -139,7 +144,7 @@ export class HuginnConversation implements AssistantConversation {
     }
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null);
-      throw new HuginnAssistantError(huginnErrorCode(body));
+      throw new HuginnAssistantError(huginnErrorCode(body), huginnUserMessage(body));
     }
     if (!response.body) throw new HuginnAssistantError('invalid_response');
 
@@ -155,7 +160,10 @@ export class HuginnConversation implements AssistantConversation {
       if (!event.success) throw new HuginnAssistantError('invalid_response');
       if (event.data.type === 'delta') yield event.data.text;
       else if (event.data.type === 'error') {
-        throw new HuginnAssistantError(huginnErrorCode(event.data.error));
+        throw new HuginnAssistantError(
+          huginnErrorCode(event.data.error),
+          huginnUserMessage(event.data.error),
+        );
       } else {
         final = event.data.response;
         break;
@@ -202,7 +210,9 @@ const MESSAGES: Record<string, string> = {
 
 export function describeHuginnError(error: unknown): string {
   if (error instanceof HuginnAssistantError) {
-    return MESSAGES[error.code] ?? `Assistant indisponible via Huginn (${error.code}).`;
+    return (
+      error.userMessage ?? MESSAGES[error.code] ?? `Assistant indisponible via Huginn (${error.code}).`
+    );
   }
   return 'Assistant indisponible via Huginn.';
 }
