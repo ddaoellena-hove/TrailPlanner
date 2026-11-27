@@ -74,9 +74,11 @@ ECO_BASEMAP_DIR=~/geodata/basemap  # fond de carte hors-ligne partagé (ADR-0001
 GRAPHHOPPER_URL=http://127.0.0.1:8989
 TRIPS_DIR=./trips
 SETTINGS_FILE=./settings.json
-HUGINN_MODE=inprocess              # `huginn` : intention IA (V7) par Huginn, serveur d'inférence local
+HUGINN_MODE=inprocess              # `huginn` : intention IA (V7) et assistant de voyage par Huginn, serveur d'inférence local
 ```
 `HUGINN_MODE=huginn` fait passer la traduction d'intention de la V7 (`POST /api/discover/intent`) par Huginn (`POST /v1/llm` sur `HUGINN_URL`, défaut `http://127.0.0.1:8800`), en `privacy: local_only` avec Qwen3-8B local et une sortie JSON contrainte par le schéma de l'outil. Le jeton client est lu dans `$HUGINN_HOME/config/client-tokens/itinera` (défaut `~/Huginn`), jamais dans `.env`. Toute autre valeur, ou l'absence de la variable, garde les fournisseurs distants (`inprocess`). Voir question 41.
+
+En `HUGINN_MODE=huginn`, l'assistant de voyage passe aussi par Huginn (lot H3b, fournisseur `huginn`, seul proposé ; aucun repli sur les clés directes de `.env`). Chaque tour part en `POST /v1/llm` avec `privacy: personal_consented` et `feature: trip_assistant` : le prompt système, l'instantané du voyage (`shared/assistant-context.ts` : noms, dates, notes, totaux, alertes, météo, hébergements ; ni tracé GPX ni coordonnées), le message, les résultats d'outils et l'historique des blocs, réflexion comprise. Huginn route cette fonction vers Claude Opus 5.5 en `remote_only` (jamais en local) ; le modèle, la clé (trousseau `huginn.anthropic`) et le plafond de dépense mensuel (5 $) sont dans la configuration de Huginn, plus dans Itinera. Le coût affiché vient de Huginn. La bêta `server-side-fallback` du fournisseur Anthropic direct n'est pas utilisée à travers Huginn. Plafond atteint, clé absente ou Huginn arrêté : message explicite dans le panneau, rien d'autre n'est tenté.
 
 L'app doit démarrer et rester utilisable sans `ORS_API_KEY` ni `OBSIDIAN_VAULT_DIR` : les fonctions concernées sont désactivées avec un message explicite.
 
