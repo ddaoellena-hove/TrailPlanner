@@ -119,7 +119,7 @@ type AppOptions = {
   graphhopper?: GraphHopperClient;
   /** V7 — fournisseur LLM pour la traduction d'intention (phrase → filtres de découverte). */
   intentProvider?: IntentProviderConfig;
-  /** Huginn (`HUGINN_MODE=huginn`) — essayé avant `intentProvider`, qui sert de repli. */
+  /** Huginn (`HUGINN_MODE=huginn`) — utilisé seul pour l'intention (sans repli vers `intentProvider`). */
   huginn?: HuginnConfig;
   /** Dossier racine du fond hors-ligne partagé `geodata` (défaut : `env.basemapDir`). */
   basemapDir?: string;

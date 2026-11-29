@@ -183,9 +183,8 @@ async function translateViaHuginn(
 
 /**
  * Appelle le fournisseur LLM configuré et traduit la phrase en filtres.
- * Avec `huginn` (`HUGINN_MODE=huginn`), Huginn est essayé d'abord ; s'il est injoignable,
- * répond une erreur HTTP ou un JSON invalide, on se replie sur le fournisseur distant
- * (comportement d'avant Huginn, conservé jusqu'à son lot H4).
+ * Avec `huginn` (`HUGINN_MODE=huginn`), Huginn est utilisé seul sans repli sur les
+ * fournisseurs distants afin que la position de départ ne quitte jamais le Mac.
  * Retourne une erreur lisible si le LLM est indisponible ou renvoie du JSON invalide.
  */
 export async function translateIntent(
@@ -195,19 +194,22 @@ export async function translateIntent(
   originName?: string,
   huginn?: HuginnConfig,
 ): Promise<IntentTranslationResult> {
-  let huginnCode: string | undefined;
   if (huginn) {
     const local = await translateViaHuginn(huginn, message, origin, originName);
     if (local.ok) return local;
-    huginnCode = local.code;
-    console.warn(`Huginn indisponible pour l'intention (${huginnCode}) : repli sur le fournisseur distant`);
+    console.warn(`Huginn indisponible pour l'intention (${local.code})`);
+    return {
+      ok: false,
+      error:
+        local.code === 'invalid_output'
+          ? `Huginn a renvoyé une réponse invalide (${local.code}) — reformulez la demande.`
+          : `Huginn indisponible (${local.code})`,
+    };
   }
   if (!provider) {
     return {
       ok: false,
-      error: huginnCode
-        ? `Huginn indisponible (${huginnCode}) et aucun fournisseur LLM de repli configuré (clé API manquante dans .env)`
-        : 'Aucun fournisseur LLM configuré (clé API manquante dans .env)',
+      error: 'Aucun fournisseur LLM configuré (clé API manquante dans .env)',
     };
   }
   const config = { ...provider, model: provider.model || DEFAULT_MODELS[provider.id] };

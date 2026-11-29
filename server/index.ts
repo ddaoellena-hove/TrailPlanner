@@ -26,19 +26,21 @@ const assistants = selectAssistants(env.huginn, () => [
     : []),
 ]);
 
-/** Fournisseur LLM utilisé pour la V7 (traduction d'intention) : préférence du réglage, sinon le 1er disponible. */
-const intentProvider: IntentProviderConfig | undefined = (() => {
-  if (env.mistralApiKey) {
-    return { id: 'mistral', apiKey: env.mistralApiKey, model: env.mistralModel || 'mistral-medium-latest' };
-  }
-  if (env.anthropicApiKey) {
-    return { id: 'anthropic', apiKey: env.anthropicApiKey, model: 'claude-opus-5-5' };
-  }
-  if (env.openaiApiKey && env.openaiModel) {
-    return { id: 'openai', apiKey: env.openaiApiKey, model: env.openaiModel };
-  }
-  return undefined;
-})();
+/** Fournisseur LLM direct pour la V7 (traduction d'intention) — construit uniquement en mode `inprocess`. */
+const intentProvider: IntentProviderConfig | undefined = env.huginn
+  ? undefined
+  : (() => {
+      if (env.mistralApiKey) {
+        return { id: 'mistral', apiKey: env.mistralApiKey, model: env.mistralModel || 'mistral-medium-latest' };
+      }
+      if (env.anthropicApiKey) {
+        return { id: 'anthropic', apiKey: env.anthropicApiKey, model: 'claude-opus-5-5' };
+      }
+      if (env.openaiApiKey && env.openaiModel) {
+        return { id: 'openai', apiKey: env.openaiApiKey, model: env.openaiModel };
+      }
+      return undefined;
+    })();
 
 // Une seule vérification par démarrage : celle d'ORS consomme une requête du quota.
 let health: ReturnType<typeof checkKeys> | undefined;

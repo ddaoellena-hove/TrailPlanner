@@ -313,33 +313,35 @@ describe('POST /api/discover/intent avec Huginn (HUGINN_MODE)', () => {
     expect(calledUrls(fetchMock)).toEqual([HUGINN_URL]);
   });
 
-  it('se replie sur le fournisseur distant si Huginn refuse la connexion', async () => {
+  it('renvoie 503 sans appel distant si Huginn refuse la connexion', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = stubFetch(() => {
       throw connectionRefused();
     });
     const res = await post(makeApp({ provider: MISTRAL, huginn }));
-    expect(res.status).toBe(200);
-    expect((await res.json()).summary).toBe(remoteResult.summary);
-    expect(calledUrls(fetchMock)).toEqual([HUGINN_URL, 'https://api.mistral.ai/v1/chat/completions']);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toContain('offline');
+    expect(calledUrls(fetchMock)).toEqual([HUGINN_URL]);
   });
 
-  it('se replie si Huginn dépasse le délai', async () => {
+  it('renvoie 503 sans appel distant si Huginn dépasse le délai', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = stubFetch(() => {
       throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
     });
     const res = await post(makeApp({ provider: MISTRAL, huginn }));
-    expect(res.status).toBe(200);
-    expect((await res.json()).summary).toBe(remoteResult.summary);
-    expect(calledUrls(fetchMock)).toHaveLength(2);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toContain('timeout');
+    expect(calledUrls(fetchMock)).toEqual([HUGINN_URL]);
   });
 
-  it('se replie sur un 503 overloaded et ne journalise que le code', async () => {
+  it('renvoie 503 sans appel distant sur un 503 overloaded et ne journalise que le code', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = stubFetch(() => huginnError(503, 'overloaded'));
     const res = await post(makeApp({ provider: MISTRAL, huginn }));
-    expect(res.status).toBe(200);
-    expect((await res.json()).summary).toBe(remoteResult.summary);
-    expect(calledUrls(fetchMock)).toEqual([HUGINN_URL, 'https://api.mistral.ai/v1/chat/completions']);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toContain('http_503_overloaded');
+    expect(calledUrls(fetchMock)).toEqual([HUGINN_URL]);
     const logged = warn.mock.calls.flat().map(String).join(' ');
     expect(logged).toContain('http_503_overloaded');
     expect(logged).not.toContain('détail');
@@ -347,34 +349,36 @@ describe('POST /api/discover/intent avec Huginn (HUGINN_MODE)', () => {
     expect(logged).not.toContain('45.0');
   });
 
-  it('se replie sur un 413 exceeds_budget', async () => {
+  it('renvoie 503 sans appel distant sur un 413 exceeds_budget', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = stubFetch(() => huginnError(413, 'exceeds_budget'));
     const res = await post(makeApp({ provider: MISTRAL, huginn }));
-    expect(res.status).toBe(200);
-    expect(calledUrls(fetchMock)).toHaveLength(2);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toContain('http_413_exceeds_budget');
+    expect(calledUrls(fetchMock)).toEqual([HUGINN_URL]);
   });
 
-  it('se replie si le JSON du modèle local est hors schéma', async () => {
+  it('renvoie 503 sans appel distant si le JSON du modèle local est hors schéma', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = stubFetch(() => huginnResponse({ parsed: { summary: 'x', maxDriveMin: 99999 } }));
     const res = await post(makeApp({ provider: MISTRAL, huginn }));
-    expect(res.status).toBe(200);
-    expect((await res.json()).summary).toBe(remoteResult.summary);
-    expect(calledUrls(fetchMock)).toHaveLength(2);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toContain('invalid_output');
+    expect(calledUrls(fetchMock)).toEqual([HUGINN_URL]);
   });
 
-  it('se replie sans appeler Huginn si le jeton client est absent', async () => {
+  it('renvoie 503 sans appeler Huginn ni le fournisseur distant si le jeton client est absent', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = stubFetch(() => huginnResponse({ parsed: localResult }));
     const res = await post(
       makeApp({ provider: MISTRAL, huginn: { ...huginn, tokenFile: path.join(dir, 'absent') } }),
     );
-    expect(res.status).toBe(200);
-    expect(calledUrls(fetchMock)).toEqual(['https://api.mistral.ai/v1/chat/completions']);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toContain('token_missing');
+    expect(calledUrls(fetchMock)).toEqual([]);
   });
 
-  it('renvoie 503 si Huginn échoue et qu’aucun fournisseur de repli n’est configuré', async () => {
+  it('renvoie 503 si Huginn échoue sans fournisseur distant configuré', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     stubFetch(() => {
       throw connectionRefused();
