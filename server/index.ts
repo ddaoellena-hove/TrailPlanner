@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { serve } from '@hono/node-server';
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
@@ -70,9 +71,13 @@ const app = createApp({
   huginn: env.huginn,
   basemapDir: env.basemapDir,
   autoSync: true,
+  webDistDir:
+    process.env.ITINERA_API_ONLY === '1'
+      ? null
+      : path.resolve(import.meta.dirname, '..', 'dist'),
 });
 
-const port = Number(process.env.API_PORT ?? 5174);
+const port = Number(process.env.API_PORT ?? 5181);
 
 serve({ fetch: app.fetch, hostname: '127.0.0.1', port }, ({ address, port }) => {
   console.log(`API Itinera sur http://${address}:${port} (voyages : ${env.tripsDir})`);

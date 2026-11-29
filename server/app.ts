@@ -91,6 +91,7 @@ import {
 import { env } from './env';
 import { SettingsStore } from './settings-store';
 import { TripNotFoundError, TripStore } from './trip-store';
+import { mountUiStatic } from './ui-static';
 import type { CatalogSource } from './catalog-reader';
 import { UserDb } from './db';
 import { EscapadeNotFoundError, EscapadeStore } from './escapade-store';
@@ -125,6 +126,8 @@ type AppOptions = {
   basemapDir?: string;
   /** Démarre les passages automatiques du dossier surveillé (le serveur, pas les tests). */
   autoSync?: boolean;
+  /** Dossier `dist/` compilé à servir en mode port unique (null pour API seule / tests). */
+  webDistDir?: string | null;
 };
 
 export function createApp({
@@ -141,6 +144,7 @@ export function createApp({
   huginn,
   basemapDir,
   autoSync = false,
+  webDistDir = null,
 }: AppOptions) {
   const userDb = new UserDb(tripsDir, settingsFile ?? path.join(tripsDir, 'settings.json'));
   const store = new TripStore(userDb);
@@ -1092,6 +1096,8 @@ export function createApp({
     const saved = await store.save(updatedTrip);
     return c.json({ trip: saved, hike }, 201);
   });
+
+  mountUiStatic(app, webDistDir);
 
   return app;
 }

@@ -16,8 +16,8 @@ export default defineConfig({
     port: Number(process.env.WEB_PORT ?? 5175),
     strictPort: true,
     proxy: {
-      '/api': `http://127.0.0.1:${process.env.API_PORT ?? 5174}`,
-      '/basemap': `http://127.0.0.1:${process.env.API_PORT ?? 5174}`,
+      '/api': `http://127.0.0.1:${process.env.API_PORT ?? 5181}`,
+      '/basemap': `http://127.0.0.1:${process.env.API_PORT ?? 5181}`,
     },
   },
   test: { include: ['shared/**/*.test.ts', 'server/**/*.test.ts', 'data-pipeline/**/*.test.ts'] },
