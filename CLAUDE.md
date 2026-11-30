@@ -28,3 +28,13 @@ trips/          données utilisateur (gitignored)
 - Écritures disque atomiques ; ne jamais modifier un GPX original.
 - Un jalon (SPEC §11) = une branche + une PR. Lint, typecheck et tests verts avant PR.
 - En cas d'ambiguïté fonctionnelle : poser la question plutôt que supposer. Ajouter la question à SPEC §12.
+
+## Outils d'IA (à partir de décembre 2026)
+
+David travaille avec trois abonnements ; ChatGPT/Codex (résilié le 9 décembre 2026) et Qwen (résilié le 17 décembre 2026) ne servent plus.
+
+- **Claude (Claude Code)** : tout ce qui modifie ce dépôt, sa configuration, ses services ou ses données : features, corrections, specs, revues, commits.
+- **Mistral** : lots fermés et vérifiables par les tests (renommages, tests, docs, corrections de types) sur une branche `mistral/<sujet>`, relus par Claude avant que David fusionne.
+- **Gemini** : recherche, lecture longue et maquettes d'interface ; ses conclusions entrent dans le dépôt sous forme de spec ou de note, jamais par une modification directe du code. Jamais de médias personnels (rushes, rendus, bibliothèque Vestigia, données de Chronique).
+- **IA dans l'app** : par Huginn (`127.0.0.1:8800`) selon `~/Huginn/huginn/defaults/routing.yaml` et `budgets.yaml` ; pas de nouvel appel direct à un fournisseur.
+- Répartition complète et chaque chantier ouvert : page du Wiki Obsidian « Répartition des IA ».
