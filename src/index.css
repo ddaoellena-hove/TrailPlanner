@@ -106,6 +106,14 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  button,
+  a {
+    touch-action: manipulation;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
 /* MapLibre définit sa propre famille pour les contrôles et les infobulles. */

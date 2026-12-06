@@ -1,6 +1,6 @@
 import { Button, Dropdown, Tooltip } from '@heroui/react';
 import { buttonVariants } from '@heroui/styles';
-import { Compass, Menu, Moon, Settings, Sun } from 'lucide-react';
+import { Check, Compass, Menu, Moon, Settings, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
@@ -38,8 +38,8 @@ export function AppHeader() {
   const isDark = resolvedTheme === 'dark';
 
   return (
-    <header className="border-b">
-      <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between px-6">
+    <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2 font-semibold">
           <Logo />
           Itinera
@@ -68,25 +68,35 @@ export function AppHeader() {
             </div>
             <div className="md:hidden">
               <Dropdown>
-                <Button variant="ghost" isIconOnly aria-label="Menu de navigation">
+                <Button
+                  variant="ghost"
+                  isIconOnly
+                  className="min-h-10 min-w-10"
+                  aria-label="Menu de navigation"
+                >
                   <Menu aria-hidden />
                 </Button>
                 <Dropdown.Popover placement="bottom end">
                   <Dropdown.Menu aria-label="Menu de navigation">
-                    {NAV_ITEMS.map((item) => (
-                      <Dropdown.Item
-                        key={item.to}
-                        id={item.to}
-                        textValue={item.label}
-                        className={
-                          isNavItemActive(pathname, item) ? 'bg-default font-medium' : undefined
-                        }
-                        onAction={() => navigate(item.to)}
-                      >
-                        {item.icon === 'compass' && <Compass className="size-4" aria-hidden />}
-                        {item.label}
-                      </Dropdown.Item>
-                    ))}
+                    {NAV_ITEMS.map((item) => {
+                      const active = isNavItemActive(pathname, item);
+                      return (
+                        <Dropdown.Item
+                          key={item.to}
+                          id={item.to}
+                          textValue={item.label}
+                          aria-current={active ? 'page' : undefined}
+                          className={
+                            active ? 'min-h-10 bg-default font-semibold text-accent' : 'min-h-10'
+                          }
+                          onAction={() => navigate(item.to)}
+                        >
+                          {item.icon === 'compass' && <Compass className="size-4" aria-hidden />}
+                          <span className="flex-1">{item.label}</span>
+                          {active && <Check className="size-4 text-accent" aria-hidden />}
+                        </Dropdown.Item>
+                      );
+                    })}
                   </Dropdown.Menu>
                 </Dropdown.Popover>
               </Dropdown>
@@ -96,6 +106,7 @@ export function AppHeader() {
             <Button
               variant="ghost"
               isIconOnly
+              className="min-h-10 min-w-10"
               aria-label="Réglages"
               onPress={() => setSettingsOpen(true)}
             >
@@ -107,6 +118,7 @@ export function AppHeader() {
             <Button
               variant="ghost"
               isIconOnly
+              className="min-h-10 min-w-10"
               aria-label={isDark ? 'Passer en thème clair' : 'Passer en thème sombre'}
               onPress={() => setTheme(isDark ? 'light' : 'dark')}
             >
