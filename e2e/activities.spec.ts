@@ -200,7 +200,8 @@ test('exporter un voyage et une sortie vers un vault Obsidian', async ({ page })
 
   // Exporte le voyage Normandie vers le projet existant sans toucher la note projet manuelle.
   await page.goto('/voyages/normandie');
-  await page.getByRole('button', { name: 'Exporter vers Obsidian' }).click();
+  await page.getByRole('button', { name: 'Exporter', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Exporter vers Obsidian' }).click();
   const tripDialog = page.getByRole('dialog', { name: 'Exporter vers Obsidian' });
   await tripDialog.getByRole('button', { name: /Road trip Normandie/ }).click();
   await tripDialog.getByRole('button', { name: 'Exporter', exact: true }).click();

@@ -1,6 +1,15 @@
-import { Button, Card, Chip, Dropdown, Tabs } from '@heroui/react';
+import { Button, Card, Chip, Disclosure, Dropdown, Tabs } from '@heroui/react';
 import { useDraggable } from '@dnd-kit/core';
-import { CalendarPlus, Dog, GripVertical, Library, Plus, Trash2, Upload } from 'lucide-react';
+import {
+  CalendarPlus,
+  ChevronDown,
+  Dog,
+  GripVertical,
+  Library,
+  Plus,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { type DragEvent, useState } from 'react';
 import { ChargingList } from '@/components/ChargingList';
 import { FavoriteStations } from '@/components/FavoriteStations';
@@ -214,119 +223,146 @@ export function LibraryPanel({
 
   return (
     <Card>
-      <Card.Header>
-        <Card.Title className="text-base">Bibliothèque</Card.Title>
-      </Card.Header>
-      <Card.Content>
-        <Tabs defaultSelectedKey="hikes">
-          <Tabs.ListContainer>
-            <Tabs.List aria-label="Bibliothèque du voyage">
-              <Tabs.Tab id="hikes">
-                Randos ({trip.hikes.length})
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="places">
-                Lieux ({trip.places.length})
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
+      <Disclosure defaultExpanded>
+        <Disclosure.Heading>
+          <Button
+            slot="trigger"
+            variant="ghost"
+            className="group h-auto w-full justify-between rounded-none px-0 text-left"
+          >
+            <Card.Header className="flex-1">
+              <Card.Title className="flex flex-wrap items-center gap-2 text-base">
+                <span>
+                  Bibliothèque · {trip.hikes.length} {trip.hikes.length > 1 ? 'randos' : 'rando'} ·{' '}
+                  {trip.places.length} {trip.places.length > 1 ? 'lieux' : 'lieu'}
+                </span>
+                {unplannedIds.size > 0 && (
+                  <Chip variant="tertiary">
+                    {unplannedIds.size}{' '}
+                    {unplannedIds.size > 1 ? 'non planifiées' : 'non planifiée'}
+                  </Chip>
+                )}
+              </Card.Title>
+            </Card.Header>
+            <ChevronDown
+              className="mr-6 size-4 text-muted transition-transform group-aria-expanded:rotate-180"
+              aria-hidden
+            />
+          </Button>
+        </Disclosure.Heading>
+        <Disclosure.Content>
+          <Card.Content>
+            <Tabs defaultSelectedKey="hikes">
+              <Tabs.ListContainer>
+                <Tabs.List aria-label="Bibliothèque du voyage">
+                  <Tabs.Tab id="hikes">
+                    Randos ({trip.hikes.length})
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                  <Tabs.Tab id="places">
+                    Lieux ({trip.places.length})
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                </Tabs.List>
+              </Tabs.ListContainer>
 
-          <Tabs.Panel id="hikes" className="grid gap-3">
-            <label
-              onDragOver={(event) => {
-                event.preventDefault();
-                setDragOver(true);
-              }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={onDrop}
-              className={cn(
-                'flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm text-muted transition-colors hover:border-accent',
-                dragOver && 'border-accent bg-default',
-              )}
-            >
-              <Upload className="size-4" aria-hidden />
-              Déposez vos GPX ici, ou cliquez pour les choisir
-              <input
-                type="file"
-                accept=".gpx"
-                multiple
-                aria-label="Importer des GPX"
-                className="sr-only"
-                onChange={(event) => {
-                  onImport([...(event.target.files ?? [])]);
-                  event.target.value = '';
-                }}
-              />
-            </label>
-            <Button variant="outline" size="sm" className="w-fit" onPress={onPickFromLibrary}>
-              <Library aria-hidden />
-              Depuis ma bibliothèque
-            </Button>
-            {trip.hikes.length > 0 && (
-              <ul className="grid gap-3">
-                {trip.hikes.map((hike) => (
-                  <LibraryHike
-                    key={hike.id}
-                    trip={trip}
-                    hike={hike}
-                    isUnplanned={unplannedIds.has(hike.id)}
-                    onOpen={() => onOpenHike(hike)}
-                    onPlan={(dayIndex) => onPlanHike(hike.id, dayIndex)}
+              <Tabs.Panel id="hikes" className="grid gap-3">
+                <label
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragOver(true);
+                  }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={onDrop}
+                  className={cn(
+                    'flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm text-muted transition-colors hover:border-accent',
+                    dragOver && 'border-accent bg-default',
+                  )}
+                >
+                  <Upload className="size-4" aria-hidden />
+                  Déposez vos GPX ici, ou cliquez pour les choisir
+                  <input
+                    type="file"
+                    accept=".gpx"
+                    multiple
+                    aria-label="Importer des GPX"
+                    className="sr-only"
+                    onChange={(event) => {
+                      onImport([...(event.target.files ?? [])]);
+                      event.target.value = '';
+                    }}
                   />
-                ))}
-              </ul>
-            )}
-          </Tabs.Panel>
-
-          <Tabs.Panel id="places" className="grid gap-3">
-            <Button variant="outline" size="sm" className="w-fit" onPress={onAddPlace}>
-              <Plus aria-hidden />
-              Lieu
-            </Button>
-            {placeTypes.map((type) => {
-              const places = trip.places.filter((place) => place.type === type);
-              if (places.length === 0) return null;
-              return (
-                <section key={type} className="grid gap-2">
-                  <h3 className="flex items-center gap-1.5 text-sm text-muted">
-                    <PlaceIcon type={type} className="size-4" />
-                    {PLACE_TYPE_LABELS[type]}
-                  </h3>
+                </label>
+                <Button variant="outline" size="sm" className="w-fit" onPress={onPickFromLibrary}>
+                  <Library aria-hidden />
+                  Depuis ma bibliothèque
+                </Button>
+                {trip.hikes.length > 0 && (
                   <ul className="grid gap-3">
-                    {places.map((place) => (
-                      <LibraryPlace
-                        key={place.id}
+                    {trip.hikes.map((hike) => (
+                      <LibraryHike
+                        key={hike.id}
                         trip={trip}
-                        place={place}
-                        isUnplanned={unplannedIds.has(place.id)}
-                        onOpen={() => onOpenPlace(place)}
-                        onPlan={(dayIndex) => onPlanPlace(place.id, dayIndex)}
-                        onDelete={() => onDeletePlace(place.id)}
+                        hike={hike}
+                        isUnplanned={unplannedIds.has(hike.id)}
+                        onOpen={() => onOpenHike(hike)}
+                        onPlan={(dayIndex) => onPlanHike(hike.id, dayIndex)}
                       />
                     ))}
                   </ul>
-                </section>
-              );
-            })}
-            <PoiList
-              trip={trip}
-              requested={poiRequested}
-              onRequest={onRequestPoi}
-              onAdd={onAddPoi}
-            />
-            {trip.travelers.electricVehicle && <FavoriteStations onAdd={onAddStation} />}
-            {trip.travelers.electricVehicle && (
-              <ChargingList
-                trip={trip}
-                minKw={chargingMinKw}
-                onMinKwChange={onChargingMinKwChange}
-                onAdd={onAddStation}
-              />
-            )}
-          </Tabs.Panel>
-        </Tabs>
-      </Card.Content>
+                )}
+              </Tabs.Panel>
+
+              <Tabs.Panel id="places" className="grid gap-3">
+                <Button variant="outline" size="sm" className="w-fit" onPress={onAddPlace}>
+                  <Plus aria-hidden />
+                  Lieu
+                </Button>
+                {placeTypes.map((type) => {
+                  const places = trip.places.filter((place) => place.type === type);
+                  if (places.length === 0) return null;
+                  return (
+                    <section key={type} className="grid gap-2">
+                      <h3 className="flex items-center gap-1.5 text-sm text-muted">
+                        <PlaceIcon type={type} className="size-4" />
+                        {PLACE_TYPE_LABELS[type]}
+                      </h3>
+                      <ul className="grid gap-3">
+                        {places.map((place) => (
+                          <LibraryPlace
+                            key={place.id}
+                            trip={trip}
+                            place={place}
+                            isUnplanned={unplannedIds.has(place.id)}
+                            onOpen={() => onOpenPlace(place)}
+                            onPlan={(dayIndex) => onPlanPlace(place.id, dayIndex)}
+                            onDelete={() => onDeletePlace(place.id)}
+                          />
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
+                <PoiList
+                  trip={trip}
+                  requested={poiRequested}
+                  onRequest={onRequestPoi}
+                  onAdd={onAddPoi}
+                />
+                {trip.travelers.electricVehicle && <FavoriteStations onAdd={onAddStation} />}
+                {trip.travelers.electricVehicle && (
+                  <ChargingList
+                    trip={trip}
+                    minKw={chargingMinKw}
+                    onMinKwChange={onChargingMinKwChange}
+                    onAdd={onAddStation}
+                  />
+                )}
+              </Tabs.Panel>
+            </Tabs>
+          </Card.Content>
+        </Disclosure.Content>
+      </Disclosure>
     </Card>
   );
 }

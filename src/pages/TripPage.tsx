@@ -1,9 +1,10 @@
-import { Button, Input, Skeleton, Tooltip, toast } from '@heroui/react';
+import { Button, Dropdown, Input, Skeleton, Tooltip, toast } from '@heroui/react';
 import { buttonVariants } from '@heroui/styles';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   BookOpenText,
+  ChevronDown,
   Download,
   FileText,
   Footprints,
@@ -503,23 +504,42 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
             <span role="status" className="mr-2 text-sm text-muted">
               {status}
             </span>
-            <Button variant="outline" size="sm" onPress={() => setExportingGpx(true)}>
-              <Download aria-hidden />
-              Exporter GPX
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={downloadingPdf}
-              onPress={() => void downloadRoadbook()}
-            >
-              <FileText aria-hidden />
-              {downloadingPdf ? 'PDF…' : 'Roadbook PDF'}
-            </Button>
-            <Button variant="outline" size="sm" onPress={() => setExporting(true)}>
-              <BookOpenText aria-hidden />
-              Exporter vers Obsidian
-            </Button>
+            <Dropdown>
+              <Button variant="outline" size="sm">
+                <Download aria-hidden />
+                Exporter
+                <ChevronDown aria-hidden />
+              </Button>
+              <Dropdown.Popover placement="bottom end">
+                <Dropdown.Menu>
+                  <Dropdown.Item
+                    id="gpx"
+                    textValue="Exporter GPX"
+                    onAction={() => setExportingGpx(true)}
+                  >
+                    <Download aria-hidden />
+                    Exporter GPX
+                  </Dropdown.Item>
+                  <Dropdown.Item
+                    id="pdf"
+                    textValue="Roadbook PDF"
+                    isDisabled={downloadingPdf}
+                    onAction={() => void downloadRoadbook()}
+                  >
+                    <FileText aria-hidden />
+                    {downloadingPdf ? 'PDF…' : 'Roadbook PDF'}
+                  </Dropdown.Item>
+                  <Dropdown.Item
+                    id="obsidian"
+                    textValue="Exporter vers Obsidian"
+                    onAction={() => setExporting(true)}
+                  >
+                    <BookOpenText aria-hidden />
+                    Exporter vers Obsidian
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
             <Tooltip>
               <Button
                 variant="ghost"
@@ -550,10 +570,6 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
         <TripFields trip={trip} onSave={save} />
 
         <TripStatsCard trip={trip} legs={legs} />
-
-        <AssistantPanel trip={trip} onApply={applyProposal} />
-
-        <PreparationPanel trip={trip} onSave={save} />
 
         <AlertsPanel
           alerts={alerts}
@@ -652,6 +668,10 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
           onSelectDay={(day) => selectDay(day.index)}
           onAddStop={(day) => setEditing({ kind: 'add', day })}
         />
+
+        <PreparationPanel trip={trip} onSave={save} />
+
+        <AssistantPanel trip={trip} onApply={applyProposal} />
       </div>
 
       <ItineraryPanel

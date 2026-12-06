@@ -391,7 +391,8 @@ test('créer un voyage, le retrouver après rechargement, le dupliquer et le sup
   await page.getByRole('button', { name: 'Préparation' }).click();
 
   // Sans vault configuré, l'aperçu reste disponible et l'export s'explique.
-  await page.getByRole('button', { name: 'Exporter vers Obsidian' }).click();
+  await page.getByRole('button', { name: 'Exporter', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Exporter vers Obsidian' }).click();
   await expect(page.getByText(/# Carnet|Tableau jour par jour|Hébergements/).first()).toBeVisible();
   await expect(page.getByText('OBSIDIAN_VAULT_DIR', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Fermer' }).first().click();

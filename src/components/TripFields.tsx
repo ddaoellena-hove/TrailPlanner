@@ -118,13 +118,15 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
         <Label htmlFor="trip-name" className="sr-only">
           Nom du voyage
         </Label>
-        <Input
-          id="trip-name"
-          value={name}
-          className="h-11 border-transparent bg-transparent px-2 -ml-2 text-2xl font-semibold tracking-tight shadow-none hover:border-field-border md:text-2xl"
-          onChange={(event) => setName(event.target.value)}
-          onBlur={commitName}
-        />
+        <h1 className="m-0">
+          <Input
+            id="trip-name"
+            value={name}
+            className="h-11 w-full border-transparent bg-transparent px-2 -ml-2 text-2xl font-semibold tracking-tight shadow-none hover:border-field-border md:text-2xl"
+            onChange={(event) => setName(event.target.value)}
+            onBlur={commitName}
+          />
+        </h1>
       </div>
 
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -196,12 +198,22 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
       )}
 
       <div className="grid gap-2">
-        <TripEndField
-          id="trip-origin"
-          label="Départ"
-          place={trip.origin}
-          onChange={(place) => onSave(setOrigin(trip, place))}
-        />
+        <div className={separateArrival ? 'grid gap-2 sm:grid-cols-2' : 'grid gap-2'}>
+          <TripEndField
+            id="trip-origin"
+            label="Départ"
+            place={trip.origin}
+            onChange={(place) => onSave(setOrigin(trip, place))}
+          />
+          {separateArrival && (
+            <TripEndField
+              id="trip-destination"
+              label="Arrivée"
+              place={isRoundTrip(trip) ? undefined : trip.destination}
+              onChange={(place) => onSave(setDestination(trip, place))}
+            />
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <CheckControl
             id="trip-same-arrival"
@@ -213,14 +225,6 @@ export function TripFields({ trip, onSave }: { trip: Trip; onSave: (trip: Trip) 
           />
           <Label htmlFor="trip-same-arrival">Arrivée identique au départ</Label>
         </div>
-        {separateArrival && (
-          <TripEndField
-            id="trip-destination"
-            label="Arrivée"
-            place={isRoundTrip(trip) ? undefined : trip.destination}
-            onChange={(place) => onSave(setDestination(trip, place))}
-          />
-        )}
       </div>
 
       <ConfirmationDialog
