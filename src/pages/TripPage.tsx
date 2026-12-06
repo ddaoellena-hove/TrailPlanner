@@ -13,7 +13,7 @@ import {
   Undo2,
   Zap,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { AlertBadges, AlertsPanel } from '@/components/AlertsPanel';
 import { AssistantPanel } from '@/components/AssistantPanel';
@@ -138,6 +138,8 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
     },
   });
 
+  const mutateTrip = saveTrip.mutate;
+
   /** Enregistre une modification annulable. */
   const commit = (next: Trip) => {
     setHistory((current) => record(current, trip));
@@ -150,12 +152,22 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
     );
   };
 
-  const stepHistory = (step: typeof undo) => {
-    const result = step(history, trip);
-    if (!result) return;
-    setHistory(result.history);
-    saveTrip.mutate(result.value);
-  };
+  const stepHistory = useCallback(
+    (step: typeof undo) => {
+      const result = step(history, trip);
+      if (!result) return;
+      setHistory(result.history);
+      mutateTrip(result.value);
+    },
+    [history, trip, mutateTrip],
+  );
+
+  useEffect(() => {
+    document.title = `${trip.name} · Itinera`;
+    return () => {
+      document.title = 'Itinera';
+    };
+  }, [trip.name]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -165,7 +177,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
         event.preventDefault();
         // Quitter le champ en cours enregistre sa saisie avant la sauvegarde forcée.
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-        saveTrip.mutate(trip);
+        mutateTrip(trip);
       } else if (key === 'z') {
         const target = event.target;
         if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
@@ -175,7 +187,7 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [trip, stepHistory, mutateTrip]);
 
   const addStop = async (day: Day, values: StopValues) => {
     let next: Trip;
@@ -421,26 +433,38 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
               <Tooltip.Content>Ajouter une recharge avant cette étape</Tooltip.Content>
             </Tooltip>
           )}
-          <Button
-            variant="ghost"
-            isIconOnly
-            aria-label={`Modifier ${name}`}
-            onPress={() =>
-              stay && stop.kind === 'place' && stay.type !== 'lodging'
-                ? setPlaceEditing({ place: stay })
-                : setEditing({ kind: 'edit', stop })
-            }
-          >
-            <Pencil aria-hidden />
-          </Button>
-          <Button
-            variant="ghost"
-            isIconOnly
-            aria-label={`Retirer ${name}`}
-            onPress={() => save(removeStop(trip, stop.id))}
-          >
-            <Trash2 aria-hidden />
-          </Button>
+          <Tooltip>
+            <Button
+              variant="ghost"
+              isIconOnly
+              aria-label={`Modifier ${name}`}
+              onPress={() =>
+                stay && stop.kind === 'place' && stay.type !== 'lodging'
+                  ? setPlaceEditing({ place: stay })
+                  : setEditing({ kind: 'edit', stop })
+              }
+            >
+              <Pencil aria-hidden />
+            </Button>
+            <Tooltip.Content>Modifier</Tooltip.Content>
+          </Tooltip>
+          <Tooltip>
+            <Button
+              variant="ghost"
+              isIconOnly
+              aria-label={`Retirer ${name}`}
+              onPress={() => {
+                void commit(removeStop(trip, stop.id))
+                  .then(() => toast.info('Étape retirée — ⌘Z pour annuler'))
+                  .catch((error: Error) =>
+                    toast.danger(`Enregistrement impossible : ${error.message}`),
+                  );
+              }}
+            >
+              <Trash2 aria-hidden />
+            </Button>
+            <Tooltip.Content>Retirer</Tooltip.Content>
+          </Tooltip>
         </div>
       </>
     );
@@ -496,24 +520,30 @@ function TripWorkspace({ trip, slug }: { trip: Trip; slug: string }) {
               <BookOpenText aria-hidden />
               Exporter vers Obsidian
             </Button>
-            <Button
-              variant="ghost"
-              isIconOnly
-              aria-label="Annuler la dernière modification"
-              isDisabled={history.past.length === 0}
-              onPress={() => stepHistory(undo)}
-            >
-              <Undo2 aria-hidden />
-            </Button>
-            <Button
-              variant="ghost"
-              isIconOnly
-              aria-label="Rétablir"
-              isDisabled={history.future.length === 0}
-              onPress={() => stepHistory(redo)}
-            >
-              <Redo2 aria-hidden />
-            </Button>
+            <Tooltip>
+              <Button
+                variant="ghost"
+                isIconOnly
+                aria-label="Annuler la dernière modification"
+                isDisabled={history.past.length === 0}
+                onPress={() => stepHistory(undo)}
+              >
+                <Undo2 aria-hidden />
+              </Button>
+              <Tooltip.Content>Annuler (⌘Z)</Tooltip.Content>
+            </Tooltip>
+            <Tooltip>
+              <Button
+                variant="ghost"
+                isIconOnly
+                aria-label="Rétablir"
+                isDisabled={history.future.length === 0}
+                onPress={() => stepHistory(redo)}
+              >
+                <Redo2 aria-hidden />
+              </Button>
+              <Tooltip.Content>Rétablir (⇧⌘Z)</Tooltip.Content>
+            </Tooltip>
           </div>
         </div>
 

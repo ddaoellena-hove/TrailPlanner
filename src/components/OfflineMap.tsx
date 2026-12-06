@@ -1,7 +1,7 @@
 import { addProtocol, type Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Crosshair, Home } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Layer, Marker, NavigationControl, Source } from 'react-map-gl/maplibre';
 import { Protocol } from 'pmtiles';
 import { buildOfflineBasemapStyle } from '../../shared/basemap-style';
@@ -41,6 +41,9 @@ export function OfflineMap({
   onToggleFollow: () => void;
 }) {
   const mapRef = useRef<MapLibreMap | null>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const hasFittedRef = useRef(false);
+  const lastTrailIdRef = useRef<string | null>(null);
 
   const mapStyle = useMemo(
     () => buildOfflineBasemapStyle(basemap, window.location.origin),
@@ -56,6 +59,30 @@ export function OfflineMap({
   }, [trail]);
 
   const center = position ?? trail?.start ?? origin;
+
+  // Recadre sur la trace au premier chargement puis à chaque changement de pack.
+  useEffect(() => {
+    if (!trail) {
+      lastTrailIdRef.current = null;
+      return;
+    }
+    if (!mapLoaded || !mapRef.current) return;
+    if (lastTrailIdRef.current === trail.trailId) return;
+    const coords = trail.geometry.coordinates;
+    if (coords.length === 0) return;
+    const lngs = coords.map(([lng]) => lng);
+    const lats = coords.map(([, lat]) => lat);
+    const duration = hasFittedRef.current ? 350 : 0;
+    hasFittedRef.current = true;
+    lastTrailIdRef.current = trail.trailId;
+    mapRef.current.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: 60, maxZoom: 16, duration },
+    );
+  }, [mapLoaded, trail]);
 
   // Suit la position GPS si demandé.
   useEffect(() => {
@@ -92,18 +119,8 @@ export function OfflineMap({
         }
         mapStyle={mapStyle}
         onLoad={(event) => {
-          if (trail) {
-            const coords = trail.geometry.coordinates;
-            const lngs = coords.map(([lng]) => lng);
-            const lats = coords.map(([, lat]) => lat);
-            event.target.fitBounds(
-              [
-                [Math.min(...lngs), Math.min(...lats)],
-                [Math.max(...lngs), Math.max(...lats)],
-              ],
-              { padding: 60, maxZoom: 16, duration: 0 },
-            );
-          }
+          mapRef.current = event.target;
+          setMapLoaded(true);
         }}
         interactiveLayerIds={[]}
       >
