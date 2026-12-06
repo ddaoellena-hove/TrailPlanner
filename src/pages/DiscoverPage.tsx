@@ -8,6 +8,7 @@ import {
   Compass,
   Landmark,
   Route,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -107,6 +108,7 @@ export function DiscoverPage() {
 
   const [activeTab, setActiveTab] = useState<'discover' | 'saved'>('discover');
   const [filters, setFilters] = useState<DiscoverFilterState>(DEFAULT_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [pickOriginMode, setPickOriginMode] = useState(false);
   const [result, setResult] = useState<DiscoveryResponse | null>(null);
   const [activeTrailId, setActiveTrailId] = useState<string | null>(null);
@@ -356,8 +358,8 @@ export function DiscoverPage() {
         </div>
 
         {/* Panneau gauche : Découvrir / Préparer / Mes escapades */}
-        <div className="order-2 p-4 sm:p-6 lg:order-1">
-          <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="order-2 p-4 sm:p-5 lg:order-1">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">Découvrir & Préparer</h1>
               <p className="text-xs text-muted">
@@ -390,7 +392,7 @@ export function DiscoverPage() {
               </Tabs.List>
             </Tabs.ListContainer>
 
-            <Tabs.Panel id="discover" className="grid gap-4">
+            <Tabs.Panel id="discover" className="grid gap-3">
               {draft ? (
                 <EscapadePreparePanel
                   draft={draft}
@@ -420,12 +422,12 @@ export function DiscoverPage() {
               ) : (
                 <>
                   {/* V7 — saisie d'intention en langage naturel */}
-                  <div className="grid gap-2 rounded-lg border border-accent/30 bg-accent/5 p-4">
+                  <div className="grid gap-1.5 rounded-lg border border-accent/30 bg-accent/5 p-3">
                     <label
                       htmlFor="discover-intent"
-                      className="flex items-center gap-1.5 text-sm font-medium"
+                      className="flex items-center gap-1.5 text-xs font-medium"
                     >
-                      <Sparkles className="size-4 text-accent" aria-hidden />
+                      <Sparkles className="size-3.5 text-accent" aria-hidden />
                       Décrivez votre sortie idéale
                     </label>
                     <div className="flex gap-2">
@@ -443,6 +445,7 @@ export function DiscoverPage() {
                       />
                       <Button
                         type="button"
+                        size="sm"
                         variant="primary"
                         isDisabled={!intentText.trim() || intentMutation.isPending}
                         onPress={() => intentMutation.mutate(intentText.trim())}
@@ -457,15 +460,86 @@ export function DiscoverPage() {
                     )}
                   </div>
 
-                  <DiscoverFilters
-                    value={filters}
-                    pickOriginMode={pickOriginMode}
-                    isSearching={searchMutation.isPending || surpriseMutation.isPending || intentMutation.isPending}
-                    onChange={setFilters}
-                    onTogglePickOrigin={() => setPickOriginMode((v) => !v)}
-                    onSearch={() => searchMutation.mutate(toDiscoveryQuery(filters))}
-                    onSurprise={() => surpriseMutation.mutate()}
-                  />
+                  {/* Barre compacte de résumé et accès rapide aux filtres */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-surface p-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5" aria-label="Critères actifs">
+                      <Chip variant="secondary" className="text-xs">
+                        {filters.origin.name}
+                      </Chip>
+                      <Chip variant="tertiary" className="text-xs tabular-nums">
+                        ≤ {filters.maxDriveMin} min
+                      </Chip>
+                      <Chip variant="tertiary" className="text-xs tabular-nums">
+                        {filters.minDistanceKm}–{filters.maxDistanceKm} km
+                      </Chip>
+                      {filters.loopsOnly && (
+                        <Chip variant="tertiary" className="text-xs">
+                          Boucles
+                        </Chip>
+                      )}
+                      {filters.withDog && (
+                        <Chip variant="secondary" className="text-xs">
+                          Avec chien
+                        </Chip>
+                      )}
+                      {filters.maxElevationGainM !== null && (
+                        <Chip variant="tertiary" className="text-xs tabular-nums">
+                          D+ ≤ {filters.maxElevationGainM} m
+                        </Chip>
+                      )}
+                      {filters.maxPavedPercent !== null && (
+                        <Chip variant="tertiary" className="text-xs tabular-nums">
+                          Bitume ≤ {filters.maxPavedPercent} %
+                        </Chip>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={filtersOpen ? 'secondary' : 'outline'}
+                        aria-expanded={filtersOpen}
+                        aria-controls="discover-filters-panel"
+                        onPress={() => setFiltersOpen((open) => !open)}
+                      >
+                        <SlidersHorizontal className="size-3.5" aria-hidden />
+                        Filtres
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        isDisabled={
+                          searchMutation.isPending ||
+                          surpriseMutation.isPending ||
+                          intentMutation.isPending
+                        }
+                        onPress={() => surpriseMutation.mutate()}
+                      >
+                        <Sparkles className="size-3.5" aria-hidden />
+                        Surprenez-moi
+                      </Button>
+                    </div>
+                  </div>
+
+                  {filtersOpen && (
+                    <div id="discover-filters-panel">
+                      <DiscoverFilters
+                        value={filters}
+                        pickOriginMode={pickOriginMode}
+                        isSearching={
+                          searchMutation.isPending ||
+                          surpriseMutation.isPending ||
+                          intentMutation.isPending
+                        }
+                        onChange={setFilters}
+                        onTogglePickOrigin={() => setPickOriginMode((v) => !v)}
+                        onSearch={() => searchMutation.mutate(toDiscoveryQuery(filters))}
+                        onSurprise={() => surpriseMutation.mutate()}
+                      />
+                    </div>
+                  )}
 
                   {(searchMutation.isPending || intentMutation.isPending) && (
                     <div className="grid gap-3">

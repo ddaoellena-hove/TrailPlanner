@@ -11,6 +11,7 @@ import {
   Landmark,
   Mountain,
   Timer,
+  TrendingDown,
   WifiOff,
 } from 'lucide-react';
 import { useMemo } from 'react';
@@ -49,6 +50,88 @@ export type EscapadeDraft = {
 };
 
 const BONUS_DURATION_CHOICES = [30, 45, 60, 90] as const;
+
+const QUALITY_SCORES: { key: 'scenic' | 'isolation' | 'heritage' | 'novelty'; label: string }[] = [
+  { key: 'scenic', label: 'Paysage' },
+  { key: 'isolation', label: 'Calme' },
+  { key: 'heritage', label: 'Patrimoine' },
+  { key: 'novelty', label: 'Nouveauté' },
+];
+
+function TrailQualitySection({ suggestion }: { suggestion: SuggestionResult }) {
+  const pavedPct = Math.min(100, Math.max(0, Math.round(suggestion.pavedRatio * 100)));
+  const naturePct = 100 - pavedPct;
+
+  return (
+    <section
+      className="grid gap-3 rounded-md border bg-surface-secondary/20 p-3"
+      aria-label="Profil & qualités du tracé"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Profil &amp; qualités du tracé</h2>
+        {suggestion.elevationLossMeters !== null && (
+          <span className="inline-flex items-center gap-1 text-xs text-muted tabular-nums">
+            <TrendingDown className="size-3.5 text-tone-ascent" aria-hidden />
+            {suggestion.elevationLossMeters.toLocaleString('fr-FR')} m D−
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+        {QUALITY_SCORES.map(({ key, label }) => {
+          const pct = Math.min(100, Math.max(0, Math.round(suggestion.scores[key] * 100)));
+          return (
+            <div key={key} className="grid gap-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted">{label}</span>
+                <span className="font-medium tabular-nums">{pct} %</span>
+              </div>
+              <div
+                role="meter"
+                aria-label={label}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pct}
+                aria-valuetext={`${pct} %`}
+                className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary"
+              >
+                <div
+                  className="h-full rounded-full bg-accent transition-[width]"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-1 border-t pt-2">
+        <div className="flex items-center justify-between text-xs text-muted">
+          <span>
+            <strong className="font-medium text-foreground tabular-nums">{pavedPct} % bitume</strong>
+            {' · '}
+            <span className="tabular-nums">{naturePct} % sentier / nature</span>
+          </span>
+        </div>
+        <div
+          className="flex h-2 w-full overflow-hidden rounded-full bg-emerald-600/20"
+          aria-label={`Répartition de surface : ${pavedPct} % bitume, ${naturePct} % sentier / nature`}
+        >
+          <div
+            className="h-full bg-emerald-600 dark:bg-emerald-500"
+            style={{ width: `${naturePct}%` }}
+            title={`Sentier / nature : ${naturePct} %`}
+          />
+          <div
+            className="h-full bg-muted/50"
+            style={{ width: `${pavedPct}%` }}
+            title={`Bitume : ${pavedPct} %`}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function TimelineIcon({ kind }: { kind: EscapadeTimelineItem['kind'] }) {
   switch (kind) {
@@ -157,6 +240,9 @@ export function EscapadePreparePanel({
           </Chip>
         </div>
       </div>
+
+      {/* Profil & qualités du tracé */}
+      <TrailQualitySection suggestion={draft.suggestion} />
 
       {/* Chronologie porte-à-porte */}
       <section className="grid gap-3" aria-label="Chronologie porte-à-porte">

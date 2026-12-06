@@ -3,7 +3,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Car, Clock, Home, Landmark, Mountain, Route } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Layer, type MapRef, Marker, NavigationControl, Source } from 'react-map-gl/maplibre';
-import { BASE_LAYERS, mapViewOf } from '@/lib/map-layers';
+import { LayersMenu } from '@/components/LayersMenu';
+import { BASE_LAYERS, mapViewOf, OVERLAYS } from '@/lib/map-layers';
 import { useSettings } from '@/lib/hooks';
 import { DIFFICULTY_LABELS } from '../../shared/escapade';
 import {
@@ -72,6 +73,7 @@ export function DiscoverMap({
   onPickOrigin: (location: LatLng) => void;
 }) {
   const settings = useSettings();
+  const view = mapViewOf(settings);
   const { tiles, maxzoom, attribution } = BASE_LAYERS[settings.mapBaseLayer];
 
   const bounds = useMemo(
@@ -186,8 +188,11 @@ export function DiscoverMap({
 
   return (
     <div ref={containerRef} className="relative h-full w-full">
+      <div className="absolute top-3 left-3 z-10">
+        <LayersMenu settings={settings} showTripLayers={false} placement="bottom start" />
+      </div>
       {pickOriginMode && (
-        <div className="pointer-events-none absolute top-3 left-3 z-10 rounded-md bg-background/95 px-3 py-1.5 text-xs font-medium shadow border">
+        <div className="pointer-events-none absolute top-14 left-3 z-10 rounded-md border bg-background/95 px-3 py-1.5 text-xs font-medium shadow">
           Cliquez sur la carte pour placer votre point de départ
         </div>
       )}
@@ -224,9 +229,26 @@ export function DiscoverMap({
           <Layer
             id="discover-base"
             type="raster"
-            paint={{ 'raster-opacity': mapViewOf(settings).baseOpacity }}
+            paint={{ 'raster-opacity': view.baseOpacity }}
           />
         </Source>
+        {OVERLAYS.map(({ id, tiles: overlayTiles, maxzoom: overlayMaxzoom, opacity }) => (
+          <Source
+            key={id}
+            type="raster"
+            tiles={[overlayTiles]}
+            tileSize={256}
+            maxzoom={overlayMaxzoom}
+            attribution="© IGN"
+          >
+            <Layer
+              id={`discover-overlay-${id}`}
+              type="raster"
+              layout={{ visibility: view.overlays.includes(id) ? 'visible' : 'none' }}
+              paint={{ 'raster-opacity': opacity }}
+            />
+          </Source>
+        ))}
 
         <Source type="geojson" data={inactiveFeatures}>
           <Layer

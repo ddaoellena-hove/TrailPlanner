@@ -35,7 +35,15 @@ function LayerSwitch({
 }
 
 /** Personnalisation de la carte : s'applique tout de suite et reste d'un voyage à l'autre. */
-export function LayersMenu({ settings }: { settings: Settings }) {
+export function LayersMenu({
+  settings,
+  showTripLayers = true,
+  placement = 'bottom end',
+}: {
+  settings: Settings;
+  showTripLayers?: boolean;
+  placement?: 'bottom start' | 'bottom end';
+}) {
   const view = mapViewOf(settings);
   const [opacity, setOpacity] = useState<number | null>(null);
   const save = useSaveSettings();
@@ -53,7 +61,7 @@ export function LayersMenu({ settings }: { settings: Settings }) {
         <Layers aria-hidden />
         Couches
       </Button>
-      <Popover.Content placement="bottom end" className="w-80">
+      <Popover.Content placement={placement} className="w-80">
         <Popover.Dialog aria-label="Couches de la carte" className="grid gap-4">
           <div className="grid gap-3">
             <LabeledSelect
@@ -93,20 +101,22 @@ export function LayersMenu({ settings }: { settings: Settings }) {
             ))}
           </section>
 
-          <section className="grid gap-2 border-t pt-3">
-            <h3 className="text-sm font-medium">Voyage</h3>
-            {TRIP_LAYERS.map(({ id, label }) => (
-              <LayerSwitch
-                key={id}
-                id={`trip-layer-${id}`}
-                label={label}
-                checked={!view.hidden.includes(id)}
-                onChange={(checked) =>
-                  update(({ hidden }) => ({ mapHiddenLayers: toggled(hidden, id, !checked) }))
-                }
-              />
-            ))}
-          </section>
+          {showTripLayers && (
+            <section className="grid gap-2 border-t pt-3">
+              <h3 className="text-sm font-medium">Voyage</h3>
+              {TRIP_LAYERS.map(({ id, label }) => (
+                <LayerSwitch
+                  key={id}
+                  id={`trip-layer-${id}`}
+                  label={label}
+                  checked={!view.hidden.includes(id)}
+                  onChange={(checked) =>
+                    update(({ hidden }) => ({ mapHiddenLayers: toggled(hidden, id, !checked) }))
+                  }
+                />
+              ))}
+            </section>
+          )}
 
           <Button
             variant="ghost"
@@ -116,7 +126,7 @@ export function LayersMenu({ settings }: { settings: Settings }) {
                 mapBaseLayer: 'ign-plan',
                 mapBaseOpacity: undefined,
                 mapOverlays: undefined,
-                mapHiddenLayers: undefined,
+                ...(showTripLayers ? { mapHiddenLayers: undefined } : {}),
               }))
             }
           >

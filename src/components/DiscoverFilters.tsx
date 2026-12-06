@@ -1,5 +1,5 @@
-import { Button, Input, Label, Tooltip } from '@heroui/react';
-import { ChevronDown, ChevronUp, MapPin, Search, Sparkles } from 'lucide-react';
+import { Button, Input, Label, Tooltip, toast } from '@heroui/react';
+import { ChevronDown, ChevronUp, LocateFixed, MapPin, Search, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { AddressField } from '@/components/AddressField';
 import { RangeSlider } from '@/components/RangeSlider';
@@ -49,6 +49,38 @@ export function DiscoverFilters({
   onSurprise: () => void;
 }) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
+
+  const handleLocateMe = () => {
+    if (!('geolocation' in navigator)) {
+      toast.danger('Géolocalisation non prise en charge par votre navigateur.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        onChange({
+          ...value,
+          origin: {
+            name: 'Ma position',
+            location: { lat: pos.coords.latitude, lng: pos.coords.longitude },
+          },
+        });
+      },
+      (err) => {
+        setLocating(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          toast.danger('Accès à votre position refusé. Vérifiez les autorisations de votre navigateur.');
+        } else if (err.code === err.TIMEOUT) {
+          toast.danger('Délai dépassé lors de la récupération de votre position.');
+        } else {
+          toast.danger('Impossible de déterminer votre position actuelle.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  };
 
   return (
     <div className="grid gap-4 rounded-lg border bg-surface p-4">
@@ -84,6 +116,42 @@ export function DiscoverFilters({
           </Tooltip>
         </div>
 
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Points de départ rapides"
+        >
+          {ORIGIN_PRESETS.map((preset) => {
+            const isSelected =
+              value.origin.name === preset.name &&
+              Math.abs(value.origin.location.lat - preset.location.lat) < 0.001 &&
+              Math.abs(value.origin.location.lng - preset.location.lng) < 0.001;
+            return (
+              <Button
+                key={preset.name}
+                type="button"
+                size="sm"
+                variant={isSelected ? 'secondary' : 'outline'}
+                className="h-7 px-2.5 text-xs"
+                aria-pressed={isSelected}
+                onPress={() => onChange({ ...value, origin: preset })}
+              >
+                {preset.name}
+              </Button>
+            );
+          })}
+          <Button
+            type="button"
+            size="sm"
+            variant={value.origin.name === 'Ma position' ? 'secondary' : 'outline'}
+            className="h-7 px-2.5 text-xs"
+            isDisabled={locating}
+            onPress={handleLocateMe}
+          >
+            <LocateFixed className="size-3.5" aria-hidden />
+            {locating ? 'Localisation…' : 'Ma position'}
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
