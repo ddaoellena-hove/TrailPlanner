@@ -1,13 +1,20 @@
 import { Button, Input, Label, toast } from '@heroui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, FolderSync, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, FolderSync, Loader2, RefreshCw } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { SwitchControl } from '@/components/ToggleControls';
 import { api } from '@/lib/api';
 import { useSettings, useSyncStatus } from '@/lib/hooks';
+import { cn } from '@/lib/utils';
 import { formatShortDate, formatTimeOfDay } from '../../shared/format';
 import type { Activity, SyncReport } from '../../shared/schema';
 import { isAbsoluteFolder, summarizeSyncReport } from '../../shared/sync';
+
+function abbreviateFolder(folder: string): string {
+  const parts = folder.split(/[\\/]/).filter(Boolean);
+  if (parts.length <= 2) return folder;
+  return `…/${parts.slice(-2).join('/')}`;
+}
 
 function FolderForm({ initial, onDone }: { initial: string; onDone: () => void }) {
   const queryClient = useQueryClient();
@@ -132,6 +139,7 @@ export function SyncPanel({
   const queryClient = useQueryClient();
   const status = useSyncStatus();
   const [editing, setEditing] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   // Un passage automatique a pu importer des sorties : la liste suit le dernier passage.
   const lastFinished = status.data?.lastRun?.finishedAt;
   const seenRun = useRef(lastFinished);
@@ -170,111 +178,164 @@ export function SyncPanel({
   }
   const { folder, lastRun, lastError, pending, autoSync } = status.data;
   const running = run.isPending || status.data.running;
+  const currentRun = lastRun && lastRun.folder === folder ? lastRun : null;
+  const healthy =
+    Boolean(folder) &&
+    !editing &&
+    !lastError &&
+    pending.length === 0 &&
+    !(lastRun && lastRun.failed.length > 0);
+  const showDetails = !healthy || expanded;
+
+  const compactSummary = (() => {
+    if (currentRun) {
+      return `Dernière synchronisation le ${formatShortDate(currentRun.finishedAt)} à ${formatTimeOfDay(currentRun.finishedAt)} : ${summarizeSyncReport(currentRun)}`;
+    }
+    if (autoSync) return 'Automatique';
+    return folder ? abbreviateFolder(folder) : '';
+  })();
 
   return (
-    <section aria-label="Synchronisation" className="grid gap-3 rounded-lg border bg-surface p-4">
+    <section
+      aria-label="Synchronisation"
+      className={cn(
+        'grid gap-3 rounded-lg border bg-surface',
+        showDetails ? 'p-4' : 'px-4 py-3',
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-medium">
-          <FolderSync className="size-4 text-muted" aria-hidden />
-          Synchronisation
-        </h2>
-        {folder && !editing && (
-          <Button size="sm" isDisabled={running} onPress={() => run.mutate()}>
-            {running ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
-            {running ? 'Synchronisation…' : 'Synchroniser maintenant'}
-          </Button>
-        )}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="flex items-center gap-2 font-medium">
+            <FolderSync className="size-4 text-muted" aria-hidden />
+            Synchronisation
+          </h2>
+          {!showDetails && compactSummary && (
+            <p className="min-w-0 truncate text-xs text-muted">{compactSummary}</p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {folder && !editing && (
+            <Button size="sm" isDisabled={running} onPress={() => run.mutate()}>
+              {running ? (
+                <Loader2 className="animate-spin" aria-hidden />
+              ) : (
+                <RefreshCw aria-hidden />
+              )}
+              {running ? 'Synchronisation…' : 'Synchroniser maintenant'}
+            </Button>
+          )}
+          {healthy && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={expanded}
+              onPress={() => setExpanded((current) => !current)}
+            >
+              Configurer
+              {expanded ? (
+                <ChevronUp className="size-3.5" aria-hidden />
+              ) : (
+                <ChevronDown className="size-3.5" aria-hidden />
+              )}
+            </Button>
+          )}
+        </div>
       </div>
 
-      {!folder || editing ? (
+      {showDetails && (
         <>
-          {!folder && (
-            <p className="text-sm text-muted">
-              AllTrails ne permet pas de récupérer vos sorties automatiquement. Exportez-les en GPX
-              dans un dossier : Itinera importera les nouvelles à chaque synchronisation.
+          {!folder || editing ? (
+            <>
+              {!folder && (
+                <p className="text-sm text-muted">
+                  AllTrails ne permet pas de récupérer vos sorties automatiquement. Exportez-les en
+                  GPX dans un dossier : Itinera importera les nouvelles à chaque synchronisation.
+                </p>
+              )}
+              <FolderForm initial={folder ?? ''} onDone={() => setEditing(false)} />
+            </>
+          ) : (
+            <p className="flex flex-wrap items-center gap-x-2 text-sm">
+              <span className="text-muted">Dossier :</span>
+              <code className="break-all text-xs">{folder}</code>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-auto p-0 text-accent hover:underline"
+                onPress={() => setEditing(true)}
+              >
+                Modifier
+              </Button>
             </p>
           )}
-          <FolderForm initial={folder ?? ''} onDone={() => setEditing(false)} />
+
+          {folder && !editing && <AutoSyncSwitch enabled={autoSync} />}
+
+          {lastError && (
+            <p role="alert" className="text-sm text-danger">
+              Synchronisation impossible le {formatShortDate(lastError.at)} à{' '}
+              {formatTimeOfDay(lastError.at)} : {lastError.message}. Vérifiez le dossier, puis
+              relancez.
+            </p>
+          )}
+
+          {currentRun && <RunReport report={currentRun} />}
+
+          {pending.length > 0 && (
+            <div className="grid gap-2 rounded-md border border-tone-warning/40 bg-tone-warning/5 p-3">
+              <p className="flex items-center gap-2 text-sm font-medium text-tone-warning">
+                <AlertTriangle className="size-4" aria-hidden />
+                {pending.length > 1
+                  ? `${pending.length} fichiers ressemblent à des sorties déjà importées`
+                  : 'Un fichier ressemble à une sortie déjà importée'}
+              </p>
+              <ul className="grid gap-2">
+                {pending.map((file) => {
+                  const match = activities.find(({ id }) => id === file.activityId);
+                  return (
+                    <li key={file.hash} className="grid gap-1.5 text-sm">
+                      <span>
+                        <code className="text-xs">{file.fileName}</code>{' '}
+                        <span className="text-muted">ressemble à</span>{' '}
+                        {match ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-auto p-0 text-accent hover:underline"
+                            onPress={() => onOpen(match.id)}
+                          >
+                            « {match.title} »
+                          </Button>
+                        ) : (
+                          'une sortie existante'
+                        )}
+                      </span>
+                      <span className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          isDisabled={decide.isPending}
+                          onPress={() => decide.mutate({ hash: file.hash, action: 'import' })}
+                        >
+                          Importer quand même
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          isDisabled={decide.isPending}
+                          onPress={() => decide.mutate({ hash: file.hash, action: 'ignore' })}
+                        >
+                          Ignorer
+                        </Button>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </>
-      ) : (
-        <p className="flex flex-wrap items-center gap-x-2 text-sm">
-          <span className="text-muted">Dossier :</span>
-          <code className="break-all text-xs">{folder}</code>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-auto p-0 text-accent hover:underline"
-            onPress={() => setEditing(true)}
-          >
-            Modifier
-          </Button>
-        </p>
-      )}
-
-      {folder && !editing && <AutoSyncSwitch enabled={autoSync} />}
-
-      {lastError && (
-        <p role="alert" className="text-sm text-danger">
-          Synchronisation impossible le {formatShortDate(lastError.at)} à{' '}
-          {formatTimeOfDay(lastError.at)} : {lastError.message}. Vérifiez le dossier, puis
-          relancez.
-        </p>
-      )}
-
-      {lastRun && lastRun.folder === folder && <RunReport report={lastRun} />}
-
-      {pending.length > 0 && (
-        <div className="grid gap-2 rounded-md border border-tone-warning/40 bg-tone-warning/5 p-3">
-          <p className="flex items-center gap-2 text-sm font-medium text-tone-warning">
-            <AlertTriangle className="size-4" aria-hidden />
-            {pending.length > 1
-              ? `${pending.length} fichiers ressemblent à des sorties déjà importées`
-              : 'Un fichier ressemble à une sortie déjà importée'}
-          </p>
-          <ul className="grid gap-2">
-            {pending.map((file) => {
-              const match = activities.find(({ id }) => id === file.activityId);
-              return (
-                <li key={file.hash} className="grid gap-1.5 text-sm">
-                  <span>
-                    <code className="text-xs">{file.fileName}</code>{' '}
-                    <span className="text-muted">ressemble à</span>{' '}
-                    {match ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-auto p-0 text-accent hover:underline"
-                        onPress={() => onOpen(match.id)}
-                      >
-                        « {match.title} »
-                      </Button>
-                    ) : (
-                      'une sortie existante'
-                    )}
-                  </span>
-                  <span className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      isDisabled={decide.isPending}
-                      onPress={() => decide.mutate({ hash: file.hash, action: 'import' })}
-                    >
-                      Importer quand même
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      isDisabled={decide.isPending}
-                      onPress={() => decide.mutate({ hash: file.hash, action: 'ignore' })}
-                    >
-                      Ignorer
-                    </Button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
       )}
     </section>
   );

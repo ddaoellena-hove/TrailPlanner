@@ -1,4 +1,4 @@
-import { Chip, Input, Label, Skeleton } from '@heroui/react';
+import { Button, Chip, Input, Label, Skeleton } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { LabeledSelect } from '@/components/HikeSelects';
 import { LibraryHikeSheet } from '@/components/LibraryHikeSheet';
@@ -8,12 +8,22 @@ import { RatingStars } from '@/components/RatingStars';
 import { HikeBadges } from '@/components/StopDetails';
 import { CheckControl } from '@/components/ToggleControls';
 import { useActivities, useEscapades, useLibrary } from '@/lib/hooks';
+import { cn } from '@/lib/utils';
 import {
   filterLibraryHikes,
   type LibraryFilters,
   NO_FILTERS,
   timesDone,
 } from '../../shared/library';
+import type { Activity, LibraryHike } from '../../shared/schema';
+
+type LibrarySort =
+  | 'name'
+  | 'distance-asc'
+  | 'distance-desc'
+  | 'gain-desc'
+  | 'rating-desc'
+  | 'done-desc';
 
 const STATUS_OPTIONS: Record<LibraryFilters['status'], string> = {
   all: 'Toutes',
@@ -21,8 +31,45 @@ const STATUS_OPTIONS: Record<LibraryFilters['status'], string> = {
   todo: 'Jamais faites',
 };
 const RATING_OPTIONS = { '0': 'Toutes les notes', '3': '3 et plus', '4': '4 et plus', '5': '5' };
+const SORT_OPTIONS: Record<LibrarySort, string> = {
+  name: 'Nom (A → Z)',
+  'distance-asc': 'Distance ↑',
+  'distance-desc': 'Distance ↓',
+  'gain-desc': 'D+ ↓',
+  'rating-desc': 'Meilleure note',
+  'done-desc': 'Plus parcourues',
+};
 
 const toLimit = (value: string) => (value === '' ? null : Number(value));
+
+function sortLibraryHikes(
+  hikes: LibraryHike[],
+  sort: LibrarySort,
+  activities: Pick<Activity, 'linkedRouteId'>[],
+): LibraryHike[] {
+  return hikes.toSorted((a, b) => {
+    switch (sort) {
+      case 'distance-asc':
+        return a.stats.distanceKm - b.stats.distanceKm || a.name.localeCompare(b.name, 'fr');
+      case 'distance-desc':
+        return b.stats.distanceKm - a.stats.distanceKm || a.name.localeCompare(b.name, 'fr');
+      case 'gain-desc':
+        return (
+          (b.stats.elevationGainM ?? -1) - (a.stats.elevationGainM ?? -1) ||
+          a.name.localeCompare(b.name, 'fr')
+        );
+      case 'rating-desc':
+        return (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name, 'fr');
+      case 'done-desc':
+        return (
+          timesDone(b, activities) - timesDone(a, activities) || a.name.localeCompare(b.name, 'fr')
+        );
+      case 'name':
+      default:
+        return a.name.localeCompare(b.name, 'fr');
+    }
+  });
+}
 
 export function LibraryPage() {
   const library = useLibrary();
@@ -31,15 +78,31 @@ export function LibraryPage() {
   const activities = useMemo(() => activitiesQuery.data ?? [], [activitiesQuery.data]);
   const escapades = useMemo(() => escapadesQuery.data ?? [], [escapadesQuery.data]);
   const [filters, setFilters] = useState(NO_FILTERS);
+  const [sort, setSort] = useState<LibrarySort>('name');
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const hikes = useMemo(() => library.data ?? [], [library.data]);
   const shown = useMemo(
-    () => filterLibraryHikes(hikes, filters, activities),
-    [hikes, filters, activities],
+    () => sortLibraryHikes(filterLibraryHikes(hikes, filters, activities), sort, activities),
+    [hikes, filters, sort, activities],
   );
   const open = hikes.find(({ id }) => id === openId);
+  const activeHoveredId = shown.some(({ id }) => id === hoveredId) ? hoveredId : null;
+  const hasActiveFilters =
+    filters.query !== NO_FILTERS.query ||
+    filters.status !== NO_FILTERS.status ||
+    filters.withDog !== NO_FILTERS.withDog ||
+    filters.minRating !== NO_FILTERS.minRating ||
+    filters.maxKm !== NO_FILTERS.maxKm ||
+    filters.maxElevationGainM !== NO_FILTERS.maxElevationGainM ||
+    sort !== 'name';
+
   const update = (changes: Partial<LibraryFilters>) =>
     setFilters((current) => ({ ...current, ...changes }));
+  const resetFilters = () => {
+    setFilters(NO_FILTERS);
+    setSort('name');
+  };
 
   return (
     <main className="mx-auto grid max-w-[1600px] gap-4 px-6 py-8">
@@ -116,6 +179,26 @@ export function LibraryPage() {
               />
               <Label htmlFor="library-dog">Avec chien</Label>
             </div>
+            <div className="w-44">
+              <LabeledSelect
+                id="library-sort"
+                label="Trier par"
+                value={sort}
+                options={SORT_OPTIONS}
+                onChange={setSort}
+              />
+            </div>
+            {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="mb-0.5"
+                onPress={resetFilters}
+              >
+                Réinitialiser
+              </Button>
+            )}
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
@@ -128,7 +211,14 @@ export function LibraryPage() {
                   <li key={hike.id}>
                     <button
                       type="button"
-                      className="grid w-full gap-1.5 rounded-lg border bg-surface p-3 text-left transition-colors hover:border-accent/50"
+                      className={cn(
+                        'grid w-full gap-1.5 rounded-lg border bg-surface p-3 text-left transition-colors',
+                        activeHoveredId === hike.id ? 'border-accent' : 'hover:border-accent/50',
+                      )}
+                      onMouseEnter={() => setHoveredId(hike.id)}
+                      onMouseLeave={() =>
+                        setHoveredId((current) => (current === hike.id ? null : current))
+                      }
                       onClick={() => setOpenId(hike.id)}
                     >
                       <span className="flex items-center justify-between gap-2">
@@ -149,7 +239,12 @@ export function LibraryPage() {
               </ul>
             </div>
             <div className="h-[36rem] overflow-hidden rounded-xl border lg:sticky lg:top-4">
-              <LibraryMap hikes={shown} onOpen={setOpenId} />
+              <LibraryMap
+                hikes={shown}
+                hoveredHikeId={activeHoveredId}
+                onHover={setHoveredId}
+                onOpen={setOpenId}
+              />
             </div>
           </div>
         </>
