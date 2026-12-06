@@ -248,7 +248,7 @@ export function DiscoverFilters({
           onPress={onSurprise}
         >
           <Sparkles className="size-4" aria-hidden />
-          Surprends-moi
+          Surprenez-moi
         </Button>
       </div>
     </div>

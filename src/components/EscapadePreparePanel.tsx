@@ -5,16 +5,16 @@ import {
   Bookmark,
   CalendarPlus,
   Car,
-  Clock,
   Footprints,
   Home,
   Info,
   Landmark,
   Mountain,
-  Route,
+  Timer,
   WifiOff,
 } from 'lucide-react';
 import { useMemo } from 'react';
+import { StatBadge } from '@/components/StatBadge';
 import { useBonusStops } from '@/lib/hooks';
 import {
   assembleEscapadeTimeline,
@@ -137,21 +137,18 @@ export function EscapadePreparePanel({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-surface-secondary/50 px-3 py-2 text-xs">
-          <span className="inline-flex items-center gap-1 font-medium">
-            <Route className="size-3.5" aria-hidden />
+        <div className="flex flex-wrap items-center gap-1.5 rounded-md bg-surface-secondary/50 px-3 py-2 text-xs">
+          <StatBadge icon={Footprints} tone="distance">
             {formatMeters(draft.suggestion.distanceMeters)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Mountain className="size-3.5" aria-hidden />
+          </StatBadge>
+          <StatBadge icon={Mountain} tone="ascent">
             {draft.suggestion.elevationGainMeters !== null
               ? formatElevationGain(draft.suggestion.elevationGainMeters)
               : 'D+ inconnu'}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Clock className="size-3.5" aria-hidden />
+          </StatBadge>
+          <StatBadge icon={Timer} tone="duration">
             {formatDuration(draft.suggestion.estimatedDurationMin)}
-          </span>
+          </StatBadge>
           <Chip variant="tertiary" className="text-[11px]">
             {DIFFICULTY_LABELS[draft.suggestion.difficulty]}
           </Chip>

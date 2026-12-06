@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AddEscapadeToTripDialog } from '@/components/AddEscapadeToTripDialog';
+import { ConfirmationDialog } from '@/components/ConfirmationDialog';
 import {
   DiscoverFilters,
   ORIGIN_PRESETS,
@@ -118,6 +119,7 @@ export function DiscoverPage() {
   } | null>(null);
   const [intentText, setIntentText] = useState('');
   const [intentSummary, setIntentSummary] = useState<string | null>(null);
+  const [deletingEscapade, setDeletingEscapade] = useState<Escapade | null>(null);
   const lastSurpriseId = useRef<string | null>(null);
 
   const openPrepare = useCallback(
@@ -179,7 +181,7 @@ export function DiscoverPage() {
       toast.success(`Idée surprise : ${pick.name}`);
     },
     onError: (error) => {
-      toast.danger(`Surprends-moi indisponible : ${error.message}`);
+      toast.danger(`Surprenez-moi indisponible : ${error.message}`);
     },
   });
 
@@ -357,7 +359,7 @@ export function DiscoverPage() {
         <div className="order-2 p-4 sm:p-6 lg:order-1">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
-              <h1 className="text-xl font-semibold tracking-tight">Découvrir & Préparer</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">Découvrir & Préparer</h1>
               <p className="text-xs text-muted">
                 Boucles autour de vous, étape bonus &lt; 15 min et passerelle vers vos voyages.
               </p>
@@ -418,13 +420,13 @@ export function DiscoverPage() {
               ) : (
                 <>
                   {/* V7 — saisie d'intention en langage naturel */}
-                  <div className="grid gap-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
+                  <div className="grid gap-2 rounded-lg border border-accent/30 bg-accent/5 p-4">
                     <label
                       htmlFor="discover-intent"
                       className="flex items-center gap-1.5 text-sm font-medium"
                     >
-                      <Sparkles className="size-4 text-primary" aria-hidden />
-                      Décris ta sortie idéale
+                      <Sparkles className="size-4 text-accent" aria-hidden />
+                      Décrivez votre sortie idéale
                     </label>
                     <div className="flex gap-2">
                       <Input
@@ -618,7 +620,7 @@ export function DiscoverPage() {
                         className="ml-auto size-8 text-muted hover:text-danger"
                         variant="ghost"
                         aria-label={`Supprimer ${item.title}`}
-                        onPress={() => deleteEscapadeMutation.mutate(item.id)}
+                        onPress={() => setDeletingEscapade(item)}
                       >
                         <Trash2 className="size-3.5" aria-hidden />
                       </Button>
@@ -637,6 +639,22 @@ export function DiscoverPage() {
         hasBonusStop={addDialogTarget?.hasBonusStop ?? false}
         ensureSaved={ensureCurrentDraftSaved}
         onClose={() => setAddDialogTarget(null)}
+      />
+
+      <ConfirmationDialog
+        isOpen={Boolean(deletingEscapade)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingEscapade(null);
+        }}
+        title={deletingEscapade ? `Supprimer « ${deletingEscapade.title} » ?` : ''}
+        description="Cette escapade enregistrée sera supprimée définitivement."
+        confirmLabel="Supprimer"
+        onConfirm={() => {
+          if (deletingEscapade) {
+            deleteEscapadeMutation.mutate(deletingEscapade.id);
+            setDeletingEscapade(null);
+          }
+        }}
       />
     </main>
   );

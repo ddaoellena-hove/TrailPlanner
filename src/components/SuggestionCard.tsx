@@ -3,14 +3,15 @@ import {
   AlertTriangle,
   Car,
   CheckCircle2,
-  Clock,
   Compass,
   Download,
+  Footprints,
   Mountain,
-  Route,
   ThumbsDown,
   ThumbsUp,
+  Timer,
 } from 'lucide-react';
+import { StatBadge } from '@/components/StatBadge';
 import {
   DIFFICULTY_LABELS,
   UNCERTAINTY_LABELS,
@@ -42,14 +43,21 @@ export function SuggestionCard({
 }) {
   return (
     <Card
-      className={`cursor-pointer border transition-colors ${
+      className={`relative border transition-colors ${
         active ? 'border-accent ring-1 ring-accent/30' : 'hover:border-foreground/30'
       }`}
-      onClick={onSelect}
     >
       <Card.Header className="pb-2">
         <div className="flex items-start justify-between gap-2">
-          <Card.Title className="text-base leading-snug">{suggestion.name}</Card.Title>
+          <Card.Title className="text-base leading-snug">
+            <button
+              type="button"
+              className="cursor-pointer text-left after:absolute after:inset-0"
+              onClick={onSelect}
+            >
+              {suggestion.name}
+            </button>
+          </Card.Title>
           <span className="shrink-0 rounded-full bg-default px-2 py-0.5 text-xs font-medium tabular-nums">
             {Math.round(suggestion.scores.total * 100)} / 100
           </span>
@@ -71,25 +79,21 @@ export function SuggestionCard({
       </Card.Header>
 
       <Card.Content className="grid gap-3 pt-0 text-sm">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-          <span className="inline-flex items-center gap-1 font-medium text-foreground">
-            <Route className="size-3.5" aria-hidden />
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          <StatBadge icon={Footprints} tone="distance">
             {formatMeters(suggestion.distanceMeters)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Mountain className="size-3.5" aria-hidden />
+          </StatBadge>
+          <StatBadge icon={Mountain} tone="ascent">
             {suggestion.elevationGainMeters !== null
               ? formatElevationGain(suggestion.elevationGainMeters)
               : 'D+ inconnu'}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Clock className="size-3.5" aria-hidden />
+          </StatBadge>
+          <StatBadge icon={Timer} tone="duration">
             {formatDuration(suggestion.estimatedDurationMin)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Car className="size-3.5" aria-hidden />
+          </StatBadge>
+          <StatBadge icon={Car} tone="drive">
             ~{suggestion.estimatedDriveMin} min
-          </span>
+          </StatBadge>
           <span>{Math.round(suggestion.pavedRatio * 100)} % bitume</span>
         </div>
 
@@ -140,10 +144,7 @@ export function SuggestionCard({
           </div>
         )}
 
-        <div
-          className="flex items-center justify-between gap-2 border-t pt-2.5"
-          onClick={(event) => event.stopPropagation()}
-        >
+        <div className="relative z-10 flex items-center justify-between gap-2 border-t pt-2.5">
           <Button type="button" size="sm" onPress={onPrepare}>
             <Compass className="size-4" aria-hidden />
             Préparer l’escapade

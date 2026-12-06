@@ -2,7 +2,7 @@ import type { Map as MapLibreMap, MapLayerMouseEvent, StyleSpecification } from 
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Car, Clock, Home, Landmark, Mountain, Route } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Map, { Layer, Marker, NavigationControl, Source } from 'react-map-gl/maplibre';
+import Map, { Layer, type MapRef, Marker, NavigationControl, Source } from 'react-map-gl/maplibre';
 import { BASE_LAYERS, mapViewOf } from '@/lib/map-layers';
 import { useSettings } from '@/lib/hooks';
 import { DIFFICULTY_LABELS } from '../../shared/escapade';
@@ -112,8 +112,15 @@ export function DiscoverMap({
     [suggestions, activeTrailId],
   );
 
-  /** Tooltip au survol d'un tracé : trail + position pixel du curseur. */
-  const [hover, setHover] = useState<{ trail: SuggestionResult; x: number; y: number } | null>(null);
+  /** Tooltip au survol d'un tracé : trail + position pixel du curseur et taille du conteneur. */
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<{
+    trail: SuggestionResult;
+    x: number;
+    y: number;
+    containerWidth: number;
+    containerHeight: number;
+  } | null>(null);
 
   const onMouseMove = (event: MapLayerMouseEvent) => {
     if (pickOriginMode) {
@@ -124,31 +131,68 @@ export function DiscoverMap({
     const trail =
       typeof trailId === 'string' ? suggestions.find((s) => s.trailId === trailId) : undefined;
     if (trail) {
-      setHover({ trail, x: event.point.x, y: event.point.y });
+      setHover({
+        trail,
+        x: event.point.x,
+        y: event.point.y,
+        containerWidth: containerRef.current?.clientWidth ?? 0,
+        containerHeight: containerRef.current?.clientHeight ?? 0,
+      });
     } else {
       setHover(null);
     }
   };
 
+  const mapRef = useRef<MapRef>(null);
   const userMoved = useRef(false);
+  const boundsRef = useRef(bounds);
+  useEffect(() => {
+    boundsRef.current = bounds;
+  }, [bounds]);
+
   const boundsKey = bounds?.flat().map((v) => v.toFixed(3)).join(',') ?? 'empty';
   useEffect(() => {
     userMoved.current = false;
+    const target = boundsRef.current;
+    if (target && !userMoved.current) {
+      mapRef.current?.fitBounds(target, { ...FIT_OPTIONS, duration: 350 });
+    }
   }, [boundsKey]);
 
   const fit = (map: MapLibreMap) => {
     if (bounds && !userMoved.current) map.fitBounds(bounds, { ...FIT_OPTIONS, duration: 0 });
   };
 
+  const hoverPosition = hover
+    ? (() => {
+        const left =
+          hover.containerWidth > 0
+            ? Math.min(Math.max(hover.x, 120), Math.max(120, hover.containerWidth - 120))
+            : Math.max(hover.x, 120);
+        const placeBelow = hover.y < 150;
+        const top = placeBelow
+          ? hover.y + 14
+          : Math.min(
+              hover.y - 12,
+              hover.containerHeight > 0 ? hover.containerHeight - 8 : hover.y - 12,
+            );
+        return {
+          left,
+          top,
+          transform: placeBelow ? 'translateX(-50%)' : 'translate(-50%, -100%)',
+        };
+      })()
+    : null;
+
   return (
-    <div className="relative h-full w-full">
+    <div ref={containerRef} className="relative h-full w-full">
       {pickOriginMode && (
         <div className="pointer-events-none absolute top-3 left-3 z-10 rounded-md bg-background/95 px-3 py-1.5 text-xs font-medium shadow border">
           Cliquez sur la carte pour placer votre point de départ
         </div>
       )}
       <Map
-        key={boundsKey}
+        ref={mapRef}
         initialViewState={bounds ? { bounds, fitBoundsOptions: FIT_OPTIONS } : NORMANDIE_VIEW}
         onLoad={(event) => fit(event.target)}
         onResize={(event) => fit(event.target)}
@@ -254,10 +298,10 @@ export function DiscoverMap({
         )}
       </Map>
 
-      {hover && (
+      {hover && hoverPosition && (
         <div
-          className="pointer-events-none absolute z-20 w-56 -translate-x-1/2 rounded-lg border bg-background/95 p-3 shadow-lg backdrop-blur"
-          style={{ left: hover.x, top: hover.y - 12, transform: 'translate(-50%, -100%)' }}
+          className="pointer-events-none absolute z-20 w-56 rounded-lg border bg-background/95 p-3 shadow-lg backdrop-blur"
+          style={hoverPosition}
         >
           <p className="text-sm font-semibold leading-snug">{hover.trail.name}</p>
           <div className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-muted">
@@ -287,7 +331,7 @@ export function DiscoverMap({
               {sourceLabel(hover.trail.sourceType)}
             </span>
             {hover.trail.official && (
-              <span className="rounded-full bg-secondary/20 px-1.5 py-0.5">Officiel</span>
+              <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-accent">Officiel</span>
             )}
           </div>
         </div>
