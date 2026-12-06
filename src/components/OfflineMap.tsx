@@ -1,6 +1,6 @@
 import { addProtocol, type Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Crosshair, Home } from 'lucide-react';
+import { Crosshair, Focus, Home } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Layer, Marker, NavigationControl, Source } from 'react-map-gl/maplibre';
 import { Protocol } from 'pmtiles';
@@ -23,6 +23,20 @@ function ensurePmtilesProtocol() {
 
 ensurePmtilesProtocol();
 
+function fitMapToTrail(map: MapLibreMap, trail: SuggestionResult, duration: number) {
+  const coords = trail.geometry.coordinates;
+  if (coords.length === 0) return;
+  const lngs = coords.map(([lng]) => lng);
+  const lats = coords.map(([, lat]) => lat);
+  map.fitBounds(
+    [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ],
+    { padding: 60, maxZoom: 16, duration },
+  );
+}
+
 export function OfflineMap({
   basemap,
   origin,
@@ -31,6 +45,8 @@ export function OfflineMap({
   position,
   followPosition,
   onToggleFollow,
+  cursor = null,
+  onRecenter,
 }: {
   basemap: BasemapInfo | null;
   origin: LatLng | null;
@@ -39,6 +55,8 @@ export function OfflineMap({
   position: LatLng | null;
   followPosition: boolean;
   onToggleFollow: () => void;
+  cursor?: LatLng | null;
+  onRecenter?: () => void;
 }) {
   const mapRef = useRef<MapLibreMap | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -68,20 +86,11 @@ export function OfflineMap({
     }
     if (!mapLoaded || !mapRef.current) return;
     if (lastTrailIdRef.current === trail.trailId) return;
-    const coords = trail.geometry.coordinates;
-    if (coords.length === 0) return;
-    const lngs = coords.map(([lng]) => lng);
-    const lats = coords.map(([, lat]) => lat);
+    if (trail.geometry.coordinates.length === 0) return;
     const duration = hasFittedRef.current ? 350 : 0;
     hasFittedRef.current = true;
     lastTrailIdRef.current = trail.trailId;
-    mapRef.current.fitBounds(
-      [
-        [Math.min(...lngs), Math.min(...lats)],
-        [Math.max(...lngs), Math.max(...lats)],
-      ],
-      { padding: 60, maxZoom: 16, duration },
-    );
+    fitMapToTrail(mapRef.current, trail, duration);
   }, [mapLoaded, trail]);
 
   // Suit la position GPS si demandé.
@@ -91,20 +100,43 @@ export function OfflineMap({
     }
   }, [position, followPosition]);
 
+  const handleRecenter = () => {
+    if (trail && mapRef.current) {
+      fitMapToTrail(mapRef.current, trail, 350);
+    }
+    onRecenter?.();
+  };
+
   return (
     <div className="relative h-full w-full">
-      {center && (
-        <button
-          type="button"
-          onClick={onToggleFollow}
-          className={`absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium shadow ${
-            followPosition ? 'bg-accent text-accent-foreground border-accent' : 'bg-background/95'
-          }`}
-          aria-pressed={followPosition}
-        >
-          <Crosshair className="size-3.5" aria-hidden />
-          {followPosition ? 'Suivi GPS actif' : 'Suivre ma position'}
-        </button>
+      {(trail || center) && (
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+          {trail && (
+            <button
+              type="button"
+              onClick={handleRecenter}
+              aria-label="Recentrer sur la trace"
+              title="Recentrer sur la trace"
+              className="flex min-h-11 items-center gap-1.5 rounded-md border bg-background/95 px-3 text-xs font-medium shadow backdrop-blur"
+            >
+              <Focus className="size-4 shrink-0" aria-hidden />
+              <span className="hidden sm:inline">Recentrer sur la trace</span>
+            </button>
+          )}
+          {center && (
+            <button
+              type="button"
+              onClick={onToggleFollow}
+              className={`flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-medium shadow backdrop-blur ${
+                followPosition ? 'bg-accent text-accent-foreground border-accent' : 'bg-background/95'
+              }`}
+              aria-pressed={followPosition}
+            >
+              <Crosshair className="size-4 shrink-0" aria-hidden />
+              <span>{followPosition ? 'Suivi GPS actif' : 'Suivre ma position'}</span>
+            </button>
+          )}
+        </div>
       )}
       <Map
         ref={(map) => {
@@ -124,7 +156,7 @@ export function OfflineMap({
         }}
         interactiveLayerIds={[]}
       >
-        <NavigationControl showCompass={false} />
+        <NavigationControl showCompass={false} position="top-left" />
         {trailFeature && (
           <Source type="geojson" data={trailFeature}>
             <Layer
@@ -156,6 +188,14 @@ export function OfflineMap({
             <div
               className="size-4 rounded-full border-2 border-white bg-blue-600 shadow-lg"
               title="Ma position"
+            />
+          </Marker>
+        )}
+        {cursor && (
+          <Marker longitude={cursor.lng} latitude={cursor.lat} anchor="center">
+            <span
+              aria-hidden
+              className="block size-3.5 rounded-full border-2 border-white bg-amber-500 shadow"
             />
           </Marker>
         )}
