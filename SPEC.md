@@ -309,7 +309,7 @@ Nom, dates début/fin, lieu de départ (recherche d'adresse via ORS Geocoding ou
 **Panneau Alertes** : liste filtrable des alertes du voyage ; clic → focus sur l'élément.
 
 ### E4 — Fiche rando (sheet latéral)
-Stats complètes, profil, URL AllTrails (lien externe), type, politique chiens, notes, tags, bouton « Remplacer le GPX » (conserve id et planning), « Supprimer ».
+Stats complètes, carte du tracé en relief 3D (bascule 2D, plein écran, curseur synchronisé avec le profil), profil, URL AllTrails (lien externe), type, politique chiens, notes, tags, bouton « Remplacer le GPX » (conserve id et planning), « Supprimer ».
 
 ### E5 — Réglages (dialog)
 Rythme (4 champs DIN avec aperçu sur une rando exemple : « boucle 10 km, +800 m / −800 m → ≈ 5 h 30 » avec les valeurs par défaut), heure de départ type, seuils (tous vides par défaut, avec explication « aucune alerte tant que non défini »), fond de carte, vault Obsidian, état des clés et services (ORS, GraphHopper, Obsidian, Assistant : OK / manquante / invalide).
@@ -485,3 +485,4 @@ Relevées pendant l'audit de l'intégration AllTrails (14 novembre 2026, détail
 Relevée pendant le lot H3a de Huginn (27 novembre 2026) :
 
 41. ~~Intention IA par Huginn (`HUGINN_MODE=huginn`) : repli sur les fournisseurs distants en cas d'échec ?~~ Tranché (lot H4, 27 novembre 2026) : en `HUGINN_MODE=huginn`, l'intention IA échoue en HTTP 503 plutôt que de se replier sur les fournisseurs distants (Mistral, Anthropic, OpenAI), afin que la position de départ ne quitte jamais le Mac ; seul le code d'échec est journalisé, jamais le contenu.
+42. Relief 3D de la fiche rando : la Géoplateforme IGN ne sert ses altitudes qu'en images colorées ou en BIL, que MapLibre ne sait pas lire comme relief. La carte 3D utilise donc les tuiles d'altitude ouvertes Mapterhorn (sans clé, encodage Terrarium), chargées en ligne : elle n'est pas disponible hors ligne. Faut-il mettre ces tuiles en cache côté serveur, et étendre la 3D à la carte du voyage et à l'espace Go ? (Provisoire : en ligne seulement, fiche rando seulement, vue 3D par défaut.)

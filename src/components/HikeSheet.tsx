@@ -2,6 +2,7 @@ import { Button, Input, Label, TextArea, toast } from '@heroui/react';
 import { Download, ExternalLink, TriangleAlert } from 'lucide-react';
 import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { HikeSelects } from '@/components/HikeSelects';
+import { HikeMap3D } from '@/components/HikeMap3D';
 import { ProfileChart } from '@/components/ProfileChart';
 import { DetailDrawer } from '@/components/DetailDrawer';
 import { api } from '@/lib/api';
@@ -97,6 +98,10 @@ export function HikeSheet({
             </div>
           ))}
         </dl>
+
+        <div className="h-72">
+          <HikeMap3D points={points} cursorIndex={cursor} onCursorChange={setCursor} />
+        </div>
 
         {hasAltitude && (
           <div className="h-36">

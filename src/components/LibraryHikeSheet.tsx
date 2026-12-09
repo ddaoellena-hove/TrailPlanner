@@ -5,6 +5,7 @@ import { type FormEvent, useMemo, useState } from 'react';
 import { HikeSelects } from '@/components/HikeSelects';
 import { LinkedActivities } from '@/components/LinkedActivities';
 import { OutingsSection } from '@/components/OutingsSection';
+import { HikeMap3D } from '@/components/HikeMap3D';
 import { ProfileChart } from '@/components/ProfileChart';
 import { RatingStars } from '@/components/RatingStars';
 import { HikeBadges } from '@/components/StopDetails';
@@ -66,6 +67,10 @@ export function LibraryHikeSheet({ hike, onClose }: { hike: LibraryHike; onClose
       <div className="mt-4 grid gap-4">
         <div className="flex flex-wrap gap-1.5">
           <HikeBadges hike={hike} />
+        </div>
+
+        <div className="h-72">
+          <HikeMap3D points={points} cursorIndex={cursor} onCursorChange={setCursor} />
         </div>
 
         {hike.stats.elevationGainM !== null && (

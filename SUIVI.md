@@ -45,6 +45,7 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [x] Couches de carte IGN superposables, logo, favicon, légende.
 - [x] Bibliothèque de randos globale (`/randos`), réutilisation dans les voyages.
 - [x] Budget (péages, recharge saisis à la main), départ / arrivée du voyage.
+- [x] Fiche rando : carte en relief 3D (Mapterhorn + fond IGN), bascule 2D, curseur synchronisé avec le profil.
 
 ### 2.3 Intégration AllTrails (`ALLTRAILS-AUDIT.md`)
 - [x] Phase 1 : audit, décisions D1–D8 validées.
@@ -114,6 +115,7 @@ Légende : `[x]` fait · `[ ]` à faire ; dans le tableau d'ensemble, ✅ fait �
 - [ ] **Q32** · Autonomie : tenir compte de la pause et de la puissance — provisoire : Non
 - [ ] **Q33** · Synchroniser bibliothèque ↔ voyage — provisoire : Non
 - [ ] **Q34** · Affiner le rythme réel (vitesse, D+ séparés) — provisoire : Non
+- [ ] **Q42** · Relief 3D : cache hors ligne et autres cartes — provisoire : En ligne, fiche rando seulement
 
 ### PLAN — questions
 - [ ] **Q1** · Région pilote — provisoire : Haute-Normandie (utilisée en V0–V5)
