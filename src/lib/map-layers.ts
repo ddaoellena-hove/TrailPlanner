@@ -112,3 +112,16 @@ export function mapViewOf(settings: Settings): MapView {
     hidden: settings.mapHiddenLayers ?? [],
   };
 }
+
+/**
+ * Altitudes pour le relief 3D : tuiles Mapterhorn, ouvertes et sans clé, encodage Terrarium.
+ * Les couches d'altitude de la Géoplateforme IGN ne sont servies qu'en images colorées ou en
+ * BIL, que MapLibre ne sait pas lire comme relief (SPEC §12).
+ */
+export const TERRAIN_DEM = {
+  tiles: 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp',
+  tileSize: 512,
+  maxzoom: 14,
+  encoding: 'terrarium',
+  attribution: '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a>',
+} as const;
